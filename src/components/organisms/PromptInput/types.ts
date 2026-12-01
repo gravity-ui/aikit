@@ -59,6 +59,8 @@ export type PromptInputBodyConfig = {
     inputRef?: Ref<HTMLTextAreaElement>;
     /** Placeholder text for textarea */
     placeholder?: string;
+    /** Suggested prompt shown instead of the placeholder; Tab or ArrowRight inserts it into the empty input */
+    suggestion?: string;
     /** Size of the textarea. Defaults to `l`, or `xl` in mobile mode */
     size?: TextAreaProps['size'];
     /** Minimum number of textarea rows */

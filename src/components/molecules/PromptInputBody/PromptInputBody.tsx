@@ -37,6 +37,8 @@ export type PromptInputBodyProps = {
     inlineContextRanges?: readonly PromptInlineContextRange[];
     /** Placeholder text */
     placeholder?: string;
+    /** Suggested prompt shown instead of the placeholder; Tab or ArrowRight inserts it into the empty input */
+    suggestion?: string;
     /** Maximum length of input */
     maxLength?: number;
     /** Size of the textarea. Defaults to `l`, or `xl` in mobile mode */
@@ -78,6 +80,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             value,
             inlineContextRanges,
             placeholder,
+            suggestion,
             maxLength,
             size,
             minRows = 1,
@@ -139,6 +142,25 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             }
         };
 
+        const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+            const isAcceptKey = event.key === 'Tab' || event.key === 'ArrowRight';
+            const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+
+            if (
+                suggestion &&
+                !value &&
+                isAcceptKey &&
+                !hasModifier &&
+                !event.nativeEvent.isComposing
+            ) {
+                event.preventDefault();
+                onChange?.(suggestion);
+                return;
+            }
+
+            onKeyDown?.(event);
+        };
+
         // If custom content is provided, render it
         if (children) {
             return (
@@ -166,14 +188,14 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                     id={controlProps?.id}
                     size={resolvedSize}
                     value={value}
-                    placeholder={placeholder}
+                    placeholder={suggestion || placeholder}
                     minRows={minRows}
                     maxRows={maxRows}
                     autoFocus={autoFocus}
                     disabled={disabledInput}
                     onUpdate={onChange}
                     onFocus={handleFocus}
-                    onKeyDown={onKeyDown}
+                    onKeyDown={handleKeyDown}
                     view="clear"
                     className={b('textarea')}
                     controlProps={{
