@@ -151,19 +151,19 @@ import {PromptInput} from '@gravity-ui/aikit';
 
 ### PromptInputBodyConfig
 
-| Prop                    | Type                       | Required | Default                                 | Description                                                                                          |
-| ----------------------- | -------------------------- | -------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `qa`                    | `string`                   | -        | -                                       | QA/test identifier for body wrapper                                                                  |
-| `inputRef`              | `Ref<HTMLTextAreaElement>` | -        | -                                       | Ref to the textarea input                                                                            |
-| `placeholder`           | `string`                   | -        | `'Plan, code, build and test anything'` | Placeholder text for textarea                                                                        |
-| `suggestion`            | `string`                   | -        | -                                       | Suggested prompt shown instead of the placeholder; Tab or ArrowRight inserts it into the empty input |
-| `size`                  | `TextAreaProps['size']`    | -        | `'l'` (`'xl'` in mobile mode)           | Size of the textarea                                                                                 |
-| `minRows`               | `number`                   | -        | `1`                                     | Minimum number of textarea rows                                                                      |
-| `maxRows`               | `number`                   | -        | `15`                                    | Maximum number of textarea rows                                                                      |
-| `autoFocus`             | `boolean`                  | -        | `false`                                 | Auto focus textarea on mount                                                                         |
-| `disabledInput`         | `boolean`                  | -        | `false`                                 | Disabled state for textarea                                                                          |
-| `autoFocusOnNewChat`    | `boolean`                  | -        | `false`                                 | Auto focus textarea when a new chat is open                                                          |
-| `autoFocusOnChatSelect` | `boolean`                  | -        | `false`                                 | Auto focus textarea when a chat is selected                                                          |
+| Prop                    | Type                       | Required | Default                                 | Description                                 |
+| ----------------------- | -------------------------- | -------- | --------------------------------------- | ------------------------------------------- |
+| `qa`                    | `string`                   | -        | -                                       | QA/test identifier for body wrapper         |
+| `inputRef`              | `Ref<HTMLTextAreaElement>` | -        | -                                       | Ref to the textarea input                   |
+| `placeholder`           | `string`                   | -        | `'Plan, code, build and test anything'` | Placeholder text for textarea               |
+| `suggestion`            | `string`                   | -        | -                                       | Suggested prompt, Tab/ArrowRight inserts it |
+| `size`                  | `TextAreaProps['size']`    | -        | `'l'` (`'xl'` in mobile mode)           | Size of the textarea                        |
+| `minRows`               | `number`                   | -        | `1`                                     | Minimum number of textarea rows             |
+| `maxRows`               | `number`                   | -        | `15`                                    | Maximum number of textarea rows             |
+| `autoFocus`             | `boolean`                  | -        | `false`                                 | Auto focus textarea on mount                |
+| `disabledInput`         | `boolean`                  | -        | `false`                                 | Disabled state for textarea                 |
+| `autoFocusOnNewChat`    | `boolean`                  | -        | `false`                                 | Auto focus textarea when a new chat is open |
+| `autoFocusOnChatSelect` | `boolean`                  | -        | `false`                                 | Auto focus textarea when a chat is selected |
 
 ### PromptInputFooterConfig
 
