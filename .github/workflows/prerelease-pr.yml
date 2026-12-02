@@ -8,6 +8,9 @@ on:
 jobs:
   prerelease:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       (github.event.action != 'edited' || github.event.changes.base.ref.from != '')
@@ -23,7 +26,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 24
           registry-url: 'https://registry.npmjs.org'
           scope: '@gravity-ui'
       - name: Check release line before publishing
@@ -37,7 +40,6 @@ jobs:
           npm version prerelease --preid=beta.${{ github.event.pull_request.head.sha }} --no-git-tag-version
           npm publish --tag "$NPM_DIST_TAG" --access public
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GRAVITY_UI_BOT_NPM_TOKEN }}
           NPM_DIST_TAG: ${{ github.event.pull_request.base.ref == 'release/v2' && 'beta-v2' || 'beta-v3' }}
       - name: Get package info
         id: package

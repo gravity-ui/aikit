@@ -16,11 +16,15 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Check release line before publishing
         env:
           RELEASE_BRANCH: ${{ github.ref_name }}
@@ -33,7 +37,7 @@ jobs:
           private-key: ${{ secrets.GRAVITY_UI_APP_PRIVATE_KEY }}
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           registry-url: 'https://registry.npmjs.org'
       - run: npm ci
       - run: npm test
@@ -70,7 +74,6 @@ jobs:
       - name: Publish npm package
         if: steps.release.outputs.release_created == 'true'
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GRAVITY_UI_BOT_NPM_TOKEN }}
           NPM_DIST_TAG: ${{ github.ref_name == 'main' && 'latest' || 'release-v2' }}
         run: npm publish --tag "$NPM_DIST_TAG" --access public
       - name: Prepare next release PR after publication
