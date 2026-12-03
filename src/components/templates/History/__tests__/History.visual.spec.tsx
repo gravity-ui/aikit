@@ -315,7 +315,7 @@ test.describe('History mobile', {tag: '@History'}, () => {
         await expect(confirmation).toBeVisible();
         await expect(actionsSheet).toBeHidden();
         await expect(cancel).toBeFocused();
-        await expectScreenshot({component: page});
+        await expectScreenshot({component: page, fullPage: true});
 
         await cancel.click();
         await expect(confirmation).toBeHidden();

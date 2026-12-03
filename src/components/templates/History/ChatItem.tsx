@@ -73,7 +73,7 @@ export function ChatItem({
         isMobile,
     });
     const handleClick = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
-        if (isDeleteProcessing) {
+        if (isDeleteProcessing || !e.currentTarget.contains(e.target as Node)) {
             e.stopPropagation();
         }
     };

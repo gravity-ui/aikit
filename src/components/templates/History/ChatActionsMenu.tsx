@@ -1,4 +1,4 @@
-import {type MouseEventHandler, type RefObject, useRef, useState} from 'react';
+import {type MouseEventHandler, type RefObject, useEffect, useRef, useState} from 'react';
 
 import {
     type InputControlSize,
@@ -16,6 +16,11 @@ import {HistoryActionSheet} from './HistoryActionSheet';
 import {i18n} from './i18n';
 
 const b = block('history');
+
+function focusSheetContent(content: HTMLDivElement | null) {
+    const activeItem = content?.querySelector<HTMLButtonElement>('[role="menuitem"]:enabled');
+    (activeItem ?? content)?.focus({preventScroll: true});
+}
 
 export type ChatAction = Pick<MenuItemButtonProps, 'icon' | 'disabled' | 'theme'> & {
     id: string;
@@ -44,6 +49,29 @@ export function ChatActionsMenu({
     const [sheetOpen, setSheetOpen] = useState(false);
     const sheetContentRef = useRef<HTMLDivElement>(null);
     const title = t('chat-actions');
+
+    useEffect(() => {
+        const ownerDocument = triggerRef.current?.ownerDocument;
+        if (!isMobile || !sheetOpen || !ownerDocument) {
+            return undefined;
+        }
+
+        const handleTab = (event: KeyboardEvent) => {
+            if (event.key !== 'Tab') {
+                return;
+            }
+
+            // Arrow keys move between actions. Tab must not leave the modal sheet.
+            event.preventDefault();
+            const content = sheetContentRef.current;
+            if (!content?.contains(ownerDocument.activeElement)) {
+                focusSheetContent(content);
+            }
+        };
+
+        ownerDocument.addEventListener('keydown', handleTab, true);
+        return () => ownerDocument.removeEventListener('keydown', handleTab, true);
+    }, [isMobile, sheetOpen, triggerRef]);
 
     const trigger = (
         <MenuTrigger
@@ -117,14 +145,12 @@ export function ChatActionsMenu({
                         triggerRef.current?.focus({preventScroll: true});
                     }
                 }}
-                onTransitionInComplete={() =>
-                    sheetContentRef.current
-                        ?.querySelector<HTMLButtonElement>('[role="menuitem"]:enabled')
-                        ?.focus({preventScroll: true})
-                }
+                onTransitionIn={() => focusSheetContent(sheetContentRef.current)}
                 contentClassName={b('actions-sheet-content')}
             >
-                <div ref={sheetContentRef}>{menu}</div>
+                <div ref={sheetContentRef} tabIndex={-1}>
+                    {menu}
+                </div>
             </HistoryActionSheet>
         </>
     );
