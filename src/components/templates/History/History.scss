@@ -179,9 +179,6 @@ $block: '.#{variables.$ns}history';
             var(--g-aikit-sheet-inline-padding),
             var(--g-aikit-sheet-bottom-padding)
         );
-    }
-
-    &__delete-sheet-content {
         @include mixins.sheet-hidden-title;
     }
 

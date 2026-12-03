@@ -170,11 +170,13 @@ test.describe('History pinned mobile', {tag: '@History'}, () => {
         const unpin = actionsSheet.getByRole('menuitem', {name: 'Unpin chat'});
         await expect(actions).toHaveCSS('opacity', '1');
         await actions.click();
+        await expect(actionsSheet).toHaveAttribute('aria-label', 'Chat actions');
+        await expect(actionsSheet.getByText('Chat actions', {exact: true})).toBeHidden();
         await expect(unpin).toBeFocused();
         await expect(unpin).toBeVisible();
         await expect(actionsSheet.getByRole('menuitem', {name: 'Delete chat'})).toBeVisible();
         await expect(page.getByRole('dialog', {name: 'Delete chat'})).toBeHidden();
-        await expectScreenshot({component: page});
+        await expectScreenshot({component: page, fullPage: true});
         await page.keyboard.press('Escape');
         await expect(actionsSheet).toBeHidden();
         await expect(actions).toBeFocused();
