@@ -10,6 +10,7 @@ import {MeasuredMessageList, type MessageRowComponentProps} from './MeasuredMess
 import {MessageItem, type MessageItemConfig} from './MessageItem';
 import {type MessageListProps, MessageListQa} from './MessageList';
 import {MessageListFooter} from './MessageListFooter';
+import {MessageListScrollToBottom} from './MessageListScrollToBottom';
 import {getMessageAnchor} from './messageAnchor';
 import {type PopupState, isActionPopupOpenForMessage, usePopup} from './usePopup';
 
@@ -95,6 +96,7 @@ function MessageRow({
 export function VirtualizedMessageList<TContent extends TMessageContent = never>({
     messages,
     scrollPositionRef,
+    showScrollToBottomButton,
     messageRendererRegistry,
     thinkingMessageView,
     transformOptions,
@@ -204,7 +206,7 @@ export function VirtualizedMessageList<TContent extends TMessageContent = never>
         ],
     );
 
-    const {listRef, isPrepending} = useVirtualStickToBottom({
+    const {listRef, isPrepending, scrollElement, scrollToLatest} = useVirtualStickToBottom({
         messageIds: messages.map(getMessageAnchor),
         rowCount,
         scrollPositionRef,
@@ -252,7 +254,7 @@ export function VirtualizedMessageList<TContent extends TMessageContent = never>
         [popupState.open, popupState.messageId, messages, headerOffset, handlePopupOpenChange],
     );
 
-    return (
+    const list = (
         <div className={b({virtualized: true}, className)} data-qa={qa ?? MessageListQa.Root}>
             {isPrepending && (
                 <div className={b('shimmer')} aria-hidden="true">
@@ -263,6 +265,7 @@ export function VirtualizedMessageList<TContent extends TMessageContent = never>
             )}
             <MeasuredMessageList<MessageRowProps>
                 className={b('list')}
+                tabIndex={showScrollToBottomButton ? -1 : undefined}
                 listRef={listRef}
                 rowComponent={MessageRow}
                 rowCount={rowCount}
@@ -299,5 +302,18 @@ export function VirtualizedMessageList<TContent extends TMessageContent = never>
                 onPopupOpenChange={handlePopupOpenChange}
             />
         </div>
+    );
+
+    return (
+        <>
+            {list}
+            {showScrollToBottomButton && scrollElement && !isPrepending && (
+                <MessageListScrollToBottom
+                    viewport={scrollElement}
+                    streaming={isStreaming}
+                    onScrollToLatest={scrollToLatest}
+                />
+            )}
+        </>
     );
 }

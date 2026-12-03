@@ -38,7 +38,7 @@ export function useSmartScroll<T extends HTMLElement>({
     messagesCount: number;
     status?: ChatStatus;
     scrollPositionRef?: MessageListScrollPositionRef;
-}): UseSmartScrollReturn<T> {
+}): UseSmartScrollReturn<T> & {scrollToLatest: () => void} {
     const positionRef = scrollPositionRef;
     const containerRef = useRef<T>(null);
     const userScrolledUpRef = useRef(false);
@@ -71,6 +71,12 @@ export function useSmartScroll<T extends HTMLElement>({
             }
         }
     }, []);
+
+    const scrollToLatest = useCallback(() => {
+        pendingRestoreTopRef.current = undefined;
+        userScrolledUpRef.current = false;
+        scrollToBottom();
+    }, [scrollToBottom]);
 
     // Restore before paint, including whether streaming should keep following the bottom.
     useLayoutEffect(() => {
@@ -183,5 +189,6 @@ export function useSmartScroll<T extends HTMLElement>({
     return {
         containerRef,
         scrollToBottom,
+        scrollToLatest,
     };
 }

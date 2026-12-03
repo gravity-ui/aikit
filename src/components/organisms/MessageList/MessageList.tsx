@@ -29,6 +29,7 @@ import {type RatingBlockProps} from '../../molecules/RatingBlock/RatingBlock';
 import {MessageItem} from './MessageItem';
 import {VirtualizedMessageList} from './MessageList.virtualized';
 import {MessageListFooter} from './MessageListFooter';
+import {MessageListScrollToBottom} from './MessageListScrollToBottom';
 import {isActionPopupOpenForMessage, usePopup} from './usePopup';
 
 import './MessageList.scss';
@@ -88,6 +89,8 @@ export type MessageListProps<TContent extends TMessageContent = never> = {
     renderAssistantFooter?: (message: TAssistantMessage<TContent, TMessageMetadata>) => ReactNode;
     /** Delegate scrolling to a surrounding layout such as ChatContentV2. */
     scrollMode?: 'internal' | 'external';
+    /** Show a button that returns to the latest messages in an internally scrolling list. */
+    showScrollToBottomButton?: boolean;
     status?: ChatStatus;
     errorMessage?: AlertProps;
     loaderMessage?: string;
@@ -132,18 +135,23 @@ export type MessageListProps<TContent extends TMessageContent = never> = {
 export function MessageList<TContent extends TMessageContent = never>(
     props: MessageListProps<TContent>,
 ) {
-    // Opt-in virtualized path - keeps the proven non-virtualized rendering untouched below.
-    if (props.virtualized) {
-        return <VirtualizedMessageList<TContent> {...props} />;
+    const List = props.virtualized ? VirtualizedMessageList<TContent> : PlainMessageList<TContent>;
+    if (props.showScrollToBottomButton && props.scrollMode !== 'external') {
+        return (
+            <div className={b('scroll-frame')}>
+                <List {...props} />
+            </div>
+        );
     }
 
-    return <PlainMessageList<TContent> {...props} />;
+    return <List {...props} showScrollToBottomButton={false} />;
 }
 
 function PlainMessageList<TContent extends TMessageContent = never>({
     messages,
     scrollPositionRef,
     scrollMode = 'internal',
+    showScrollToBottomButton,
     messageRendererRegistry,
     thinkingMessageView,
     transformOptions,
@@ -183,7 +191,7 @@ function PlainMessageList<TContent extends TMessageContent = never>({
         TMessageMetadata
     >();
 
-    const {containerRef} = useSmartScroll<HTMLDivElement>({
+    const {containerRef, scrollToLatest} = useSmartScroll<HTMLDivElement>({
         isStreaming: isStreaming || isSubmitted,
         messagesCount: messages.length,
         status,
@@ -195,9 +203,10 @@ function PlainMessageList<TContent extends TMessageContent = never>({
 
     const isNotCompleted = isSubmitted || isStreaming;
 
-    return (
+    const list = (
         <div
             ref={scrollMode === 'internal' ? containerRef : undefined}
+            tabIndex={showScrollToBottomButton ? -1 : undefined}
             style={scrollMode === 'external' ? {overflow: 'visible', flex: 'none'} : undefined}
             className={b(null, className)}
             data-qa={qa ?? MessageListQa.Root}
@@ -258,5 +267,18 @@ function PlainMessageList<TContent extends TMessageContent = never>({
                 <div className={b('footer-content')}>{footerContent}</div>
             )}
         </div>
+    );
+
+    return (
+        <>
+            {list}
+            {showScrollToBottomButton && (
+                <MessageListScrollToBottom
+                    viewport={containerRef}
+                    streaming={isStreaming}
+                    onScrollToLatest={scrollToLatest}
+                />
+            )}
+        </>
     );
 }

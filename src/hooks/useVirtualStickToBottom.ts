@@ -199,6 +199,12 @@ export function useVirtualStickToBottom({
         step();
     }, [cancelPendingScroll, restorePosition]);
 
+    const scrollToLatest = useCallback(() => {
+        pendingRestoreRef.current = undefined;
+        userScrolledUpRef.current = false;
+        pinToBottom();
+    }, [pinToBottom]);
+
     // Record the first message row's top offset (relative to the scroll container) so a prepend can
     // restore it. Only meaningful while the first message is rendered, i.e. when scrolled near the
     // top - which is exactly when a load-previous can be triggered.
@@ -480,5 +486,5 @@ export function useVirtualStickToBottom({
         return undefined;
     }, [streamingSignal, isStreaming, pinToBottom]);
 
-    return {listRef, isPrepending};
+    return {listRef, isPrepending, scrollElement: listApi?.element, scrollToLatest};
 }
