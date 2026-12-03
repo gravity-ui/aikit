@@ -216,7 +216,7 @@ test.describe('History', {tag: '@History'}, () => {
         await page.getByRole('menuitem', {name: 'Delete chat'}).click();
         await expect(page.getByRole('menu', {name: 'Chat actions'})).toBeHidden();
         await expect(actions).toBeDisabled();
-        await actions.hover({force: true});
+        await chatItem.hover({position: {x: 4, y: 4}});
 
         await expectScreenshot();
     });
