@@ -406,7 +406,7 @@ export const WithCustomFilter: Story = {
 
 /**
  * In mobile mode the history is shown in a bottom sheet instead of a popup,
- * and delete actions are always visible because there is no hover.
+ * and chat menu buttons are always visible for touch input.
  */
 export const MobileSheet: Story = {
     args: {

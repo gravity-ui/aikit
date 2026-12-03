@@ -6,6 +6,7 @@ import {
     InputControlSize,
     List,
     ListItemView,
+    PortalProvider,
     QAProps,
     TextInput,
     useListFocusOwner,
@@ -89,7 +90,7 @@ export interface HistoryListProps extends QAProps, DOMProps {
     dateLocale?: string;
     /** Dayjs locale configuration for non-relative date headers */
     dateLocaleConfig?: DateLocaleConfig;
-    /** Show action buttons (delete, etc.) */
+    /** Show the chat actions menu. */
     showActions?: boolean;
     /** Empty state placeholder */
     emptyPlaceholder?: React.ReactNode;
@@ -151,6 +152,8 @@ export function HistoryList(props: HistoryListProps) {
 
     const activity = useChatActivity(activityStore);
     const orderRef = useRef<string[]>([]);
+    // Keep mobile menus above the sheet and outside the scrollable list.
+    const containerRef = useRef<HTMLDivElement>(null);
     const size = useMobileControlSize(sizeProp, 'm', 'xl');
     const isMobile = useMobile();
     const shouldConfirmDelete = isMobile && confirmDeleteOnMobile && Boolean(onDeleteChat);
@@ -408,9 +411,42 @@ export function HistoryList(props: HistoryListProps) {
     );
 
     const finalEmptyPlaceholder = !searchable || !filter ? emptyState : emptyFilteredState;
+    const chatList = (
+        <List<HistoryListItem>
+            role="grid"
+            aria-label={t('sheet-title')}
+            size={size}
+            items={filteredItems}
+            getItemId={(item) => item.rowKey}
+            getItemTextValue={(item) =>
+                item.type === 'chat' ? item.lastMessage || item.name : item.date
+            }
+            focusOwner={searchable ? focusOwner : undefined}
+            activeItemId={effectiveActiveItemId}
+            onActiveItemUpdate={setActiveItemId}
+            selectionMode="single"
+            selectedIds={selectedChat ? [`chat:${selectedChat.id}`] : []}
+            className={b('list')}
+            renderItem={({item, state}, helpers) => (
+                <ListItemView
+                    isContainer
+                    {...helpers.getItemProps({className: b('list-item')})}
+                    {...helpers.getItemViewProps()}
+                >
+                    <div {...helpers.getCellProps()}>{renderItem(item, state.active)}</div>
+                </ListItemView>
+            )}
+            onItemAction={handleChatClick}
+        />
+    );
+    const listContent = isMobile ? (
+        <PortalProvider container={containerRef}>{chatList}</PortalProvider>
+    ) : (
+        chatList
+    );
 
     return (
-        <div className={b('container', className)} data-qa={qa} style={style}>
+        <div ref={containerRef} className={b('container', className)} data-qa={qa} style={style}>
             <div className={b('list-wrapper')}>
                 {loading ? (
                     <div className={b('loader-wrapper')}>
@@ -437,34 +473,7 @@ export function HistoryList(props: HistoryListProps) {
                         {filteredItems.length === 0 ? (
                             <div className={b('empty-placeholder')}>{finalEmptyPlaceholder}</div>
                         ) : (
-                            <List<HistoryListItem>
-                                role="grid"
-                                aria-label={t('sheet-title')}
-                                size={size}
-                                items={filteredItems}
-                                getItemId={(item) => item.rowKey}
-                                getItemTextValue={(item) =>
-                                    item.type === 'chat' ? item.lastMessage || item.name : item.date
-                                }
-                                focusOwner={searchable ? focusOwner : undefined}
-                                activeItemId={effectiveActiveItemId}
-                                onActiveItemUpdate={setActiveItemId}
-                                selectionMode="single"
-                                selectedIds={selectedChat ? [`chat:${selectedChat.id}`] : []}
-                                className={b('list')}
-                                renderItem={({item, state}, helpers) => (
-                                    <ListItemView
-                                        isContainer
-                                        {...helpers.getItemProps({className: b('list-item')})}
-                                        {...helpers.getItemViewProps()}
-                                    >
-                                        <div {...helpers.getCellProps()}>
-                                            {renderItem(item, state.active)}
-                                        </div>
-                                    </ListItemView>
-                                )}
-                                onItemAction={handleChatClick}
-                            />
+                            listContent
                         )}
                         {loadMode === 'lazy' && effectiveHasMore && onLoadMore && (
                             <IntersectionContainer

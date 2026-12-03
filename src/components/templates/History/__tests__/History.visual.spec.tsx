@@ -60,9 +60,11 @@ test.describe('History', {tag: '@History'}, () => {
         await expectScreenshot();
     });
 
-    test('should render without actions', async ({mount, expectScreenshot}) => {
-        await mount(<HistoryStories.WithoutActions />);
+    test('should render without actions', async ({mount, page, expectScreenshot}) => {
+        await mount(<HistoryStories.WithoutActions onDeleteChat={() => Promise.resolve()} />);
 
+        await expect(page.getByRole('grid', {name: 'Chat history'})).toBeVisible();
+        await expect(page.getByRole('button', {name: 'Chat actions'})).toHaveCount(0);
         await expectScreenshot();
     });
 
@@ -193,7 +195,7 @@ test.describe('History', {tag: '@History'}, () => {
         await expectScreenshot();
     });
 
-    test('should show trash button in loading state while deleting chat', async ({
+    test('should show the chat menu button loading while deleting chat', async ({
         mount,
         page,
         expectScreenshot,
@@ -208,16 +210,11 @@ test.describe('History', {tag: '@History'}, () => {
         await expect(page.locator('.g-popup').first()).toHaveCSS('opacity', '1');
 
         await page.locator('.g-aikit-history__chat-item').first().hover();
-        const deleteButton = page.locator('.g-aikit-history__delete-button').first();
-        await deleteButton.hover();
-        await expect(page.getByText('Delete')).toBeVisible();
-
-        await deleteButton.click();
-        await expect(page.getByText('Delete')).toHaveCount(0);
-
-        await page
-            .locator('.g-aikit-history__chat-item_is-delete-processing')
-            .waitFor({state: 'visible'});
+        const actions = page.getByRole('button', {name: 'Chat actions'}).first();
+        await actions.click();
+        await page.getByRole('menuitem', {name: 'Delete chat'}).click();
+        await expect(page.getByRole('menu', {name: 'Chat actions'})).toBeHidden();
+        await expect(actions).toBeDisabled();
 
         await expectScreenshot();
     });
@@ -237,10 +234,17 @@ test.describe('History', {tag: '@History'}, () => {
         await expect(page.locator('.g-popup').first()).toHaveCSS('opacity', '1');
 
         await page.locator('.g-aikit-history__chat-item').first().hover();
-        await page.locator('.g-aikit-history__delete-button').first().click();
+        const firstChat = page.getByRole('row').filter({
+            has: page.getByText('Looooooooong last message for example ellipsis from chat 1', {
+                exact: true,
+            }),
+        });
+        await firstChat.getByRole('button', {name: 'Chat actions'}).click();
+        await page.getByRole('menuitem', {name: 'Delete chat'}).click();
         await page.mouse.move(0, 0);
 
-        await page.waitForTimeout(1500);
+        await expect(firstChat).toHaveCount(0);
+        await expect(page.getByRole('dialog', {name: 'Chat history'})).toBeVisible();
 
         await expectScreenshot();
     });
@@ -278,11 +282,12 @@ test.describe('History mobile', {tag: '@History'}, () => {
         await mount(<HistoryStories.MobileSheet />);
 
         const history = page.getByRole('dialog', {name: 'Chat history'});
-        const deleteButtons = history.getByRole('button', {name: 'Delete'});
-        await expect(deleteButtons.first()).toBeVisible();
-        const initialChatCount = await deleteButtons.count();
-        await deleteButtons.first().click();
-        await expect(deleteButtons).toHaveCount(initialChatCount - 1);
+        const actions = history.getByRole('button', {name: 'Chat actions'});
+        await expect(actions.first()).toBeVisible();
+        const initialChatCount = await actions.count();
+        await actions.first().click();
+        await page.getByRole('menuitem', {name: 'Delete chat'}).click();
+        await expect(actions).toHaveCount(initialChatCount - 1);
         await expect(page.getByRole('dialog', {name: 'Delete chat'})).toBeHidden();
     });
 
@@ -294,22 +299,27 @@ test.describe('History mobile', {tag: '@History'}, () => {
         await mount(<HistoryStories.MobileSheet confirmDeleteOnMobile />);
 
         const history = page.getByRole('dialog', {name: 'Chat history'});
-        const deleteButtons = history.getByRole('button', {name: 'Delete'});
-        const initialChatCount = await deleteButtons.count();
-        await deleteButtons.first().click();
+        const actions = history.getByRole('button', {name: 'Chat actions'});
+        const initialChatCount = await actions.count();
+        await actions.first().click();
+        await page.getByRole('menuitem', {name: 'Delete chat'}).click();
 
         const confirmation = page.getByRole('dialog', {name: 'Delete chat'});
+        const cancel = confirmation.getByRole('button', {name: 'Cancel'});
         await expect(confirmation).toBeVisible();
+        await expect(page.getByRole('menu', {name: 'Chat actions'})).toBeHidden();
+        await expect(cancel).toBeFocused();
         await expectScreenshot({component: page});
 
-        await confirmation.getByRole('button', {name: 'Cancel'}).click();
+        await cancel.click();
         await expect(confirmation).toBeHidden();
-        await expect(deleteButtons).toHaveCount(initialChatCount);
+        await expect(actions).toHaveCount(initialChatCount);
 
-        await deleteButtons.first().click();
+        await actions.first().click();
+        await page.getByRole('menuitem', {name: 'Delete chat'}).click();
         await confirmation.getByRole('button', {name: 'Delete'}).click();
         await expect(confirmation).toBeHidden();
-        await expect(deleteButtons).toHaveCount(initialChatCount - 1);
+        await expect(actions).toHaveCount(initialChatCount - 1);
     });
 
     test('should keep history open when swiping away the delete confirmation', async ({
@@ -319,7 +329,8 @@ test.describe('History mobile', {tag: '@History'}, () => {
         await mount(<HistoryStories.MobileSheet confirmDeleteOnMobile />);
 
         const history = page.getByRole('dialog', {name: 'Chat history'});
-        await history.getByRole('button', {name: 'Delete'}).first().click();
+        await history.getByRole('button', {name: 'Chat actions'}).first().click();
+        await page.getByRole('menuitem', {name: 'Delete chat'}).click();
 
         const confirmation = page.getByRole('dialog', {name: 'Delete chat'});
         const swipeArea = confirmation.locator('[data-qa="sheet-swipe-area"]');

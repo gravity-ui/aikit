@@ -1,4 +1,4 @@
-import type {TouchEvent} from 'react';
+import {type TouchEvent, useRef} from 'react';
 
 import {Button, Flex, Sheet, Text, useUniqId} from '@gravity-ui/uikit';
 
@@ -27,6 +27,7 @@ export function DeleteChatSheet({
 }: DeleteChatSheetProps) {
     const {t} = i18n.useTranslation();
     const sheetId = useUniqId();
+    const cancelRef = useRef<HTMLButtonElement>(null);
     const title = t('delete-sheet-title');
 
     return (
@@ -40,6 +41,7 @@ export function DeleteChatSheet({
                 id={sheetId}
                 title={title}
                 open={isVisible}
+                onTransitionInComplete={() => cancelRef.current?.focus({preventScroll: true})}
                 onOpenChange={(open) => {
                     if (!open) {
                         onCancel();
@@ -68,6 +70,7 @@ export function DeleteChatSheet({
                         {t('tooltip-delete')}
                     </Button>
                     <Button
+                        ref={cancelRef}
                         view="flat"
                         size="xl"
                         width="max"
