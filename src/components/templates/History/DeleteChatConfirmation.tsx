@@ -1,46 +1,23 @@
-import {useRef} from 'react';
+import {Button, Flex, Text} from '@gravity-ui/uikit';
 
-import {Button, Flex, Text, useUniqId} from '@gravity-ui/uikit';
-
-import {block} from '../../../utils/cn';
-
-import {HistoryActionSheet} from './HistoryActionSheet';
 import {i18n} from './i18n';
 
-const b = block('history');
-
-interface DeleteChatSheetProps {
-    isVisible: boolean;
+interface DeleteChatConfirmationProps {
     isDeleting: boolean;
     onCancel: () => void;
     onConfirm: () => void;
 }
 
-export function DeleteChatSheet({
-    isVisible,
+export function DeleteChatConfirmation({
     isDeleting,
     onCancel,
     onConfirm,
-}: DeleteChatSheetProps) {
+}: DeleteChatConfirmationProps) {
     const {t} = i18n.useTranslation();
-    const sheetId = useUniqId();
-    const cancelRef = useRef<HTMLButtonElement>(null);
     const title = t('delete-sheet-title');
 
     return (
-        <HistoryActionSheet
-            id={sheetId}
-            title={title}
-            open={isVisible}
-            onTransitionInComplete={() => cancelRef.current?.focus({preventScroll: true})}
-            onOpenChange={(open) => {
-                if (!open) {
-                    onCancel();
-                }
-            }}
-            contentClassName={b('delete-sheet-content')}
-            qa="history-delete-sheet"
-        >
+        <>
             <Flex direction="column" gap="spacing-2">
                 <Text as="div" variant="header-2">
                     {title}
@@ -61,7 +38,6 @@ export function DeleteChatSheet({
                     {t('tooltip-delete')}
                 </Button>
                 <Button
-                    ref={cancelRef}
                     view="flat"
                     size="xl"
                     width="max"
@@ -72,6 +48,6 @@ export function DeleteChatSheet({
                     {t('action-cancel')}
                 </Button>
             </Flex>
-        </HistoryActionSheet>
+        </>
     );
 }

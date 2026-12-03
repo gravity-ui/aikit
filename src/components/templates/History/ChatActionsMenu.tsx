@@ -1,6 +1,8 @@
-import {type MouseEventHandler, type RefObject, useEffect, useRef, useState} from 'react';
+import {type MouseEventHandler, type RefObject, useState} from 'react';
 
+import {Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
 import {
+    Icon,
     type InputControlSize,
     Menu,
     MenuItem,
@@ -17,16 +19,73 @@ import {i18n} from './i18n';
 
 const b = block('history');
 
-function focusSheetContent(content: HTMLDivElement | null) {
-    const activeItem = content?.querySelector<HTMLButtonElement>('[role="menuitem"]:enabled');
-    (activeItem ?? content)?.focus({preventScroll: true});
-}
-
-export type ChatAction = Pick<MenuItemButtonProps, 'icon' | 'disabled' | 'theme'> & {
+type ChatAction = Pick<MenuItemButtonProps, 'icon' | 'disabled' | 'theme'> & {
     id: string;
     label: string;
     onClick: MouseEventHandler<HTMLButtonElement>;
 };
+
+export function useChatActions({
+    pinned,
+    pinningDisabled,
+    deleting,
+    onPin,
+    onDelete,
+}: {
+    pinned?: boolean;
+    pinningDisabled?: boolean;
+    deleting?: boolean;
+    onPin?: () => void;
+    onDelete?: MouseEventHandler<HTMLButtonElement>;
+}) {
+    const {t} = i18n.useTranslation();
+    const actions: ChatAction[] = [];
+    if (onPin) {
+        actions.push({
+            id: 'pin',
+            label: t(pinned ? 'action-unpin' : 'action-pin'),
+            icon: <Icon data={pinned ? PinSlash : Pin} />,
+            disabled: pinningDisabled || deleting,
+            onClick: onPin,
+        });
+    }
+    if (onDelete) {
+        actions.push({
+            id: 'delete',
+            label: t('action-delete'),
+            icon: <Icon data={TrashBin} />,
+            theme: 'danger',
+            disabled: deleting,
+            onClick: onDelete,
+        });
+    }
+    return actions;
+}
+
+export function renderChatActions(
+    actions: ChatAction[],
+    beforeAction?: MouseEventHandler<HTMLButtonElement>,
+) {
+    return actions.map(({id, label, onClick, ...itemProps}) => (
+        <MenuItem
+            {...itemProps}
+            key={id}
+            onClick={(event) => {
+                event.stopPropagation();
+                beforeAction?.(event);
+                onClick(event);
+            }}
+        >
+            {label}
+        </MenuItem>
+    ));
+}
+
+export interface MobileChatActions {
+    open: boolean;
+    loading: boolean;
+    onOpen: (trigger: HTMLButtonElement, keyboard: boolean) => void;
+}
 
 interface ChatActionsMenuProps {
     actions: ChatAction[];
@@ -34,6 +93,7 @@ interface ChatActionsMenuProps {
     tabIndex?: 0 | -1;
     size: InputControlSize;
     loading: boolean;
+    mobileActions?: MobileChatActions;
 }
 
 export function ChatActionsMenu({
@@ -42,36 +102,14 @@ export function ChatActionsMenu({
     tabIndex,
     size,
     loading,
+    mobileActions,
 }: ChatActionsMenuProps) {
     const {t} = i18n.useTranslation();
     const isMobile = useMobile();
     const sheetId = useUniqId();
     const [sheetOpen, setSheetOpen] = useState(false);
-    const sheetContentRef = useRef<HTMLDivElement>(null);
+    const [keyboard, setKeyboard] = useState(false);
     const title = t('chat-actions');
-
-    useEffect(() => {
-        const ownerDocument = triggerRef.current?.ownerDocument;
-        if (!isMobile || !sheetOpen || !ownerDocument) {
-            return undefined;
-        }
-
-        const handleTab = (event: KeyboardEvent) => {
-            if (event.key !== 'Tab') {
-                return;
-            }
-
-            // Arrow keys move between actions. Tab must not leave the modal sheet.
-            event.preventDefault();
-            const content = sheetContentRef.current;
-            if (!content?.contains(ownerDocument.activeElement)) {
-                focusSheetContent(content);
-            }
-        };
-
-        ownerDocument.addEventListener('keydown', handleTab, true);
-        return () => ownerDocument.removeEventListener('keydown', handleTab, true);
-    }, [isMobile, sheetOpen, triggerRef]);
 
     const trigger = (
         <MenuTrigger
@@ -84,11 +122,18 @@ export function ChatActionsMenu({
             loading={loading}
             className={b('actions-trigger')}
             aria-label={title}
-            {...(isMobile ? {'aria-haspopup': 'dialog', 'aria-expanded': sheetOpen} : {})}
+            {...(isMobile
+                ? {'aria-haspopup': 'dialog', 'aria-expanded': mobileActions?.open ?? sheetOpen}
+                : {})}
             onClick={(event) => {
                 event.stopPropagation();
                 if (isMobile) {
-                    setSheetOpen(true);
+                    if (mobileActions) {
+                        mobileActions.onOpen(event.currentTarget, event.detail === 0);
+                    } else {
+                        setKeyboard(event.detail === 0);
+                        setSheetOpen(true);
+                    }
                 }
             }}
             onKeyDown={(event) => {
@@ -99,6 +144,10 @@ export function ChatActionsMenu({
         />
     );
 
+    if (isMobile && mobileActions) {
+        return trigger;
+    }
+
     const menu = (
         <Menu
             aria-label={title}
@@ -107,24 +156,13 @@ export function ChatActionsMenu({
             size={isMobile ? size : 'm'}
             trigger={isMobile ? undefined : trigger}
         >
-            {actions.map(({id, label, onClick, ...itemProps}) => (
-                <MenuItem
-                    {...itemProps}
-                    key={id}
-                    onClick={(event) => {
-                        event.stopPropagation();
-                        if (isMobile) {
-                            setSheetOpen(false);
-                        }
-                        if (isMobile || event.detail === 0) {
-                            triggerRef.current?.focus({preventScroll: true});
-                        }
-                        onClick(event);
-                    }}
-                >
-                    {label}
-                </MenuItem>
-            ))}
+            {renderChatActions(actions, (event) => {
+                if (isMobile) {
+                    setSheetOpen(false);
+                } else if (event.detail === 0) {
+                    triggerRef.current?.focus({preventScroll: true});
+                }
+            })}
         </Menu>
     );
 
@@ -139,18 +177,13 @@ export function ChatActionsMenu({
                 id={sheetId}
                 title={title}
                 open={sheetOpen}
-                onOpenChange={(open) => {
-                    setSheetOpen(open);
-                    if (!open) {
-                        triggerRef.current?.focus({preventScroll: true});
-                    }
-                }}
-                onTransitionIn={() => focusSheetContent(sheetContentRef.current)}
+                onOpenChange={setSheetOpen}
+                menu
+                keyboard={keyboard}
+                returnFocus={() => triggerRef.current}
                 contentClassName={b('actions-sheet-content')}
             >
-                <div ref={sheetContentRef} tabIndex={-1}>
-                    {menu}
-                </div>
+                {menu}
             </HistoryActionSheet>
         </>
     );

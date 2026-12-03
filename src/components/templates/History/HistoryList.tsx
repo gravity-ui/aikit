@@ -22,11 +22,11 @@ import {block} from '../../../utils/cn';
 import {IntersectionContainer} from '../../atoms/IntersectionContainer';
 import {Loader} from '../../atoms/Loader';
 
-import {ChatItem} from './ChatItem';
+import {HistoryChatItem} from './ChatItem';
 import {DateHeaderItem} from './DateHeaderItem';
-import {DeleteChatSheet} from './DeleteChatSheet';
 import {orderHistoryChats} from './historyOrdering';
 import {i18n} from './i18n';
+import {useHistoryMobileActions} from './useHistoryMobileActions';
 
 import './History.scss';
 
@@ -166,19 +166,9 @@ export function HistoryList(props: HistoryListProps) {
     const [loadedChats, setLoadedChats] = useState<ChatType[]>([]);
     const [lazyHasMore, setLazyHasMore] = useState(hasMore);
     const [deletedChats, setDeletedChats] = useState<Set<string>>(new Set());
-    const [deleteSheetState, setDeleteSheetState] = useState<'closed' | 'confirming' | 'deleting'>(
-        'closed',
-    );
+    const listRef = useRef<HTMLDivElement>(null);
 
     const loadingMoreRef = useRef(false);
-    const resolveDeleteConfirmation = useRef<((confirmed: boolean) => void) | null>(null);
-
-    useEffect(() => {
-        if (shouldConfirmDelete) {
-            return () => resolveDeleteConfirmation.current?.(false);
-        }
-        return undefined;
-    }, [shouldConfirmDelete]);
 
     const displayChats = useMemo(() => {
         const totalChats = loadMode === 'lazy' ? [...chats, ...loadedChats] : chats;
@@ -325,37 +315,28 @@ export function HistoryList(props: HistoryListProps) {
         onChatClick?.(chat);
     };
 
-    const handleDeleteClick = async (e: React.MouseEvent, chat: ChatType) => {
-        e.stopPropagation();
-        if (shouldConfirmDelete && resolveDeleteConfirmation.current) {
-            return;
-        }
-
+    const deleteChat = async (chat: ChatType) => {
         try {
-            if (shouldConfirmDelete) {
-                const confirmed = await new Promise<boolean>((resolve) => {
-                    resolveDeleteConfirmation.current = resolve;
-                    setDeleteSheetState('confirming');
-                });
-                if (!confirmed) {
-                    return;
-                }
-                setDeleteSheetState('deleting');
-            }
-
             await onDeleteChat?.(chat);
             activityStore?.deleteChat(chat.id);
             setDeletedChats((prevDeletedChats) => new Set([...prevDeletedChats, chat.id]));
         } catch (error) {
             // eslint-disable-next-line no-console
             console.error('HistoryList: failed to delete chat', error);
-        } finally {
-            if (shouldConfirmDelete) {
-                resolveDeleteConfirmation.current = null;
-                setDeleteSheetState('closed');
-            }
         }
     };
+
+    const {getRowActions, actionSheet} = useHistoryMobileActions({
+        enabled: shouldConfirmDelete,
+        showActions,
+        chats: displayChats,
+        size,
+        pinnedChatIds,
+        pinningDisabled,
+        onPinnedChange,
+        deleteChat,
+        focusFallback: listRef,
+    });
 
     const filteredItems = useMemo(() => {
         if (!searchable || !filter) {
@@ -384,7 +365,7 @@ export function HistoryList(props: HistoryListProps) {
         }
 
         return (
-            <ChatItem
+            <HistoryChatItem
                 key={item.id}
                 chat={item}
                 activity={activity.chats[item.id]}
@@ -393,7 +374,8 @@ export function HistoryList(props: HistoryListProps) {
                 pinned={pinnedChatIds?.includes(item.id)}
                 onPinnedChange={pinnedChatIds === undefined ? undefined : onPinnedChange}
                 pinningDisabled={pinningDisabled}
-                onDeleteClick={onDeleteChat ? handleDeleteClick : undefined}
+                onDeleteClick={onDeleteChat ? (_, chat) => deleteChat(chat) : undefined}
+                mobileActions={getRowActions(item.id)}
                 isActive={isActive}
                 actionTabIndex={searchable ? 0 : -1}
                 size={sizeProp}
@@ -410,7 +392,13 @@ export function HistoryList(props: HistoryListProps) {
     const finalEmptyPlaceholder = !searchable || !filter ? emptyState : emptyFilteredState;
 
     return (
-        <div className={b('container', className)} data-qa={qa} style={style}>
+        <div
+            className={b('container', className)}
+            data-qa={qa}
+            style={style}
+            ref={listRef}
+            tabIndex={-1}
+        >
             <div className={b('list-wrapper')}>
                 {loading ? (
                     <div className={b('loader-wrapper')}>
@@ -484,18 +472,7 @@ export function HistoryList(props: HistoryListProps) {
                     {t('action-load-more')}
                 </Button>
             )}
-            {shouldConfirmDelete && (
-                <DeleteChatSheet
-                    isVisible={deleteSheetState !== 'closed'}
-                    isDeleting={deleteSheetState === 'deleting'}
-                    onCancel={() => {
-                        if (deleteSheetState === 'confirming') {
-                            resolveDeleteConfirmation.current?.(false);
-                        }
-                    }}
-                    onConfirm={() => resolveDeleteConfirmation.current?.(true)}
-                />
-            )}
+            {actionSheet}
         </div>
     );
 }

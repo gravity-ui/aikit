@@ -458,16 +458,18 @@ In mobile mode the history opens in a `Sheet`: the list is flush with the sheet 
 field has no border, and chat names are `16px/24px`. `env(safe-area-inset-*)` is added by the
 component. Every metric is a variable:
 
-| Variable                                          | Description                                                 |
-| ------------------------------------------------- | ----------------------------------------------------------- |
-| `--g-aikit-history-sheet-inline-padding`          | Side padding of the sheet (default: `var(--g-spacing-3)`)   |
-| `--g-aikit-history-sheet-bottom-padding`          | Bottom padding of the sheet (default: `var(--g-spacing-5)`) |
-| `--g-aikit-history-sheet-list-padding`            | Padding of the chat list (default: `0`)                     |
-| `--g-aikit-history-sheet-filter-inline-padding`   | Side padding of the search field (default: `0`)             |
-| `--g-aikit-history-sheet-filter-border-bottom`    | Border under the search field (default: `none`)             |
-| `--g-aikit-history-sheet-item-inline-end-padding` | Padding between a row and the right edge (default: `0`)     |
-| `--g-aikit-history-mobile-item-font-size`         | Chat name size (default: `16px`)                            |
-| `--g-aikit-history-mobile-item-line-height`       | Chat name line height (default: `24px`)                     |
+| Variable                                          | Description                                                                                    |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `--g-aikit-history-sheet-inline-padding`          | Side padding of the sheet (default: `var(--g-spacing-3)`)                                      |
+| `--g-aikit-history-sheet-bottom-padding`          | Bottom padding of the sheet (default: `var(--g-spacing-5)`)                                    |
+| `--g-aikit-history-sheet-list-padding`            | Padding of the chat list (default: `0`)                                                        |
+| `--g-aikit-history-sheet-filter-inline-padding`   | Side padding of the search field (default: `0`)                                                |
+| `--g-aikit-history-sheet-filter-border-bottom`    | Border under the search field (default: `none`)                                                |
+| `--g-aikit-history-sheet-item-inline-end-padding` | Padding between a row and the right edge (default: `0`)                                        |
+| `--g-aikit-history-mobile-item-font-size`         | Chat name size (default: `16px`)                                                               |
+| `--g-aikit-history-mobile-item-line-height`       | Chat name line height (default: `24px`)                                                        |
+| `--g-aikit-sheet-inline-padding`                  | Shared side padding for chat actions and delete confirmation (default: `var(--g-spacing-5)`)   |
+| `--g-aikit-sheet-bottom-padding`                  | Shared bottom padding for chat actions and delete confirmation (default: `var(--g-spacing-5)`) |
 
 To bring the desktop metrics back into the sheet:
 

@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 
-import {Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
+import {Pin} from '@gravity-ui/icons';
 import {
     Icon,
     InputControlSize,
@@ -16,7 +16,7 @@ import {ChatType} from '../../../types';
 import type {ChatActivity} from '../../../utils/chatActivity';
 import {block} from '../../../utils/cn';
 
-import {type ChatAction, ChatActionsMenu} from './ChatActionsMenu';
+import {ChatActionsMenu, type MobileChatActions, useChatActions} from './ChatActionsMenu';
 import {i18n} from './i18n';
 
 const b = block('history');
@@ -45,7 +45,11 @@ export interface ChatItemProps {
  *
  * @returns React element
  */
-export function ChatItem({
+export function ChatItem(props: ChatItemProps) {
+    return <HistoryChatItem {...props} />;
+}
+
+export function HistoryChatItem({
     chat,
     activity,
     showActivity,
@@ -57,9 +61,11 @@ export function ChatItem({
     pinned,
     onPinnedChange,
     pinningDisabled,
-}: ChatItemProps) {
+    mobileActions,
+}: ChatItemProps & {mobileActions?: MobileChatActions}) {
     const {t} = i18n.useTranslation();
-    const [isDeleteProcessing, setIsDeleteProcessing] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const isDeleteProcessing = mobileActions?.loading ?? deleting;
     const [hasOverflow, setHasOverflow] = useState(false);
     const labelRef = useRef<HTMLDivElement>(null);
     const actionsTriggerRef = useRef<HTMLButtonElement>(null);
@@ -78,33 +84,22 @@ export function ChatItem({
         }
     };
 
-    const actions: ChatAction[] = [];
-    if (onPinnedChange) {
-        actions.push({
-            id: 'pin',
-            label: t(pinned ? 'action-unpin' : 'action-pin'),
-            icon: <Icon data={pinned ? PinSlash : Pin} />,
-            disabled: pinningDisabled || isDeleteProcessing,
-            onClick: () => onPinnedChange(chat.id, !pinned),
-        });
-    }
-    if (onDeleteClick) {
-        actions.push({
-            id: 'delete',
-            label: t('action-delete'),
-            icon: <Icon data={TrashBin} />,
-            theme: 'danger',
-            disabled: isDeleteProcessing,
-            onClick: async (event) => {
+    const actions = useChatActions({
+        pinned,
+        pinningDisabled,
+        deleting: isDeleteProcessing,
+        onPin: onPinnedChange && (() => onPinnedChange(chat.id, !pinned)),
+        onDelete:
+            onDeleteClick &&
+            (async (event) => {
                 try {
-                    setIsDeleteProcessing(true);
+                    setDeleting(true);
                     await onDeleteClick(event, chat);
                 } finally {
-                    setIsDeleteProcessing(false);
+                    setDeleting(false);
                 }
-            },
-        });
-    }
+            }),
+    });
     const showMenu = (showActions && actions.length > 0) || isDeleteProcessing;
 
     useEffect(() => {
@@ -190,6 +185,7 @@ export function ChatItem({
                     tabIndex={actionTabIndex}
                     size={actionSize}
                     loading={isDeleteProcessing}
+                    mobileActions={mobileActions}
                 />
             ) : null}
         </div>

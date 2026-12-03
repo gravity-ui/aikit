@@ -215,6 +215,7 @@ test.describe('History', {tag: '@History'}, () => {
         await page.getByRole('menuitem', {name: 'Delete chat'}).click();
         await expect(page.getByRole('menu', {name: 'Chat actions'})).toBeHidden();
         await expect(actions).toBeDisabled();
+        await page.mouse.move(0, 0);
 
         await expectScreenshot();
     });
@@ -314,16 +315,34 @@ test.describe('History mobile', {tag: '@History'}, () => {
         const cancel = confirmation.getByRole('button', {name: 'Cancel'});
         await expect(confirmation).toBeVisible();
         await expect(actionsSheet).toBeHidden();
-        await expect(cancel).toBeFocused();
-        await expectScreenshot({component: page, fullPage: true});
+        await expect(cancel).not.toBeFocused();
+        await page.mouse.move(0, 0);
+        // Capture the fixed sheet at viewport size, without the story frame below it.
+        await expectScreenshot({component: page});
 
         await cancel.click();
         await expect(confirmation).toBeHidden();
+        await expect(actions.first()).toBeFocused();
         await expect(actions).toHaveCount(initialChatCount);
 
-        await actions.first().click();
-        await actionsSheet.getByRole('menuitem', {name: 'Delete chat'}).click();
-        await confirmation.getByRole('button', {name: 'Delete'}).click();
+        const remove = actionsSheet.getByRole('menuitem', {name: 'Delete chat'});
+        const confirm = confirmation.getByRole('button', {name: 'Delete'});
+        await page.keyboard.press('Enter');
+        await expect(remove).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(cancel).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(confirm).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(cancel).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(confirmation).toBeHidden();
+        await expect(actions.first()).toBeFocused();
+
+        await page.keyboard.press('Enter');
+        await expect(remove).toBeFocused();
+        await page.keyboard.press('Enter');
+        await confirm.click();
         await expect(confirmation).toBeHidden();
         await expect(actions).toHaveCount(initialChatCount - 1);
     });

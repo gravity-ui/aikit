@@ -108,6 +108,7 @@ $block: '.#{variables.$ns}history';
         opacity: 0;
         pointer-events: none;
         flex-shrink: 0;
+        margin-left: spacing(2);
 
         &[aria-expanded='true'] {
             opacity: 1;
@@ -171,6 +172,10 @@ $block: '.#{variables.$ns}history';
             min-height: 0;
             overflow: auto;
         }
+    }
+
+    &__sheet-focus-target:focus {
+        outline: none;
     }
 
     &__actions-sheet-content,
