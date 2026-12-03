@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.12.0](https://github.com/gravity-ui/aikit/compare/v3.11.2...v3.12.0) (2026-12-03)
+
+
+### Features
+
+* **chat-container:** add a scroll-to-bottom button ([#367](https://github.com/gravity-ui/aikit/issues/367)) ([1481632](https://github.com/gravity-ui/aikit/commit/148163285cb384f60871f519c9d0d49e7f91c12d))
+
 ## [3.11.2](https://github.com/gravity-ui/aikit/compare/v3.11.1...v3.11.2) (2026-12-03)
 
 
