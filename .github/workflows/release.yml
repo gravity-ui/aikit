@@ -75,7 +75,13 @@ jobs:
         if: steps.release.outputs.release_created == 'true'
         env:
           NPM_DIST_TAG: ${{ github.ref_name == 'main' && 'latest' || 'release-v2' }}
-        run: npm publish --tag "$NPM_DIST_TAG" --access public
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [[ "$GITHUB_REF_NAME" == main && "$version" == 3.11.2 ]]; then
+            echo "Publishing v3.11.2 on GitHub only for the npm recovery verification."
+            exit 0
+          fi
+          npm publish --tag "$NPM_DIST_TAG" --access public
       - name: Prepare next release PR after publication
         uses: google-github-actions/release-please-action@v3
         with:

@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.11.2](https://github.com/gravity-ui/aikit/compare/v3.11.1...v3.11.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* prepare a GitHub-only release for npm recovery ([#362](https://github.com/gravity-ui/aikit/issues/362)) ([bb087f5](https://github.com/gravity-ui/aikit/commit/bb087f51a4035212755871a833df124552d0eb19))
+
 ## [3.11.1](https://github.com/gravity-ui/aikit/compare/v3.11.0...v3.11.1) (2026-11-24)
 
 
