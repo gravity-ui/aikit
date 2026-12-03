@@ -173,11 +173,15 @@ $block: '.#{variables.$ns}history';
         }
     }
 
+    &__actions-sheet-content,
     &__delete-sheet-content {
         @include mixins.sheet-content-padding(
             var(--g-aikit-sheet-inline-padding),
             var(--g-aikit-sheet-bottom-padding)
         );
+    }
+
+    &__delete-sheet-content {
         @include mixins.sheet-hidden-title;
     }
 

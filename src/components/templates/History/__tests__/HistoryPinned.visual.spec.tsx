@@ -166,13 +166,22 @@ test.describe('History pinned mobile', {tag: '@History'}, () => {
         await mount(<HistoryStories.PinnedChatsMobile />);
         const row = page.getByRole('row').filter({hasText: 'Last message from chat 5'});
         const actions = row.getByRole('button', {name: 'Chat actions'});
-        const unpin = page.getByRole('menuitem', {name: 'Unpin chat'});
+        const actionsSheet = page.getByRole('dialog', {name: 'Chat actions'});
+        const unpin = actionsSheet.getByRole('menuitem', {name: 'Unpin chat'});
         await expect(actions).toHaveCSS('opacity', '1');
         await actions.click();
+        await expect(unpin).toBeFocused();
         await expect(unpin).toBeVisible();
-        await expect(page.getByRole('menuitem', {name: 'Delete chat'})).toBeVisible();
+        await expect(actionsSheet.getByRole('menuitem', {name: 'Delete chat'})).toBeVisible();
+        await expect(page.getByRole('dialog', {name: 'Delete chat'})).toBeHidden();
         await expectScreenshot({component: page});
+        await page.keyboard.press('Escape');
+        await expect(actionsSheet).toBeHidden();
+        await expect(actions).toBeFocused();
+
+        await actions.click();
         await unpin.click();
+        await expect(actionsSheet).toBeHidden();
         await expect(row.getByRole('img', {name: 'Pinned chat'})).toHaveCount(0);
         await expect(page.getByRole('dialog', {name: 'Chat history'})).toBeVisible();
     });

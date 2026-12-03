@@ -519,6 +519,7 @@ export const PinnedChats: Story = {
 
 export const PinnedChatsMobile: Story = {
     ...PinnedChats,
+    args: {...PinnedChats.args, confirmDeleteOnMobile: true},
     decorators: mobileDecorators,
 };
 

@@ -89,8 +89,9 @@ import ruLocale from 'dayjs/locale/ru.js';
 Pinning is opt-in. Pass `pinnedChatIds` and `onPinnedChange` to `History` or
 `HistoryList`. Omit both to retain the existing behavior. Passing only identifiers
 shows read-only pin indicators. `showActions={false}` hides the menu and keeps the pin indicators visible.
-The `…` button appears on hover or keyboard focus on desktop and stays visible on
-mobile. Its space is reserved to avoid shifting row content. While a pin change
+The `…` button appears on hover or keyboard focus on desktop and opens a menu by the row.
+On mobile it stays visible and opens a bottom sheet with the available actions.
+Its space is reserved to avoid shifting row content. While a pin change
 is pending, the pin action is disabled and other available actions remain accessible.
 Pinning leaves history open and keeps the current chat selected.
 

@@ -4,9 +4,6 @@ import {Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
 import {
     Icon,
     InputControlSize,
-    Menu,
-    MenuItem,
-    MenuTrigger,
     Spin,
     Text,
     Tooltip,
@@ -19,15 +16,10 @@ import {ChatType} from '../../../types';
 import type {ChatActivity} from '../../../utils/chatActivity';
 import {block} from '../../../utils/cn';
 
+import {type ChatAction, ChatActionsMenu} from './ChatActionsMenu';
 import {i18n} from './i18n';
 
 const b = block('history');
-
-function handleActionKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
-    if (event.key === ' ' || event.key === 'Enter') {
-        event.stopPropagation();
-    }
-}
 
 /**
  * Props for ChatItem component
@@ -80,12 +72,45 @@ export function ChatItem({
         mobileDefault: 'xl',
         isMobile,
     });
-    const hasActions = Boolean(showActions && (onPinnedChange || onDeleteClick));
+    const handleClick = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+        if (isDeleteProcessing) {
+            e.stopPropagation();
+        }
+    };
+
+    const actions: ChatAction[] = [];
+    if (onPinnedChange) {
+        actions.push({
+            id: 'pin',
+            label: t(pinned ? 'action-unpin' : 'action-pin'),
+            icon: <Icon data={pinned ? PinSlash : Pin} />,
+            disabled: pinningDisabled || isDeleteProcessing,
+            onClick: () => onPinnedChange(chat.id, !pinned),
+        });
+    }
+    if (onDeleteClick) {
+        actions.push({
+            id: 'delete',
+            label: t('action-delete'),
+            icon: <Icon data={TrashBin} />,
+            theme: 'danger',
+            disabled: isDeleteProcessing,
+            onClick: async (event) => {
+                try {
+                    setIsDeleteProcessing(true);
+                    await onDeleteClick(event, chat);
+                } finally {
+                    setIsDeleteProcessing(false);
+                }
+            },
+        });
+    }
+    const showMenu = (showActions && actions.length > 0) || isDeleteProcessing;
 
     useEffect(() => {
         const label = labelRef.current;
         setHasOverflow(Boolean(label && label.scrollWidth > label.clientWidth));
-    }, [chatLabel, pinned, hasActions]);
+    }, [chatLabel, pinned, showMenu]);
 
     useLayoutEffect(() => {
         const trigger = actionsTriggerRef.current;
@@ -102,23 +127,7 @@ export function ChatItem({
                 trigger && trigger.ownerDocument.activeElement === trigger,
             );
         };
-    }, [hasActions, pinned]);
-
-    const handleClick = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
-        if (isDeleteProcessing) {
-            e.stopPropagation();
-        }
-    };
-
-    const handleDeleteChat = async (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-        e.stopPropagation();
-        try {
-            setIsDeleteProcessing(true);
-            await onDeleteClick?.(e, chat);
-        } finally {
-            setIsDeleteProcessing(false);
-        }
-    };
+    }, [pinned, showMenu]);
 
     const label = (
         <div className={b('chat-content')}>
@@ -174,53 +183,14 @@ export function ChatItem({
                     )}
                 </span>
             )}
-            {hasActions || isDeleteProcessing ? (
-                <Menu
-                    aria-label={t('chat-actions')}
-                    placement="bottom-end"
-                    size={isMobile ? actionSize : 'm'}
-                    trigger={
-                        // Floating UI assigns the menuitem role inside another popup.
-                        <MenuTrigger
-                            ref={actionsTriggerRef}
-                            role="button"
-                            tabIndex={actionTabIndex}
-                            view="flat"
-                            size={actionSize}
-                            loading={isDeleteProcessing}
-                            className={b('actions-trigger')}
-                            aria-label={t('chat-actions')}
-                            onClick={(event) => event.stopPropagation()}
-                            onKeyDown={handleActionKeyDown}
-                        />
-                    }
-                >
-                    {onPinnedChange && (
-                        <MenuItem
-                            disabled={pinningDisabled || isDeleteProcessing}
-                            icon={<Icon data={pinned ? PinSlash : Pin} />}
-                            onClick={(event) => {
-                                event.stopPropagation();
-                                if (event.detail === 0) {
-                                    actionsTriggerRef.current?.focus({preventScroll: true});
-                                }
-                                onPinnedChange(chat.id, !pinned);
-                            }}
-                        >
-                            {t(pinned ? 'action-unpin' : 'action-pin')}
-                        </MenuItem>
-                    )}
-                    {onDeleteClick && (
-                        <MenuItem
-                            disabled={isDeleteProcessing}
-                            theme="danger"
-                            icon={<Icon data={TrashBin} />}
-                            onClick={handleDeleteChat}
-                        >
-                            {t('action-delete')}
-                        </MenuItem>
-                    )}
-                </Menu>
+            {showMenu ? (
+                <ChatActionsMenu
+                    actions={actions}
+                    triggerRef={actionsTriggerRef}
+                    tabIndex={actionTabIndex}
+                    size={actionSize}
+                    loading={isDeleteProcessing}
+                />
             ) : null}
         </div>
     );
