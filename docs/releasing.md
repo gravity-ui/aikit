@@ -21,7 +21,7 @@ Versions and changelogs advance independently. A shared feature can ship as 3.1.
 ## Daily workflow
 
 - Develop changes in a PR targeting `main`, using a conventional `feat:` or `fix:` title and squash merge.
-- Add `backport-v2` when the change should also ship in AIKit 2. The label can be added before or after merging.
+- Add `backport-v2` before merging when the change should also ship in AIKit 2. If you add the label after merging or need to retry a backport, run **Backport** from `main` with the original PR number.
 - After merging, release-please prepares the 3.x release PR. Backport automation separately creates a PR into `release/v2`, preserving the original title for version calculation.
 - With auto-merge enabled, compatible backports and release PRs merge once required checks and reviews pass. Each branch then publishes its own release.
 - Do not label release PRs for backport. Version bumps, changelogs, breaking changes and UIKit 8 migrations must not be copied to 2.x.

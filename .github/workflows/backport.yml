@@ -1,24 +1,76 @@
 name: Backport
 
 on:
-  pull_request_target:
-    types: [closed, labeled]
+  push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: 'Merged main PR number with the backport-v2 label'
+        required: true
+        type: number
 
 permissions:
   contents: read
-
-concurrency:
-  group: backport-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  pull-requests: read
 
 jobs:
+  discover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      pull_requests: ${{ steps.select.outputs.result }}
+    steps:
+      - name: Find eligible merged pull requests
+        id: select
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const repo = context.repo;
+            const isEligible = (pr) => {
+              const labels = pr.labels.map((label) => label.name);
+              return pr.merged_at && pr.base.ref === 'main' &&
+                labels.includes('backport-v2') &&
+                !labels.includes('autorelease: pending') &&
+                !pr.head.ref.startsWith('release-please--');
+            };
+
+            if (context.eventName === 'workflow_dispatch') {
+              const pull_number = Number(context.payload.inputs.pull_request);
+              if (!Number.isSafeInteger(pull_number) || pull_number < 1) {
+                throw new Error('Provide a positive pull request number');
+              }
+              const {data: pr} = await github.rest.pulls.get({...repo, pull_number});
+              if (!isEligible(pr)) {
+                throw new Error('Expected a merged main PR with the backport-v2 label');
+              }
+              return [pr.number];
+            }
+
+            const pullRequests = new Set();
+            for (const {id} of context.payload.commits) {
+              const associated = await github.paginate(
+                github.rest.repos.listPullRequestsAssociatedWithCommit,
+                {...repo, commit_sha: id},
+              );
+              for (const pr of associated) {
+                if (pr.merge_commit_sha === id && isEligible(pr)) {
+                  pullRequests.add(pr.number);
+                }
+              }
+            }
+            return [...pullRequests];
+
   backport:
-    if: >-
-      github.event.pull_request.merged == true &&
-      contains(github.event.pull_request.labels.*.name, 'backport-v2') &&
-      !startsWith(github.event.pull_request.head.ref, 'release-please--') &&
-      !contains(github.event.pull_request.labels.*.name, 'autorelease: pending')
+    needs: discover
+    if: needs.discover.outputs.pull_requests != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        pull_request: ${{ fromJSON(needs.discover.outputs.pull_requests) }}
+    concurrency:
+      group: backport-${{ matrix.pull_request }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - name: Generate token
@@ -30,7 +82,7 @@ jobs:
       # Only check out the trusted base branch; never execute PR code in this workflow.
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
           token: ${{ steps.token.outputs.token }}
       - name: Backport to v2
@@ -38,6 +90,7 @@ jobs:
         uses: korthout/backport-action@v3
         with:
           github_token: ${{ steps.token.outputs.token }}
+          source_pr_number: ${{ matrix.pull_request }}
           target_branches: release/v2
           label_pattern: '^backport-to-(release/v2)$'
           pull_title: '${pull_title}'
