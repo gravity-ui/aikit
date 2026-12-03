@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.39.2](https://github.com/gravity-ui/aikit/compare/v2.39.1...v2.39.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **ci:** publish AIKit 2 via npm trusted publishing ([#364](https://github.com/gravity-ui/aikit/issues/364)) ([aa5a11e](https://github.com/gravity-ui/aikit/commit/aa5a11e93ea939fcdd3c2563b0261d6483750cf9))
+
 ## [2.39.1](https://github.com/gravity-ui/aikit/compare/v2.39.0...v2.39.1) (2026-11-24)
 
 
