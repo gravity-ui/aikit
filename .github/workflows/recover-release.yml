@@ -19,6 +19,10 @@ jobs:
   recover:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/v2'
     runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - name: Validate recovery request
@@ -47,7 +51,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           registry-url: 'https://registry.npmjs.org'
       - name: Validate release source
         working-directory: release-source
@@ -65,6 +69,5 @@ jobs:
       - name: Publish missing npm version
         working-directory: release-source
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GRAVITY_UI_BOT_NPM_TOKEN }}
           NPM_DIST_TAG: ${{ steps.policy.outputs.npm_tag }}
         run: npm publish --tag "$NPM_DIST_TAG" --access public
