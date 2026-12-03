@@ -585,6 +585,7 @@ export function ChatContainer(props: ChatContainerProps) {
     const messageListProps = useMemo(
         () => ({
             ...messageListConfig,
+            showScrollToBottomButton: messageListConfig?.showScrollToBottomButton ?? true,
             messages,
             status,
             errorMessage: texts.errorText

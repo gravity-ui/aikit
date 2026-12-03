@@ -23,6 +23,41 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expectScreenshot();
     });
 
+    test('should return to the bottom of plain and virtualized chat histories', async ({
+        mount,
+        page,
+    }) => {
+        const component = await mount(<ChatContainerStories.VirtualizationComparison />);
+
+        for (const selector of [
+            '.g-aikit-message-list:not(.g-aikit-message-list_virtualized)',
+            '.g-aikit-message-list__list',
+        ]) {
+            const viewport = component.locator(selector);
+            const frame = component.locator('.g-aikit-message-list__scroll-frame').filter({
+                has: page.locator(selector),
+            });
+            const button = frame.getByRole('button', {name: 'Scroll to bottom'});
+            const distanceFromBottom = () =>
+                viewport.evaluate(({scrollHeight, clientHeight, scrollTop}) => {
+                    if (clientHeight === 0 || scrollHeight - clientHeight < 400) {
+                        return Number.POSITIVE_INFINITY;
+                    }
+                    return scrollHeight - clientHeight - scrollTop;
+                });
+
+            await expect.poll(distanceFromBottom).toBeLessThanOrEqual(10);
+            await expect(button).toBeHidden();
+            await viewport.hover();
+            await page.mouse.wheel(0, -350);
+            await expect(button).toBeVisible();
+            await button.press('Enter');
+            await expect.poll(distanceFromBottom).toBeLessThanOrEqual(10);
+            await expect(button).toBeHidden();
+            await expect(viewport).toBeFocused();
+        }
+    });
+
     test('should render with streaming', async ({mount, expectScreenshot}) => {
         await mount(<ChatContainerStories.WithStreaming />);
 
