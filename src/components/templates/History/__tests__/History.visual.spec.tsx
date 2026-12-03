@@ -209,13 +209,14 @@ test.describe('History', {tag: '@History'}, () => {
         // date group for the rest of the test and cuts that group off the screenshot.
         await expect(page.locator('.g-popup').first()).toHaveCSS('opacity', '1');
 
-        await page.locator('.g-aikit-history__chat-item').first().hover();
-        const actions = page.getByRole('button', {name: 'Chat actions'}).first();
+        const chatItem = page.locator('.g-aikit-history__chat-item').first();
+        await chatItem.hover();
+        const actions = chatItem.getByRole('button', {name: 'Chat actions'});
         await actions.click();
         await page.getByRole('menuitem', {name: 'Delete chat'}).click();
         await expect(page.getByRole('menu', {name: 'Chat actions'})).toBeHidden();
         await expect(actions).toBeDisabled();
-        await page.mouse.move(0, 0);
+        await actions.hover({force: true});
 
         await expectScreenshot();
     });
@@ -315,6 +316,7 @@ test.describe('History mobile', {tag: '@History'}, () => {
         const cancel = confirmation.getByRole('button', {name: 'Cancel'});
         await expect(confirmation).toBeVisible();
         await expect(actionsSheet).toBeHidden();
+        await expect(actions.first()).toBeDisabled();
         await expect(cancel).not.toBeFocused();
         await page.mouse.move(0, 0);
         // Capture the fixed sheet at viewport size, without the story frame below it.

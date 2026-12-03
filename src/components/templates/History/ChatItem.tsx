@@ -67,6 +67,7 @@ export function HistoryChatItem({
     const [deleting, setDeleting] = useState(false);
     const isDeleteProcessing = mobileActions?.loading ?? deleting;
     const [hasOverflow, setHasOverflow] = useState(false);
+    const hasDeleteAction = Boolean(onDeleteClick);
     const labelRef = useRef<HTMLDivElement>(null);
     const actionsTriggerRef = useRef<HTMLButtonElement>(null);
     const hadTriggerFocus = useRef(false);
@@ -105,7 +106,7 @@ export function HistoryChatItem({
     useEffect(() => {
         const label = labelRef.current;
         setHasOverflow(Boolean(label && label.scrollWidth > label.clientWidth));
-    }, [chatLabel, pinned, showMenu]);
+    }, [chatLabel, hasDeleteAction, pinned, showMenu]);
 
     useLayoutEffect(() => {
         const trigger = actionsTriggerRef.current;
@@ -137,9 +138,15 @@ export function HistoryChatItem({
             className={b('chat-item', {
                 active: isActive,
                 mobile: isMobile,
+                ['with-delete']: hasDeleteAction,
                 ['is-delete-processing']: isDeleteProcessing,
             })}
             onClick={handleClick}
+            onFocus={(event) => {
+                if (!event.currentTarget.contains(event.target)) {
+                    event.stopPropagation();
+                }
+            }}
         >
             {showActivity && (
                 <span className={b('activity-slot')}>

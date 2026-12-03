@@ -16,9 +16,9 @@ test.describe('History pinned chats', {tag: '@History'}, () => {
         const remove = page.getByRole('menuitem', {name: 'Delete chat'});
         await expect(page.getByRole('dialog', {name: 'Chat history'})).toBeFocused();
         await expect(actions).toHaveCSS('opacity', '0');
+        await expectScreenshot({component: page});
         await actions.focus();
         await expect(actions).toHaveCSS('opacity', '1');
-        await expectScreenshot({component: page});
         await page.keyboard.press('Enter');
         await expect(pin).toBeFocused();
         await expect(remove).toBeVisible();

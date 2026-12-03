@@ -77,7 +77,7 @@ export function useHistoryMobileActions({
         const ownsSheet = sheet?.chatId === chatId;
         return {
             open: ownsSheet && sheet.open,
-            loading: ownsSheet && deleting,
+            loading: ownsSheet && sheet.open && !showingActions,
             onOpen: (trigger, keyboard) =>
                 setSheet({chatId, trigger, keyboard, open: true, view: 'actions'}),
         };

@@ -70,6 +70,10 @@ $block: '.#{variables.$ns}history';
         &_is-delete-processing {
             color: var(--g-color-text-secondary);
         }
+
+        &_with-delete #{$block}__actions-trigger {
+            margin-left: spacing(2);
+        }
     }
 
     &__activity-slot {
@@ -108,7 +112,6 @@ $block: '.#{variables.$ns}history';
         opacity: 0;
         pointer-events: none;
         flex-shrink: 0;
-        margin-left: spacing(2);
 
         &[aria-expanded='true'] {
             opacity: 1;
