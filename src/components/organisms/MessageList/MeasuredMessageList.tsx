@@ -34,6 +34,7 @@ export function MeasuredMessageList<T extends object>({
     defaultRowHeight,
     overscanCount,
     className,
+    tabIndex,
     listRef,
     onRowsRendered,
     'data-qa': qa,
@@ -150,10 +151,12 @@ export function MeasuredMessageList<T extends object>({
         () =>
             forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
                 function ScrollContainerElement(props, ref) {
-                    return <div {...props} ref={ref} role="list" data-qa={qa} />;
+                    return (
+                        <div {...props} ref={ref} role="list" data-qa={qa} tabIndex={tabIndex} />
+                    );
                 },
             ),
-        [qa],
+        [qa, tabIndex],
     );
 
     const rowData: RowData<T> = {

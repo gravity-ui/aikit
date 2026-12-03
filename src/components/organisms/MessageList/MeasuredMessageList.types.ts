@@ -18,6 +18,7 @@ export type MeasuredMessageListProps<T> = {
     defaultRowHeight: number;
     overscanCount: number;
     className: string;
+    tabIndex?: number;
     listRef: Ref<VirtualMessageListApi>;
     onRowsRendered: (rows: {startIndex: number; stopIndex: number}) => void;
     'data-qa': string;
