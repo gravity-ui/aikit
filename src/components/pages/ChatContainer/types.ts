@@ -331,7 +331,7 @@ export interface ChatContainerProps extends ChatScreenNavigationProps {
     historyProps?: Partial<
         Omit<
             HistoryProps,
-            'chats' | 'selectedChat' | 'onSelectChat' | 'onDeleteChat' | 'anchorElement'
+            'chats' | 'selectedChat' | 'onSelectChat' | 'onDeleteChat' | 'anchorElement' | 'inline'
         >
     >;
 
@@ -342,6 +342,11 @@ export interface ChatContainerProps extends ChatScreenNavigationProps {
     texts?: ChatContainerTexts;
     /** Show chat history feature */
     showHistory?: boolean;
+    /**
+     * Use a persistent sidebar for desktop chat containers at least 720px wide.
+     * Narrow containers and mobile continue to use an overlay. Defaults to 'popup'.
+     */
+    historyLayout?: 'popup' | 'adaptive';
     /** Show new chat button */
     showNewChat?: boolean;
     /** Show folding button */
