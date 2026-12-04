@@ -36,7 +36,7 @@ function ChatNavigation({
             <Header
                 isMobile={mobile}
                 title={selectedChat?.name ?? 'Choose a chat'}
-                menuButtonTooltip="Chat actions"
+                menuButtonTooltip="Header actions"
                 menuItems={[
                     {id: 'reset', label: 'Reset selection', onClick: () => setSelectedChat(null)},
                     {
@@ -138,28 +138,42 @@ describe('chat navigation with UIKit 8', () => {
 
     it('pins and deletes a chat without selecting it', async () => {
         render(<ChatNavigation />);
-        const row = screen.getByRole('row', {name: /Beta chat/});
-        fireEvent.click(within(row).getByRole('button', {name: 'Pin chat', exact: true}));
-        expect(within(row).getByRole('button', {name: 'Unpin chat', exact: true})).toBeTruthy();
+        const betaActions = () =>
+            within(screen.getByRole('row', {name: /Beta chat/})).getByRole('button', {
+                name: 'Chat actions',
+            });
+        fireEvent.click(betaActions());
+        fireEvent.click(await screen.findByRole('menuitem', {name: 'Pin chat', exact: true}));
+        expect(
+            within(screen.getByRole('row', {name: /Beta chat/})).getByRole('img', {
+                name: 'Pinned chat',
+            }),
+        ).toBeTruthy();
         expect(screen.getByText('Choose a chat')).toBeTruthy();
-        fireEvent.click(within(row).getByRole('button', {name: 'Delete', exact: true}));
+        fireEvent.click(betaActions());
+        expect(await screen.findByRole('menuitem', {name: 'Unpin chat'})).toBeTruthy();
+        fireEvent.click(screen.getByRole('menuitem', {name: 'Delete chat'}));
         await waitFor(() => expect(screen.queryByRole('row', {name: /Beta chat/})).toBeNull());
         expect(screen.getByLabelText('Action result').textContent).toBe('Deleted Beta chat');
         expect(screen.getByText('Choose a chat')).toBeTruthy();
     });
 
-    it('updates translations when the Provider language changes', () => {
+    it('updates translations when the Provider language changes', async () => {
         const view = render(<ChatNavigation />);
         expect(screen.getByRole('combobox', {name: 'Search your chats'})).toBeTruthy();
         view.rerender(<ChatNavigation lang="ru" />);
         expect(screen.queryByRole('combobox', {name: 'Search your chats'})).toBeNull();
         expect(screen.getByRole('combobox', {name: 'Поиск по чатам'})).toBeTruthy();
-        expect(screen.getAllByRole('button', {name: 'Удалить', exact: true})).toHaveLength(2);
+        expect(screen.getAllByRole('button', {name: 'Действия с чатом'})).toHaveLength(2);
+        const row = screen.getByRole('row', {name: /Alpha chat/});
+        fireEvent.click(within(row).getByRole('button', {name: 'Действия с чатом'}));
+        expect(await screen.findByRole('menuitem', {name: 'Удалить чат'})).toBeTruthy();
         view.rerender(<ChatNavigation />);
         expect(screen.getByRole('combobox', {name: 'Search your chats'})).toBeTruthy();
+        expect(await screen.findByRole('menuitem', {name: 'Delete chat'})).toBeTruthy();
     });
 
-    it('keeps simultaneous Provider language scopes independent', () => {
+    it('keeps simultaneous Provider language scopes independent', async () => {
         render(
             <>
                 <ChatNavigation />
@@ -168,12 +182,14 @@ describe('chat navigation with UIKit 8', () => {
         );
         const english = screen.getByRole('grid', {name: 'Chat history'});
         const russian = screen.getByRole('grid', {name: 'История чатов'});
-        expect(within(english).getAllByRole('button', {name: 'Delete', exact: true})).toHaveLength(
-            2,
-        );
-        expect(within(russian).getAllByRole('button', {name: 'Удалить', exact: true})).toHaveLength(
-            2,
-        );
+        expect(within(english).getAllByRole('button', {name: 'Chat actions'})).toHaveLength(2);
+        expect(within(russian).getAllByRole('button', {name: 'Действия с чатом'})).toHaveLength(2);
+        const englishRow = within(english).getByRole('row', {name: /Alpha chat/});
+        const russianRow = within(russian).getByRole('row', {name: /Alpha chat/});
+        fireEvent.click(within(englishRow).getByRole('button', {name: 'Chat actions'}));
+        expect(await screen.findByRole('menuitem', {name: 'Delete chat'})).toBeTruthy();
+        fireEvent.click(within(russianRow).getByRole('button', {name: 'Действия с чатом'}));
+        expect(await screen.findByRole('menuitem', {name: 'Удалить чат'})).toBeTruthy();
     });
 
     it.each([false, true])(
@@ -203,17 +219,15 @@ describe('chat navigation with UIKit 8', () => {
     it.each([false, true])('sets the row action Tab order for searchable=%s', (searchable) => {
         render(<ChatNavigation searchable={searchable} />);
         const row = screen.getByRole('row', {name: /Alpha chat/});
-        const remove = within(row).getByRole('button', {name: 'Delete', exact: true});
-        const pin = within(row).getByRole('button', {name: 'Pin chat', exact: true});
-        expect(remove.tabIndex).toBe(searchable ? 0 : -1);
-        expect(pin.tabIndex).toBe(searchable ? 0 : -1);
+        const actions = within(row).getByRole('button', {name: 'Chat actions'});
+        expect(actions.tabIndex).toBe(searchable ? 0 : -1);
     });
 
     it.each([false, true])('opens and dismisses the header menu when mobile=%s', async (mobile) => {
         render(<ChatNavigation mobile={mobile} />);
         fireEvent.click(screen.getByRole('row', {name: /Alpha chat/}));
         expect(screen.getAllByText('Alpha chat')).toHaveLength(2);
-        fireEvent.click(screen.getByRole('button', {name: 'Chat actions'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Header actions'}));
         const reset = await screen.findByRole('menuitem', {name: 'Reset selection'});
         const disabled = screen.getByRole('menuitem', {name: 'Unavailable action'});
         expect(disabled.hasAttribute('disabled')).toBe(true);
