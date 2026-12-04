@@ -65,8 +65,8 @@ export function History(props: HistoryProps) {
 
     // `Popup` runs its props through uikit's `filterDOMProps` without the `labelable` option, so an
     // `aria-label` passed to it never reaches the floating element. Set it on the element instead.
-    const labelHistory = React.useCallback(
-        (node: HTMLElement | null) => {
+    const labelPopup = React.useCallback(
+        (node: HTMLDivElement | null) => {
             node?.setAttribute('aria-label', t('sheet-title'));
         },
         [t],
@@ -109,7 +109,7 @@ export function History(props: HistoryProps) {
 
     if (inline) {
         return (
-            <aside className={b('sidebar')} ref={labelHistory}>
+            <aside className={b('sidebar')} aria-label={t('sheet-title')}>
                 {list}
             </aside>
         );
@@ -123,7 +123,7 @@ export function History(props: HistoryProps) {
             onOpenChange={onOpenChange}
             modal={modal}
             initialFocus={initialFocus}
-            floatingRef={labelHistory}
+            floatingRef={labelPopup}
         >
             {list}
         </Popup>
