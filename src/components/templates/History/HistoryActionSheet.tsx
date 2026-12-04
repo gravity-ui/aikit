@@ -1,4 +1,4 @@
-import {type TouchEvent, useCallback, useEffect, useRef} from 'react';
+import {type KeyboardEvent, type TouchEvent, useCallback, useRef} from 'react';
 
 import {Sheet, type SheetProps, useLayoutEffect} from '@gravity-ui/uikit';
 
@@ -13,6 +13,7 @@ function stopTouchPropagation(event: TouchEvent) {
 interface HistoryActionSheetProps extends SheetProps {
     menu?: boolean;
     keyboard?: boolean;
+    onContentMountedChange?: (mounted: boolean) => void;
     returnFocus?: () => HTMLElement | null;
 }
 
@@ -21,10 +22,18 @@ export function HistoryActionSheet({
     open,
     menu,
     keyboard,
+    onContentMountedChange,
     returnFocus,
     ...props
 }: HistoryActionSheetProps) {
-    const contentRef = useRef<HTMLDivElement>(null);
+    const contentRef = useRef<HTMLDivElement | null>(null);
+    const setContentRef = useCallback(
+        (node: HTMLDivElement | null) => {
+            contentRef.current = node;
+            onContentMountedChange?.(Boolean(node));
+        },
+        [onContentMountedChange],
+    );
 
     const focusContent = useCallback(() => {
         const content = contentRef.current;
@@ -44,39 +53,29 @@ export function HistoryActionSheet({
         }
     }, [focusContent, open]);
 
-    useEffect(() => {
-        if (!open) {
-            return undefined;
+    const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        const content = event.currentTarget;
+        const arrow = menu && (event.key === 'ArrowDown' || event.key === 'ArrowUp');
+        if (!open || !content.contains(event.target as Node) || (event.key !== 'Tab' && !arrow)) {
+            return;
         }
 
-        const handleKeyDown = (event: KeyboardEvent) => {
-            const arrow = menu && (event.key === 'ArrowDown' || event.key === 'ArrowUp');
-            const content = contentRef.current;
-            if (!content || (event.key !== 'Tab' && !arrow)) {
-                return;
-            }
-            const active = content.ownerDocument.activeElement;
-            const buttons = Array.from(
-                content.querySelectorAll<HTMLButtonElement>('button:enabled'),
-            );
-            const index = buttons.findIndex((button) => button === active);
-            const last = buttons[buttons.length - 1];
-            if (event.key === 'Tab') {
-                event.preventDefault();
-                const nextIndex = index + (event.shiftKey ? -1 : 1);
-                const next = menu
-                    ? (buttons[index] ?? buttons[0])
-                    : (buttons[nextIndex] ?? (event.shiftKey ? last : buttons[0]));
-                (next ?? content).focus({preventScroll: true});
-            } else if (index === -1) {
-                event.preventDefault();
-                (event.key === 'ArrowUp' ? last : buttons[0])?.focus({preventScroll: true});
-            }
-        };
-
-        document.addEventListener('keydown', handleKeyDown, true);
-        return () => document.removeEventListener('keydown', handleKeyDown, true);
-    }, [menu, open]);
+        const active = content.ownerDocument.activeElement;
+        const buttons = Array.from(content.querySelectorAll<HTMLButtonElement>('button:enabled'));
+        const index = buttons.findIndex((button) => button === active);
+        const last = buttons[buttons.length - 1];
+        if (event.key === 'Tab') {
+            event.preventDefault();
+            const nextIndex = index + (event.shiftKey ? -1 : 1);
+            const next = menu
+                ? (buttons[index] ?? buttons[0])
+                : (buttons[nextIndex] ?? (event.shiftKey ? last : buttons[0]));
+            (next ?? content).focus({preventScroll: true});
+        } else if (index === -1) {
+            event.preventDefault();
+            (event.key === 'ArrowUp' ? last : buttons[0])?.focus({preventScroll: true});
+        }
+    };
 
     return (
         <div
@@ -94,9 +93,10 @@ export function HistoryActionSheet({
             >
                 <div
                     className={b('sheet-focus-target')}
-                    ref={contentRef}
+                    ref={setContentRef}
                     tabIndex={-1}
                     onFocus={(event) => event.stopPropagation()}
+                    onKeyDownCapture={handleKeyDown}
                 >
                     {children}
                 </div>

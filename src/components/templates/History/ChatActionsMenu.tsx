@@ -1,4 +1,4 @@
-import {type MouseEventHandler, type RefObject, useState} from 'react';
+import {type MouseEvent, type MouseEventHandler, type RefObject, useRef, useState} from 'react';
 
 import {Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
 import {
@@ -64,7 +64,7 @@ export function useChatActions({
 
 export function renderChatActions(
     actions: ChatAction[],
-    beforeAction?: MouseEventHandler<HTMLButtonElement>,
+    beforeAction?: (event: MouseEvent<HTMLButtonElement>) => boolean,
 ) {
     return actions.map(({id, label, onClick, ...itemProps}) => (
         <MenuItem
@@ -72,8 +72,9 @@ export function renderChatActions(
             key={id}
             onClick={(event) => {
                 event.stopPropagation();
-                beforeAction?.(event);
-                onClick(event);
+                if (beforeAction?.(event) !== false) {
+                    onClick(event);
+                }
             }}
         >
             {label}
@@ -108,8 +109,14 @@ export function ChatActionsMenu({
     const isMobile = useMobile();
     const sheetId = useUniqId();
     const [sheetOpen, setSheetOpen] = useState(false);
+    const sheetOpenRef = useRef(false);
     const [keyboard, setKeyboard] = useState(false);
     const title = t('chat-actions');
+
+    const changeSheetOpen = (open: boolean) => {
+        sheetOpenRef.current = open;
+        setSheetOpen(open);
+    };
 
     const trigger = (
         <MenuTrigger
@@ -132,7 +139,7 @@ export function ChatActionsMenu({
                         mobileActions.onOpen(event.currentTarget, event.detail === 0);
                     } else {
                         setKeyboard(event.detail === 0);
-                        setSheetOpen(true);
+                        changeSheetOpen(true);
                     }
                 }
             }}
@@ -148,6 +155,8 @@ export function ChatActionsMenu({
         return trigger;
     }
 
+    const menuActions =
+        isMobile && !sheetOpen ? actions.map((action) => ({...action, disabled: true})) : actions;
     const menu = (
         <Menu
             aria-label={title}
@@ -156,12 +165,16 @@ export function ChatActionsMenu({
             size={isMobile ? size : 'm'}
             trigger={isMobile ? undefined : trigger}
         >
-            {renderChatActions(actions, (event) => {
+            {renderChatActions(menuActions, (event) => {
                 if (isMobile) {
-                    setSheetOpen(false);
+                    if (!sheetOpenRef.current) {
+                        return false;
+                    }
+                    changeSheetOpen(false);
                 } else if (event.detail === 0) {
                     triggerRef.current?.focus({preventScroll: true});
                 }
+                return true;
             })}
         </Menu>
     );
@@ -177,7 +190,7 @@ export function ChatActionsMenu({
                 id={sheetId}
                 title={title}
                 open={sheetOpen}
-                onOpenChange={setSheetOpen}
+                onOpenChange={changeSheetOpen}
                 menu
                 keyboard={keyboard}
                 returnFocus={() => triggerRef.current}

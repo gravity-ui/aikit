@@ -1,4 +1,4 @@
-import {type RefObject, useCallback, useRef, useState} from 'react';
+import {type RefObject, createContext, useCallback, useContext, useRef, useState} from 'react';
 
 import {type InputControlSize, Menu, useLayoutEffect, useUniqId} from '@gravity-ui/uikit';
 
@@ -11,6 +11,11 @@ import {HistoryActionSheet} from './HistoryActionSheet';
 import {i18n} from './i18n';
 
 const b = block('history');
+
+export const HistorySheetContext = createContext<{
+    open: boolean;
+    setActionSheetMounted?: (mounted: boolean) => void;
+}>({open: true});
 
 interface MobileActionSheetState {
     chatId: string;
@@ -47,15 +52,17 @@ export function useHistoryMobileActions({
 }: HistoryMobileActionsProps) {
     const {t} = i18n.useTranslation();
     const sheetId = useUniqId();
+    const {open: historyOpen, setActionSheetMounted} = useContext(HistorySheetContext);
     const [sheet, setSheet] = useState<MobileActionSheetState | null>(null);
     const sheetRef = useRef<MobileActionSheetState | null>(null);
+    const sheetMounted = useRef(false);
     const chat = sheet && getChat(sheet.chatId);
     const showingActions = sheet?.view === 'actions';
     const deleting = Boolean(sheet && deletingChatIds.has(sheet.chatId));
     const pinned = Boolean(chat && pinnedChatIds?.includes(chat.id));
     const pinChat = pinnedChatIds && onPinnedChange;
     const canShowView = showingActions ? pinChat || deleteChat : confirmDelete && deleteChat;
-    const open = Boolean(sheet?.open && enabled && chat && canShowView);
+    const open = Boolean(sheet?.open && enabled && historyOpen && chat && canShowView);
 
     const updateSheet = useCallback((next: MobileActionSheetState | null) => {
         sheetRef.current = next;
@@ -65,9 +72,17 @@ export function useHistoryMobileActions({
     const close = useCallback(() => {
         const current = sheetRef.current;
         if (current?.open) {
-            updateSheet({...current, open: false});
+            updateSheet(sheetMounted.current ? {...current, open: false} : null);
         }
     }, [updateSheet]);
+
+    const handleContentMountedChange = useCallback(
+        (mounted: boolean) => {
+            sheetMounted.current = mounted;
+            setActionSheetMounted?.(mounted);
+        },
+        [setActionSheetMounted],
+    );
 
     useLayoutEffect(() => {
         if (sheet?.open && !open) {
@@ -116,7 +131,7 @@ export function useHistoryMobileActions({
             open: ownsSheet && open,
             loading: ownsSheet && open && !showingActions,
             onOpen: (trigger, keyboard) => {
-                if (!sheetRef.current) {
+                if (historyOpen && !sheetRef.current) {
                     updateSheet({chatId, trigger, keyboard, open: true, view: 'actions'});
                 }
             },
@@ -135,6 +150,7 @@ export function useHistoryMobileActions({
             keyboard={sheet.keyboard}
             disableEscapeKeyDown={deleting}
             disableOutsideClick={deleting}
+            onContentMountedChange={handleContentMountedChange}
             onOpenChange={(nextOpen) => {
                 if (!nextOpen && !deleting) {
                     close();
@@ -142,6 +158,9 @@ export function useHistoryMobileActions({
             }}
             returnFocus={() => {
                 updateSheet(null);
+                if (!historyOpen) {
+                    return null;
+                }
                 return sheet.trigger.isConnected && !sheet.trigger.disabled
                     ? sheet.trigger
                     : focusFallback.current;
