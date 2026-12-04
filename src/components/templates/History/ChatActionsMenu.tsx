@@ -1,4 +1,11 @@
-import {type MouseEvent, type ReactElement, type RefObject, useRef, useState} from 'react';
+import {
+    type KeyboardEvent,
+    type MouseEvent,
+    type ReactElement,
+    type RefObject,
+    useRef,
+    useState,
+} from 'react';
 
 import {Ellipsis, Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
 import {
@@ -117,7 +124,15 @@ export function ChatActionsMenu({
     };
 
     const focusLastItem = useRef(false);
-    const menuRef = useRef<HTMLUListElement>(null);
+    const handleMenuEscape = (event: KeyboardEvent) => {
+        if (isMobile || !localOpen || event.key !== 'Escape') {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        changeLocalOpen(false);
+        triggerRef.current?.focus({preventScroll: true});
+    };
     const trigger = (
         <Button
             role="button"
@@ -139,6 +154,7 @@ export function ChatActionsMenu({
                     changeLocalOpen(!localOpen);
                 }
             }}
+            onKeyDownCapture={handleMenuEscape}
             onKeyDown={(event) => {
                 if (!isMobile && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
                     event.preventDefault();
@@ -160,44 +176,41 @@ export function ChatActionsMenu({
     }
 
     if (!isMobile) {
+        const lastEnabledIndex = actions.filter((action) => !action.disabled).length - 1;
+        const initialIndex = focusLastItem.current ? Math.max(0, lastEnabledIndex) : 0;
         return (
             <>
                 {trigger}
-                <Popup
-                    open={localOpen}
-                    anchorElement={triggerRef.current}
-                    placement="bottom-end"
-                    onOpenChange={(nextOpen, _event, reason) => {
-                        changeLocalOpen(nextOpen);
-                        if (!nextOpen && reason === 'escape-key') {
-                            triggerRef.current?.focus({preventScroll: true});
-                        }
-                    }}
-                    onTransitionIn={() => {
-                        if (keyboard) {
-                            const items = menuRef.current?.querySelectorAll<HTMLElement>(
-                                '[role="menuitem"][tabindex="0"]',
-                            );
-                            const first = focusLastItem.current && items ? items.length - 1 : 0;
-                            items?.[first]?.focus({preventScroll: true});
-                        }
-                    }}
-                >
-                    <div onKeyDown={navigateChatActions}>
-                        <Menu ref={menuRef} size="m" aria-label={title}>
-                            {renderChatActions(actions, (event) => {
-                                if (!localOpenRef.current) {
-                                    return false;
-                                }
-                                changeLocalOpen(false);
-                                if (event.type === 'keydown' || event.detail === 0) {
-                                    triggerRef.current?.focus({preventScroll: true});
-                                }
-                                return true;
-                            })}
-                        </Menu>
-                    </div>
-                </Popup>
+                {localOpen && (
+                    <Popup
+                        open
+                        anchorElement={triggerRef.current}
+                        placement="bottom-end"
+                        returnFocus={triggerRef}
+                        onOpenChange={(nextOpen, _event, reason) => {
+                            changeLocalOpen(nextOpen);
+                            if (!nextOpen && reason === 'escape-key') {
+                                triggerRef.current?.focus({preventScroll: true});
+                            }
+                        }}
+                        initialFocus={keyboard ? initialIndex : -1}
+                    >
+                        <div onKeyDownCapture={handleMenuEscape} onKeyDown={navigateChatActions}>
+                            <Menu size="m" aria-label={title}>
+                                {renderChatActions(actions, (event) => {
+                                    if (!localOpenRef.current) {
+                                        return false;
+                                    }
+                                    changeLocalOpen(false);
+                                    if (event.type === 'keydown' || event.detail === 0) {
+                                        triggerRef.current?.focus({preventScroll: true});
+                                    }
+                                    return true;
+                                })}
+                            </Menu>
+                        </div>
+                    </Popup>
+                )}
             </>
         );
     }
