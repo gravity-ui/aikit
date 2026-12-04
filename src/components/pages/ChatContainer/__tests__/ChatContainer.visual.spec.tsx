@@ -315,6 +315,36 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expectScreenshot();
     });
 
+    test('should show activity and pins in the adaptive history example', async ({
+        mount,
+        page,
+        expectScreenshot,
+    }) => {
+        await page.setViewportSize({width: 1250, height: 800});
+        await page.clock.setFixedTime(new Date('2026-10-19T12:00:00Z'));
+        const example = await mount(<ChatContainerStories.AdaptiveHistory />);
+        const history = example.getByRole('complementary', {name: 'Chat history'});
+        const historyButton = page.locator('[data-qa="header-action-history"]');
+
+        await expect(history.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
+        await expect(history.getByRole('img', {name: 'New responses available'})).toBeVisible();
+        await expect(history.getByRole('img', {name: 'Generating a response'})).toBeVisible();
+        await expectScreenshot();
+
+        await history.getByText('That was a beautiful poem about autumn.').click();
+        await expect(example.getByText(/opening stanza/)).toBeVisible();
+        await expect(history.getByRole('img', {name: 'New responses available'})).toBeHidden();
+
+        await example.getByRole('button', {name: 'Finish background response'}).click();
+        await expect(history.getByRole('img', {name: 'Generating a response'})).toBeHidden();
+        await expect(history.getByRole('img', {name: 'New responses available'})).toBeVisible();
+
+        await example.getByRole('switch', {name: 'Wide chat container'}).press('Space');
+        await expect(history).toBeHidden();
+        await historyButton.click();
+        await expect(page.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
+    });
+
     test('should switch between the history popup and sidebar when the chat resizes', async ({
         mount,
         page,
