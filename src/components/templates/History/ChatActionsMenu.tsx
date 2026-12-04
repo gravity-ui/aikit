@@ -28,13 +28,13 @@ type ChatAction = Pick<MenuItemButtonProps, 'icon' | 'disabled' | 'theme'> & {
 export function useChatActions({
     pinned,
     pinningDisabled,
-    deleting,
+    disabled,
     onPin,
     onDelete,
 }: {
     pinned?: boolean;
     pinningDisabled?: boolean;
-    deleting?: boolean;
+    disabled?: boolean;
     onPin?: () => void;
     onDelete?: MouseEventHandler<HTMLButtonElement>;
 }) {
@@ -45,7 +45,7 @@ export function useChatActions({
             id: 'pin',
             label: t(pinned ? 'action-unpin' : 'action-pin'),
             icon: <Icon data={pinned ? PinSlash : Pin} />,
-            disabled: pinningDisabled || deleting,
+            disabled: pinningDisabled || disabled,
             onClick: onPin,
         });
     }
@@ -55,7 +55,7 @@ export function useChatActions({
             label: t('action-delete'),
             icon: <Icon data={TrashBin} />,
             theme: 'danger',
-            disabled: deleting,
+            disabled,
             onClick: onDelete,
         });
     }

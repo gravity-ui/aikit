@@ -1,6 +1,6 @@
-import {type RefObject, useState} from 'react';
+import {type RefObject, useCallback, useRef, useState} from 'react';
 
-import {type InputControlSize, Menu, useUniqId} from '@gravity-ui/uikit';
+import {type InputControlSize, Menu, useLayoutEffect, useUniqId} from '@gravity-ui/uikit';
 
 import type {ChatType} from '../../../types';
 import {block} from '../../../utils/cn';
@@ -17,56 +17,93 @@ interface MobileActionSheetState {
     trigger: HTMLButtonElement;
     keyboard: boolean;
     open: boolean;
-    view: 'actions' | 'confirm' | 'deleting';
+    view: 'actions' | 'confirm';
 }
 
 interface HistoryMobileActionsProps {
     enabled: boolean;
-    showActions: boolean;
-    chats: ChatType[];
+    confirmDelete: boolean;
+    getChat: (id: string) => ChatType | undefined;
     size: InputControlSize;
     pinnedChatIds?: readonly string[];
     pinningDisabled?: boolean;
     onPinnedChange?: (chatId: string, pinned: boolean) => void;
-    deleteChat: (chat: ChatType) => Promise<void>;
+    deleteChat?: (chat: ChatType) => Promise<void>;
+    deletingChatIds: ReadonlySet<string>;
     focusFallback: RefObject<HTMLDivElement>;
 }
 
 export function useHistoryMobileActions({
     enabled,
-    showActions,
-    chats,
+    confirmDelete,
+    getChat,
     size,
     pinnedChatIds,
     pinningDisabled,
     onPinnedChange,
     deleteChat,
+    deletingChatIds,
     focusFallback,
 }: HistoryMobileActionsProps) {
     const {t} = i18n.useTranslation();
     const sheetId = useUniqId();
     const [sheet, setSheet] = useState<MobileActionSheetState | null>(null);
-    const chat = sheet && chats.find(({id}) => id === sheet.chatId);
+    const sheetRef = useRef<MobileActionSheetState | null>(null);
+    const chat = sheet && getChat(sheet.chatId);
     const showingActions = sheet?.view === 'actions';
-    const deleting = sheet?.view === 'deleting';
+    const deleting = Boolean(sheet && deletingChatIds.has(sheet.chatId));
     const pinned = Boolean(chat && pinnedChatIds?.includes(chat.id));
+    const pinChat = pinnedChatIds && onPinnedChange;
+    const canShowView = showingActions ? pinChat || deleteChat : confirmDelete && deleteChat;
+    const open = Boolean(sheet?.open && enabled && chat && canShowView);
 
-    const close = () => setSheet((state) => (state ? {...state, open: false} : null));
+    const updateSheet = useCallback((next: MobileActionSheetState | null) => {
+        sheetRef.current = next;
+        setSheet(next);
+    }, []);
+
+    const close = useCallback(() => {
+        const current = sheetRef.current;
+        if (current?.open) {
+            updateSheet({...current, open: false});
+        }
+    }, [updateSheet]);
+
+    useLayoutEffect(() => {
+        if (sheet?.open && !open) {
+            close();
+        }
+    }, [close, open, sheet?.open]);
+
+    // Ignore activations from the outgoing view before React commits the close.
+    const isCurrentSheetOpen = () => open && sheetRef.current === sheet;
     const actions = useChatActions({
         pinned,
         pinningDisabled,
+        disabled: !open || deleting,
         onPin:
-            chat && pinnedChatIds && onPinnedChange
+            chat && pinChat
                 ? () => {
-                      close();
-                      onPinnedChange(chat.id, !pinned);
+                      if (isCurrentSheetOpen()) {
+                          close();
+                          pinChat(chat.id, !pinned);
+                      }
                   }
                 : undefined,
-        onDelete: (event) => {
-            setSheet((state) =>
-                state ? {...state, view: 'confirm', keyboard: event.detail === 0} : null,
-            );
-        },
+        onDelete:
+            deleteChat &&
+            (async (event) => {
+                if (!sheet || !chat || !isCurrentSheetOpen()) {
+                    return;
+                }
+
+                if (confirmDelete) {
+                    updateSheet({...sheet, view: 'confirm', keyboard: event.detail === 0});
+                } else {
+                    close();
+                    await deleteChat(chat);
+                }
+            }),
     });
 
     const getRowActions = (chatId: string): MobileChatActions | undefined => {
@@ -76,10 +113,13 @@ export function useHistoryMobileActions({
 
         const ownsSheet = sheet?.chatId === chatId;
         return {
-            open: ownsSheet && sheet.open,
-            loading: ownsSheet && sheet.open && !showingActions,
-            onOpen: (trigger, keyboard) =>
-                setSheet({chatId, trigger, keyboard, open: true, view: 'actions'}),
+            open: ownsSheet && open,
+            loading: ownsSheet && open && !showingActions,
+            onOpen: (trigger, keyboard) => {
+                if (!sheetRef.current) {
+                    updateSheet({chatId, trigger, keyboard, open: true, view: 'actions'});
+                }
+            },
         };
     };
 
@@ -87,7 +127,7 @@ export function useHistoryMobileActions({
     const actionSheet = sheet && (
         <HistoryActionSheet
             id={sheetId}
-            open={sheet.open && enabled && showActions && (Boolean(chat) || deleting)}
+            open={open}
             title={t(showingActions ? 'chat-actions' : 'delete-sheet-title')}
             contentClassName={b(showingActions ? 'actions-sheet-content' : 'delete-sheet-content')}
             qa={showingActions ? undefined : 'history-delete-sheet'}
@@ -95,13 +135,13 @@ export function useHistoryMobileActions({
             keyboard={sheet.keyboard}
             disableEscapeKeyDown={deleting}
             disableOutsideClick={deleting}
-            onOpenChange={(open) => {
-                if (!open && !deleting) {
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen && !deleting) {
                     close();
                 }
             }}
             returnFocus={() => {
-                setSheet(null);
+                updateSheet(null);
                 return sheet.trigger.isConnected && !sheet.trigger.disabled
                     ? sheet.trigger
                     : focusFallback.current;
@@ -113,17 +153,17 @@ export function useHistoryMobileActions({
                 </Menu>
             ) : (
                 <DeleteChatConfirmation
+                    disabled={!open}
                     isDeleting={deleting}
                     onCancel={close}
                     onConfirm={async () => {
-                        if (chat) {
-                            setSheet({...sheet, view: 'deleting'});
-                            await deleteChat(chat);
-                            setSheet((state) =>
-                                state?.trigger === sheet.trigger && state.view === 'deleting'
-                                    ? {...state, open: false}
-                                    : state,
-                            );
+                        if (!chat || !deleteChat || deleting || !isCurrentSheetOpen()) {
+                            return;
+                        }
+
+                        await deleteChat(chat);
+                        if (sheetRef.current === sheet) {
+                            close();
                         }
                     }}
                 />

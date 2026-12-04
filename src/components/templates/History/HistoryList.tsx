@@ -153,7 +153,6 @@ export function HistoryList(props: HistoryListProps) {
     const orderRef = useRef<string[]>([]);
     const size = useMobileControlSize(sizeProp, 'm', 'xl');
     const isMobile = useMobile();
-    const shouldConfirmDelete = isMobile && confirmDeleteOnMobile && Boolean(onDeleteChat);
 
     const [filter, setFilter] = useState('');
     const [activeItemId, setActiveItemId] = useState<string | null>(null);
@@ -166,6 +165,8 @@ export function HistoryList(props: HistoryListProps) {
     const [loadedChats, setLoadedChats] = useState<ChatType[]>([]);
     const [lazyHasMore, setLazyHasMore] = useState(hasMore);
     const [deletedChats, setDeletedChats] = useState<Set<string>>(new Set());
+    const [deletingChatIds, setDeletingChatIds] = useState<ReadonlySet<string>>(() => new Set());
+    const pendingDeleteIds = useRef(new Set<string>());
     const listRef = useRef<HTMLDivElement>(null);
 
     const loadingMoreRef = useRef(false);
@@ -316,27 +317,25 @@ export function HistoryList(props: HistoryListProps) {
     };
 
     const deleteChat = async (chat: ChatType) => {
+        const pending = pendingDeleteIds.current;
+        if (!onDeleteChat || pending.has(chat.id)) {
+            return;
+        }
+
+        pending.add(chat.id);
+        setDeletingChatIds(new Set(pending));
         try {
-            await onDeleteChat?.(chat);
+            await onDeleteChat(chat);
             activityStore?.deleteChat(chat.id);
             setDeletedChats((prevDeletedChats) => new Set([...prevDeletedChats, chat.id]));
         } catch (error) {
             // eslint-disable-next-line no-console
             console.error('HistoryList: failed to delete chat', error);
+        } finally {
+            pending.delete(chat.id);
+            setDeletingChatIds(new Set(pending));
         }
     };
-
-    const {getRowActions, actionSheet} = useHistoryMobileActions({
-        enabled: shouldConfirmDelete,
-        showActions,
-        chats: displayChats,
-        size,
-        pinnedChatIds,
-        pinningDisabled,
-        onPinnedChange,
-        deleteChat,
-        focusFallback: listRef,
-    });
 
     const filteredItems = useMemo(() => {
         if (!searchable || !filter) {
@@ -345,6 +344,24 @@ export function HistoryList(props: HistoryListProps) {
         const userFilter = filterFunction(filter);
         return listItems.filter((item) => item.type !== 'date-header' && userFilter(item));
     }, [listItems, searchable, filter, filterFunction]);
+
+    const {getRowActions, actionSheet} = useHistoryMobileActions({
+        enabled: isMobile && showActions,
+        confirmDelete: confirmDeleteOnMobile,
+        getChat: (id) => {
+            const visible =
+                !loading && filteredItems.some((item) => item.type === 'chat' && item.id === id);
+            return visible ? displayChats.find((chat) => chat.id === id) : undefined;
+        },
+        size,
+        pinnedChatIds,
+        pinningDisabled,
+        onPinnedChange,
+        deleteChat: onDeleteChat ? deleteChat : undefined,
+        deletingChatIds,
+        focusFallback: listRef,
+    });
+
     const effectiveActiveItemId =
         activeItemId ??
         (searchable && filter
@@ -375,6 +392,7 @@ export function HistoryList(props: HistoryListProps) {
                 onPinnedChange={pinnedChatIds === undefined ? undefined : onPinnedChange}
                 pinningDisabled={pinningDisabled}
                 onDeleteClick={onDeleteChat ? (_, chat) => deleteChat(chat) : undefined}
+                deleting={deletingChatIds.has(item.id)}
                 mobileActions={getRowActions(item.id)}
                 isActive={isActive}
                 actionTabIndex={searchable ? 0 : -1}

@@ -3,12 +3,14 @@ import {Button, Flex, Text} from '@gravity-ui/uikit';
 import {i18n} from './i18n';
 
 interface DeleteChatConfirmationProps {
+    disabled: boolean;
     isDeleting: boolean;
     onCancel: () => void;
     onConfirm: () => void;
 }
 
 export function DeleteChatConfirmation({
+    disabled,
     isDeleting,
     onCancel,
     onConfirm,
@@ -31,6 +33,7 @@ export function DeleteChatConfirmation({
                     view="outlined-danger"
                     size="xl"
                     width="max"
+                    disabled={disabled}
                     loading={isDeleting}
                     onClick={onConfirm}
                     qa="history-delete-sheet-confirm"
@@ -41,7 +44,7 @@ export function DeleteChatConfirmation({
                     view="flat"
                     size="xl"
                     width="max"
-                    disabled={isDeleting}
+                    disabled={disabled || isDeleting}
                     onClick={onCancel}
                     qa="history-delete-sheet-cancel"
                 >

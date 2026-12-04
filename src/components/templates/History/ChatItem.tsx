@@ -45,8 +45,20 @@ export interface ChatItemProps {
  *
  * @returns React element
  */
-export function ChatItem(props: ChatItemProps) {
-    return <HistoryChatItem {...props} />;
+export function ChatItem({onDeleteClick, ...props}: ChatItemProps) {
+    const [deleting, setDeleting] = useState(false);
+    const handleDeleteClick: ChatItemProps['onDeleteClick'] =
+        onDeleteClick &&
+        (async (event, chat) => {
+            try {
+                setDeleting(true);
+                await onDeleteClick(event, chat);
+            } finally {
+                setDeleting(false);
+            }
+        });
+
+    return <HistoryChatItem {...props} deleting={deleting} onDeleteClick={handleDeleteClick} />;
 }
 
 export function HistoryChatItem({
@@ -62,10 +74,10 @@ export function HistoryChatItem({
     onPinnedChange,
     pinningDisabled,
     mobileActions,
-}: ChatItemProps & {mobileActions?: MobileChatActions}) {
+    deleting,
+}: ChatItemProps & {deleting: boolean; mobileActions?: MobileChatActions}) {
     const {t} = i18n.useTranslation();
-    const [deleting, setDeleting] = useState(false);
-    const isDeleteProcessing = mobileActions?.loading ?? deleting;
+    const isDeleteProcessing = deleting || Boolean(mobileActions?.loading);
     const [hasOverflow, setHasOverflow] = useState(false);
     const hasDeleteAction = Boolean(onDeleteClick);
     const labelRef = useRef<HTMLDivElement>(null);
@@ -88,18 +100,9 @@ export function HistoryChatItem({
     const actions = useChatActions({
         pinned,
         pinningDisabled,
-        deleting: isDeleteProcessing,
+        disabled: isDeleteProcessing,
         onPin: onPinnedChange && (() => onPinnedChange(chat.id, !pinned)),
-        onDelete:
-            onDeleteClick &&
-            (async (event) => {
-                try {
-                    setDeleting(true);
-                    await onDeleteClick(event, chat);
-                } finally {
-                    setDeleting(false);
-                }
-            }),
+        onDelete: onDeleteClick && ((event) => onDeleteClick(event, chat)),
     });
     const showMenu = (showActions && actions.length > 0) || isDeleteProcessing;
 
