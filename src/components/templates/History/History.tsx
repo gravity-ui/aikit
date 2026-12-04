@@ -7,6 +7,7 @@ import {block} from '../../../utils/cn';
 
 import {HistoryList, type HistoryListProps} from './HistoryList';
 import {i18n} from './i18n';
+import {HistorySheetContext} from './useHistoryMobileActions';
 
 import './History.scss';
 
@@ -55,6 +56,8 @@ export function History(props: HistoryProps) {
     } = props;
     const isMobile = useMobile();
     const sheetId = useUniqId();
+    const [actionSheetMounted, setActionSheetMounted] = React.useState(false);
+    const historySheet = React.useMemo(() => ({open, setActionSheetMounted}), [open]);
     const {isKeyboardOpen} = useSheetKeyboardFit(isMobile && open, `.${b('sheet')}`);
 
     // `Popup` runs its props through uikit's `filterDOMProps` without the `labelable` option, so an
@@ -83,7 +86,8 @@ export function History(props: HistoryProps) {
             <Sheet
                 id={sheetId}
                 title={t('sheet-title')}
-                open={open}
+                // Keep history mounted until UIKit removes the upper sheet's navigation entry.
+                open={open || actionSheetMounted}
                 onOpenChange={onOpenChange}
                 className={b('sheet')}
                 contentClassName={b('sheet-content', {
@@ -93,7 +97,9 @@ export function History(props: HistoryProps) {
                 qa="history-sheet"
                 allowHideOnContentScroll
             >
-                {list}
+                <HistorySheetContext.Provider value={historySheet}>
+                    {list}
+                </HistorySheetContext.Provider>
             </Sheet>
         );
     }

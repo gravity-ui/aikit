@@ -1,23 +1,25 @@
 import React, {useEffect, useRef, useState} from 'react';
 
-import {Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
-import {Icon, InputControlSize, Spin, Text, Tooltip, useMobile} from '@gravity-ui/uikit';
+import {Pin} from '@gravity-ui/icons';
+import {
+    Icon,
+    InputControlSize,
+    Spin,
+    Text,
+    Tooltip,
+    useLayoutEffect,
+    useMobile,
+} from '@gravity-ui/uikit';
 
-import {getControlIconSize, resolveMobileControlSize} from '../../../hooks/useMobileControlSize';
+import {resolveMobileControlSize} from '../../../hooks/useMobileControlSize';
 import {ChatType} from '../../../types';
 import type {ChatActivity} from '../../../utils/chatActivity';
 import {block} from '../../../utils/cn';
-import {ActionButton} from '../../atoms/ActionButton';
 
+import {ChatActionsMenu, type MobileChatActions, useChatActions} from './ChatActionsMenu';
 import {i18n} from './i18n';
 
 const b = block('history');
-
-function handleActionKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
-    if (event.key === ' ' || event.key === 'Enter') {
-        event.stopPropagation();
-    }
-}
 
 /**
  * Props for ChatItem component
@@ -34,17 +36,32 @@ export interface ChatItemProps {
     /** Row actions participate in Tab navigation only with an external search focus owner. */
     actionTabIndex?: 0 | -1;
     onDeleteClick?: (e: React.MouseEvent, chat: ChatType) => Promise<void>;
-    /** Size of the row actions (default: `s`, `xl` in mobile mode) */
+    /** Size of the menu button (default: `s`, `xl` in mobile mode) */
     size?: InputControlSize;
 }
 
 /**
- * Chat item component with hover state for actions.
- * In mobile mode there is no hover, so actions are always visible.
+ * Chat item with a menu button visible on hover, focus, or mobile.
  *
  * @returns React element
  */
-export function ChatItem({
+export function ChatItem({onDeleteClick, ...props}: ChatItemProps) {
+    const [deleting, setDeleting] = useState(false);
+    const handleDeleteClick: ChatItemProps['onDeleteClick'] =
+        onDeleteClick &&
+        (async (event, chat) => {
+            try {
+                setDeleting(true);
+                await onDeleteClick(event, chat);
+            } finally {
+                setDeleting(false);
+            }
+        });
+
+    return <HistoryChatItem {...props} deleting={deleting} onDeleteClick={handleDeleteClick} />;
+}
+
+export function HistoryChatItem({
     chat,
     activity,
     showActivity,
@@ -56,42 +73,60 @@ export function ChatItem({
     pinned,
     onPinnedChange,
     pinningDisabled,
-}: ChatItemProps) {
+    mobileActions,
+    deleting,
+}: ChatItemProps & {deleting: boolean; mobileActions?: MobileChatActions}) {
     const {t} = i18n.useTranslation();
-    const [isDeleteProccesing, setIsDeleteProcessing] = useState(false);
+    const isDeleteProcessing = deleting || Boolean(mobileActions?.loading);
     const [hasOverflow, setHasOverflow] = useState(false);
+    const hasDeleteAction = Boolean(onDeleteClick);
     const labelRef = useRef<HTMLDivElement>(null);
+    const actionsTriggerRef = useRef<HTMLButtonElement>(null);
+    const hadTriggerFocus = useRef(false);
     const chatLabel = chat.lastMessage || chat.name;
     const isMobile = useMobile();
-    const deleteButtonSize = resolveMobileControlSize({
+    const actionSize = resolveMobileControlSize({
         size,
         desktopDefault: 's',
         mobileDefault: 'xl',
         isMobile,
     });
-    const deleteIconSize = getControlIconSize(deleteButtonSize);
-
-    useEffect(() => {
-        const label = labelRef.current;
-        setHasOverflow(Boolean(label && label.scrollWidth > label.clientWidth));
-    }, [chatLabel, pinned, showActions, onPinnedChange]);
-
     const handleClick = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
-        if (isDeleteProccesing) {
+        if (isDeleteProcessing || !e.currentTarget.contains(e.target as Node)) {
             e.stopPropagation();
         }
     };
 
-    const handleDeleteChat = async (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-        try {
-            setIsDeleteProcessing(true);
-            await onDeleteClick?.(e, chat);
-        } finally {
-            setIsDeleteProcessing(false);
-        }
-    };
+    const actions = useChatActions({
+        pinned,
+        pinningDisabled,
+        disabled: isDeleteProcessing,
+        onPin: onPinnedChange && (() => onPinnedChange(chat.id, !pinned)),
+        onDelete: onDeleteClick && ((event) => onDeleteClick(event, chat)),
+    });
+    const showMenu = (showActions && actions.length > 0) || isDeleteProcessing;
 
-    const showDeleteAction = isDeleteProccesing || (showActions && onDeleteClick);
+    useEffect(() => {
+        const label = labelRef.current;
+        setHasOverflow(Boolean(label && label.scrollWidth > label.clientWidth));
+    }, [chatLabel, hasDeleteAction, pinned, showMenu]);
+
+    useLayoutEffect(() => {
+        const trigger = actionsTriggerRef.current;
+        // Moving the row between pin groups can blur its button.
+        if (
+            trigger &&
+            hadTriggerFocus.current &&
+            trigger.ownerDocument.activeElement === trigger.ownerDocument.body
+        ) {
+            trigger.focus({preventScroll: true});
+        }
+        return () => {
+            hadTriggerFocus.current = Boolean(
+                trigger && trigger.ownerDocument.activeElement === trigger,
+            );
+        };
+    }, [pinned, showMenu]);
 
     const label = (
         <div className={b('chat-content')}>
@@ -106,9 +141,15 @@ export function ChatItem({
             className={b('chat-item', {
                 active: isActive,
                 mobile: isMobile,
-                ['is-delete-processing']: isDeleteProccesing,
+                ['with-delete']: hasDeleteAction,
+                ['is-delete-processing']: isDeleteProcessing,
             })}
             onClick={handleClick}
+            onFocus={(event) => {
+                if (!event.currentTarget.contains(event.target)) {
+                    event.stopPropagation();
+                }
+            }}
         >
             {showActivity && (
                 <span className={b('activity-slot')}>
@@ -147,42 +188,16 @@ export function ChatItem({
                     )}
                 </span>
             )}
-            {showDeleteAction ? (
-                <ActionButton
+            {showMenu ? (
+                <ChatActionsMenu
+                    actions={actions}
+                    triggerRef={actionsTriggerRef}
                     tabIndex={actionTabIndex}
-                    view="flat"
-                    size={deleteButtonSize}
-                    color="secondary"
-                    loading={isDeleteProccesing}
-                    className={b('delete-button')}
-                    aria-label={t('tooltip-delete')}
-                    onClick={handleDeleteChat}
-                    onKeyDown={handleActionKeyDown}
-                    tooltipTitle={t('tooltip-delete')}
-                >
-                    <Icon className={b('icon-button')} data={TrashBin} size={deleteIconSize} />
-                </ActionButton>
+                    size={actionSize}
+                    loading={isDeleteProcessing}
+                    mobileActions={mobileActions}
+                />
             ) : null}
-            {showActions && onPinnedChange && (
-                <ActionButton
-                    tabIndex={actionTabIndex}
-                    view="flat"
-                    size={deleteButtonSize}
-                    aria-disabled={Boolean(pinningDisabled || isDeleteProccesing)}
-                    className={b('pin-button')}
-                    aria-label={t(pinned ? 'action-unpin' : 'action-pin')}
-                    tooltipTitle={t(pinned ? 'action-unpin' : 'action-pin')}
-                    onKeyDown={handleActionKeyDown}
-                    onClick={(event) => {
-                        event.stopPropagation();
-                        if (!pinningDisabled && !isDeleteProccesing) {
-                            onPinnedChange(chat.id, !pinned);
-                        }
-                    }}
-                >
-                    <Icon data={pinned ? PinSlash : Pin} size={deleteIconSize} />
-                </ActionButton>
-            )}
         </div>
     );
 }

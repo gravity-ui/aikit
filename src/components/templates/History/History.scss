@@ -61,8 +61,7 @@ $block: '.#{variables.$ns}history';
         &_active,
         &_is-delete-processing,
         &_mobile {
-            #{$block}__delete-button,
-            #{$block}__pin-button {
+            #{$block}__actions-trigger {
                 opacity: 1;
                 pointer-events: auto;
             }
@@ -70,6 +69,10 @@ $block: '.#{variables.$ns}history';
 
         &_is-delete-processing {
             color: var(--g-color-text-secondary);
+        }
+
+        &_with-delete #{$block}__actions-trigger {
+            margin-left: spacing(2);
         }
     }
 
@@ -105,24 +108,15 @@ $block: '.#{variables.$ns}history';
         }
     }
 
-    &__icon-button {
-        color: var(--g-color-text-secondary);
-    }
-
-    &__delete-button,
-    &__pin-button {
+    &__actions-trigger {
         opacity: 0;
         pointer-events: none;
         flex-shrink: 0;
-    }
 
-    &__pin-button[aria-disabled='true'] {
-        color: var(--g-color-text-hint);
-        cursor: default;
-    }
-
-    &__delete-button {
-        margin-left: spacing(2);
+        &[aria-expanded='true'] {
+            opacity: 1;
+            pointer-events: auto;
+        }
     }
 
     &__empty-placeholder {
@@ -183,6 +177,11 @@ $block: '.#{variables.$ns}history';
         }
     }
 
+    &__sheet-focus-target:focus {
+        outline: none;
+    }
+
+    &__actions-sheet-content,
     &__delete-sheet-content {
         @include mixins.sheet-content-padding(
             var(--g-aikit-sheet-inline-padding),

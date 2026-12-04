@@ -5,6 +5,8 @@
   "empty-filtered-state": "Ничего не найдено по вашему запросу",
   "tooltip-history": "История чатов",
   "sheet-title": "История чатов",
+  "chat-actions": "Действия с чатом",
+  "action-delete": "Удалить чат",
   "tooltip-delete": "Удалить",
   "delete-sheet-title": "Удаление чата",
   "delete-sheet-message": "Вы уверены, что хотите удалить чат?",

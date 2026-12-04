@@ -10,46 +10,54 @@ test.describe('History pinned chats', {tag: '@History'}, () => {
     }) => {
         await mount(<HistoryStories.PinnedChats />);
         const row = page.getByRole('row').filter({hasText: 'Last message from chat 2'});
-        const pin = row.getByRole('button', {name: 'Pin chat', exact: true});
-        await expect(pin).toHaveCSS('opacity', '0');
+        const actions = row.getByRole('button', {name: 'Chat actions'});
+        const pin = page.getByRole('menuitem', {name: 'Pin chat', exact: true});
+        const unpin = page.getByRole('menuitem', {name: 'Unpin chat'});
+        const remove = page.getByRole('menuitem', {name: 'Delete chat'});
+        await expect(page.getByRole('dialog', {name: 'Chat history'})).toBeFocused();
+        await expect(actions).toHaveCSS('opacity', '0');
         await expectScreenshot({component: page});
-        await pin.focus();
-        await expect(pin).toHaveCSS('opacity', '1');
-        await expect(row.getByRole('button', {name: 'Delete', exact: true})).toHaveCSS(
-            'opacity',
-            '1',
-        );
+        await actions.focus();
+        await expect(actions).toHaveCSS('opacity', '1');
         await page.keyboard.press('Enter');
-        const unpin = row.getByRole('button', {name: 'Unpin chat', exact: true});
+        await expect(pin).toBeFocused();
+        await expect(remove).toBeVisible();
+        await expectScreenshot({component: page, nameSuffix: 'menu'});
+        await page.keyboard.press('Space');
+        await expect(actions).toBeFocused();
+        await page.keyboard.press('Enter');
         await expect(unpin).toBeFocused();
         await page.keyboard.press('Space');
+        await expect(actions).toBeFocused();
+        await page.keyboard.press('Enter');
         await expect(pin).toBeFocused();
-        await row.getByRole('button', {name: 'Delete', exact: true}).focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(remove).toBeFocused();
         await page.keyboard.press('Space');
         await expect(row).toHaveCount(0);
         await expect(page.getByRole('dialog')).toBeVisible();
     });
 
-    test('should reveal reserved desktop actions on hover and Tab', async ({mount, page}) => {
+    test('should reveal the desktop menu button on hover and Tab', async ({mount, page}) => {
         await mount(<HistoryStories.PinnedChats />);
         const row = page.getByRole('row').filter({hasText: 'Last message from chat 5'});
-        const pin = row.getByRole('button', {name: 'Unpin chat', exact: true});
-        const remove = row.getByRole('button', {name: 'Delete', exact: true});
+        const actions = row.getByRole('button', {name: 'Chat actions'});
         await expect(page.locator('.g-popup').first()).toHaveCSS('opacity', '1');
-        await expect(pin).toHaveCSS('opacity', '0');
-        const before = await pin.boundingBox();
+        await expect(actions).toHaveCSS('opacity', '0');
+        const before = await actions.boundingBox();
         await row.hover();
-        await expect(pin).toHaveCSS('opacity', '1');
-        await expect(remove).toHaveCSS('opacity', '1');
-        expect(await pin.boundingBox()).toEqual(before);
+        await expect(actions).toHaveCSS('opacity', '1');
+        expect(await actions.boundingBox()).toEqual(before);
         await page.mouse.move(0, 0);
         await page.getByRole('combobox').focus();
         await page.keyboard.press('Tab');
-        await expect(remove).toBeFocused();
-        await expect(remove).toHaveCSS('opacity', '1');
-        await page.keyboard.press('Tab');
-        await expect(pin).toBeFocused();
-        await expect(pin).toHaveCSS('opacity', '1');
+        await expect(actions).toBeFocused();
+        await expect(actions).toHaveCSS('opacity', '1');
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('menuitem', {name: 'Unpin chat'})).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('menu')).toBeHidden();
+        await expect(actions).toBeFocused();
     });
 
     test('should render local pins and restore them after remounting', async ({
@@ -61,11 +69,12 @@ test.describe('History pinned chats', {tag: '@History'}, () => {
         let component = await mount(<HistoryStories.LocalPinnedChats />);
         const row = page.getByRole('row').filter({hasText: 'Last message from chat 2'});
         await row.hover();
-        await row.getByRole('button', {name: 'Pin chat', exact: true}).click();
-        await expect(row.getByRole('button', {name: 'Unpin chat', exact: true})).toBeEnabled();
+        await row.getByRole('button', {name: 'Chat actions'}).click();
+        await page.getByRole('menuitem', {name: 'Pin chat', exact: true}).click();
+        await expect(row.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
         await component.unmount();
         component = await mount(<HistoryStories.LocalPinnedChats />);
-        await expect(row.getByRole('button', {name: 'Unpin chat', exact: true})).toHaveCount(1);
+        await expect(row.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
         await page.mouse.move(0, 0);
         await expectScreenshot({component: page});
         await component.unmount();
@@ -78,14 +87,22 @@ test.describe('History pinned chats', {tag: '@History'}, () => {
     }) => {
         await mount(<HistoryStories.ServerPinnedChats />);
         const row = page.getByRole('row').filter({hasText: 'Last message from chat 2'});
-        const pin = row.getByRole('button', {name: 'Pin chat', exact: true});
-        await expect(pin).toBeEnabled();
+        const actions = row.getByRole('button', {name: 'Chat actions'});
+        const pin = page.getByRole('menuitem', {name: 'Pin chat', exact: true});
+        await expect(actions).toBeEnabled();
         await expectScreenshot({component: page});
-        await pin.focus();
+        await actions.focus();
         await page.keyboard.press('Enter');
-        await expect(pin).toHaveAttribute('aria-disabled', 'true');
         await expect(pin).toBeFocused();
-        await expect(row.getByRole('button', {name: 'Unpin chat', exact: true})).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(actions).toBeFocused();
+        await expect(row.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
+        await expect(actions).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('menuitem', {name: 'Unpin chat'})).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(row.getByRole('img', {name: 'Pinned chat'})).toHaveCount(0);
+        await expect(actions).toBeFocused();
     });
 
     for (const outcome of ['resolve', 'reject'] as const) {
@@ -95,20 +112,25 @@ test.describe('History pinned chats', {tag: '@History'}, () => {
         }) => {
             await mount(<PendingPinnedHistory />);
             const row = page.getByRole('row').filter({hasText: 'Second chat'});
-            const pin = row.getByRole('button', {name: 'Pin chat', exact: true});
-            await expect(pin).toBeEnabled();
-            await pin.focus();
+            const actions = row.getByRole('button', {name: 'Chat actions'});
+            const pin = page.getByRole('menuitem', {name: 'Pin chat', exact: true});
+            await actions.focus();
             await page.keyboard.press('Enter');
-            await expect(pin).toHaveAttribute('aria-disabled', 'true');
+            await expect(pin).toBeFocused();
             await page.keyboard.press('Enter');
-            await page.keyboard.press('Space');
+            await expect(actions).toBeFocused();
+            await page.keyboard.press('Enter');
+            await expect(pin).toBeDisabled();
             await pin.evaluate((button: HTMLButtonElement) => button.click());
             await expect(page.locator('[data-qa="save-count"]')).toHaveText('1');
-            await expect(pin).toBeFocused();
+            await page.keyboard.press('Escape');
+            await expect(actions).toBeFocused();
             await page
                 .getByRole('button', {name: outcome === 'resolve' ? 'Resolve save' : 'Reject save'})
                 .evaluate((button: HTMLButtonElement) => button.click());
-            const action = row.getByRole('button', {
+            await expect(actions).toBeFocused();
+            await page.keyboard.press('Enter');
+            const action = page.getByRole('menuitem', {
                 name: outcome === 'resolve' ? 'Unpin chat' : 'Pin chat',
                 exact: true,
             });
@@ -124,35 +146,48 @@ test.describe('History pinned chats', {tag: '@History'}, () => {
 
     test('should not steal focus after a pending save completes', async ({mount, page}) => {
         await mount(<PendingPinnedHistory />);
-        const pin = page.getByRole('button', {name: 'Pin chat', exact: true}).last();
-        await expect(pin).toBeEnabled();
-        await pin.focus();
+        const row = page.getByRole('row').filter({hasText: 'Second chat'});
+        await row.getByRole('button', {name: 'Chat actions'}).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('menuitem', {name: 'Pin chat', exact: true})).toBeFocused();
         await page.keyboard.press('Enter');
         await page.getByRole('button', {name: 'Resolve save'}).click();
-        await expect(page.getByRole('button', {name: 'Unpin chat', exact: true})).toBeEnabled();
+        await expect(row.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
         await expect(page.getByRole('button', {name: 'Resolve save'})).toBeFocused();
     });
 });
 
 test.describe('History pinned mobile', {tag: '@History'}, () => {
     test.use({viewport: {width: 375, height: 700}});
-    test('should render mobile pins with both actions always visible', async ({
+    test('should render mobile pins with a visible menu button', async ({
         mount,
         page,
         expectScreenshot,
     }) => {
         await mount(<HistoryStories.PinnedChatsMobile />);
         const row = page.getByRole('row').filter({hasText: 'Last message from chat 5'});
-        await expect(row.getByRole('button', {name: 'Unpin chat', exact: true})).toHaveCSS(
-            'opacity',
-            '1',
-        );
-        await expect(row.getByRole('button', {name: 'Delete', exact: true})).toHaveCSS(
-            'opacity',
-            '1',
-        );
+        const actions = row.getByRole('button', {name: 'Chat actions'});
+        const actionsSheet = page.getByRole('dialog', {name: 'Chat actions'});
+        const unpin = actionsSheet.getByRole('menuitem', {name: 'Unpin chat'});
+        await expect(actions).toHaveCSS('opacity', '1');
         await expectScreenshot({component: page});
-        await row.getByRole('button', {name: 'Unpin chat', exact: true}).click();
-        await expect(row.getByRole('button', {name: 'Pin chat', exact: true})).toBeVisible();
+        await actions.click();
+        await expect(actionsSheet).toHaveAttribute('aria-label', 'Chat actions');
+        await expect(actionsSheet.getByText('Chat actions', {exact: true})).toBeHidden();
+        await expect(unpin).not.toBeFocused();
+        await expect(unpin).toBeVisible();
+        await expect(actionsSheet.getByRole('menuitem', {name: 'Delete chat'})).toBeVisible();
+        await expect(page.getByRole('dialog', {name: 'Delete chat'})).toBeHidden();
+        await expectScreenshot({component: page, nameSuffix: 'menu'});
+        await page.keyboard.press('Escape');
+        await expect(actionsSheet).toBeHidden();
+        await expect(actions).toBeFocused();
+
+        await page.keyboard.press('Enter');
+        await expect(unpin).toBeFocused();
+        await unpin.click();
+        await expect(actionsSheet).toBeHidden();
+        await expect(row.getByRole('img', {name: 'Pinned chat'})).toHaveCount(0);
+        await expect(page.getByRole('dialog', {name: 'Chat history'})).toBeVisible();
     });
 });

@@ -5,11 +5,11 @@ A comprehensive chat history component that displays a list of chats in a popup 
 ## Features
 
 - **Popup Interface**: Controlled popup component for displaying chat list
-- **Mobile Sheet**: In mobile mode (uikit `MobileProvider`) the list is rendered in a bottom sheet instead of a popup, and delete buttons are always visible because there is no hover
+- **Mobile Sheet**: In mobile mode (uikit `MobileProvider`) the list is rendered in a bottom sheet with visible chat menu buttons
 - **Integrated Search**: Search input connected to list keyboard navigation
 - **Date Grouping**: Automatically groups chats by date with relative date display (today, yesterday, N days ago)
 - **Pagination**: Supports "Load more" functionality for large chat lists
-- **Delete Operations**: Delete individual chats with visible delete buttons on hover
+- **Chat Actions**: Pin, unpin, and delete individual chats from the `…` menu
 - **Selected State**: Visual indication of the currently selected chat
 - **Empty State**: Customizable empty state placeholder
 - **Responsive**: Fixed width with scrollable content area
@@ -88,10 +88,12 @@ import ruLocale from 'dayjs/locale/ru.js';
 
 Pinning is opt-in. Pass `pinnedChatIds` and `onPinnedChange` to `History` or
 `HistoryList`. Omit both to retain the existing behavior. Passing only identifiers
-shows read-only pin indicators. `showActions={false}` hides actions, not indicators.
-Pin and delete actions appear on hover or keyboard focus on desktop and stay visible
-on mobile. Their space is reserved to avoid shifting the row content. Pending pin
-actions remain focusable and use `aria-disabled` to prevent repeat submissions. Activating a pin does not select the chat or close history.
+shows read-only pin indicators. `showActions={false}` hides the menu and keeps the pin indicators visible.
+The `…` button appears on hover or keyboard focus on desktop and opens a menu by the row.
+On mobile it stays visible and opens a bottom sheet with the available actions.
+Its space is reserved to avoid shifting row content. While a pin change
+is pending, the pin action is disabled and other available actions remain accessible.
+Pinning leaves history open and keeps the current chat selected.
 
 With pinning enabled, pinned chats precede other chats, preserving the application's
 input order within both groups. Pinned rows have no date headers; regular rows keep
@@ -184,7 +186,7 @@ are independent, so results from an old account cannot update the new store.
 | `dateFormat`               | `string`                                    | -        | `YYYY.MM.DD`        | Dayjs format for non-relative date headers                                                                                         |
 | `dateLocale`               | `string`                                    | -        | Browser             | Locale for non-relative date headers                                                                                               |
 | `dateLocaleConfig`         | `DateLocaleConfig`                          | -        | -                   | Dayjs locale configuration for date headers                                                                                        |
-| `showActions`              | `boolean`                                   | -        | `true`              | Show action buttons (delete)                                                                                                       |
+| `showActions`              | `boolean`                                   | -        | `true`              | Show the chat actions menu                                                                                                         |
 | `emptyPlaceholder`         | `React.ReactNode`                           | -        | -                   | Custom empty state placeholder                                                                                                     |
 | `emptyFilteredPlaceholder` | `React.ReactNode`                           | -        | -                   | Placeholder shown when search returns no results                                                                                   |
 | `loading`                  | `boolean`                                   | -        | `false`             | Show loading state                                                                                                                 |
@@ -192,7 +194,7 @@ are independent, so results from an old account cannot update the new store.
 | `qa`                       | `string`                                    | -        | -                   | QA/test identifier                                                                                                                 |
 | `style`                    | `CSSProperties`                             | -        | -                   | Inline styles                                                                                                                      |
 | `filterFunction`           | `ChatFilterFunction`                        | -        | `defaultChatFilter` | Custom filter function for search                                                                                                  |
-| `size`                     | `'s' \| 'm' \| 'l' \| 'xl'`                 | -        | `m`, `xl` on mobile | Size of the list and of the row delete button                                                                                      |
+| `size`                     | `'s' \| 'm' \| 'l' \| 'xl'`                 | -        | `m`, `xl` on mobile | Controls the size of the list and the chat menu button                                                                             |
 | `showSheetTitle`           | `boolean`                                   | -        | `true`              | Show the mobile sheet title (stays in `aria-label`)                                                                                |
 | `modal`                    | `boolean`                                   | -        | `true`              | Keep the keyboard focus inside the desktop popup                                                                                   |
 | `initialFocus`             | `PopupProps['initialFocus']`                | -        | -                   | Element to focus when the desktop popup opens                                                                                      |
@@ -323,7 +325,7 @@ The lazy callback receives `offset` (current total count) and returns either:
 
 ### Delete Chat
 
-Show delete buttons on individual chat items (visible on hover):
+Provide `onDeleteChat` to add **Delete chat** to the `…` menu:
 
 ```typescript
 <History
@@ -333,7 +335,7 @@ Show delete buttons on individual chat items (visible on hover):
 />
 ```
 
-To hide delete buttons, set `showActions={false}`.
+To hide chat menus, set `showActions={false}`.
 
 Set `confirmDeleteOnMobile` on `History`, `HistoryList`, or `ChatContainer.historyProps`
 to show a confirmation sheet in mobile mode. Cancel leaves the chat in the list.
@@ -456,16 +458,18 @@ In mobile mode the history opens in a `Sheet`: the list is flush with the sheet 
 field has no border, and chat names are `16px/24px`. `env(safe-area-inset-*)` is added by the
 component. Every metric is a variable:
 
-| Variable                                          | Description                                                 |
-| ------------------------------------------------- | ----------------------------------------------------------- |
-| `--g-aikit-history-sheet-inline-padding`          | Side padding of the sheet (default: `var(--g-spacing-3)`)   |
-| `--g-aikit-history-sheet-bottom-padding`          | Bottom padding of the sheet (default: `var(--g-spacing-5)`) |
-| `--g-aikit-history-sheet-list-padding`            | Padding of the chat list (default: `0`)                     |
-| `--g-aikit-history-sheet-filter-inline-padding`   | Side padding of the search field (default: `0`)             |
-| `--g-aikit-history-sheet-filter-border-bottom`    | Border under the search field (default: `none`)             |
-| `--g-aikit-history-sheet-item-inline-end-padding` | Padding between a row and the right edge (default: `0`)     |
-| `--g-aikit-history-mobile-item-font-size`         | Chat name size (default: `16px`)                            |
-| `--g-aikit-history-mobile-item-line-height`       | Chat name line height (default: `24px`)                     |
+| Variable                                          | Description                                                                                    |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `--g-aikit-history-sheet-inline-padding`          | Side padding of the sheet (default: `var(--g-spacing-3)`)                                      |
+| `--g-aikit-history-sheet-bottom-padding`          | Bottom padding of the sheet (default: `var(--g-spacing-5)`)                                    |
+| `--g-aikit-history-sheet-list-padding`            | Padding of the chat list (default: `0`)                                                        |
+| `--g-aikit-history-sheet-filter-inline-padding`   | Side padding of the search field (default: `0`)                                                |
+| `--g-aikit-history-sheet-filter-border-bottom`    | Border under the search field (default: `none`)                                                |
+| `--g-aikit-history-sheet-item-inline-end-padding` | Padding between a row and the right edge (default: `0`)                                        |
+| `--g-aikit-history-mobile-item-font-size`         | Chat name size (default: `16px`)                                                               |
+| `--g-aikit-history-mobile-item-line-height`       | Chat name line height (default: `24px`)                                                        |
+| `--g-aikit-sheet-inline-padding`                  | Shared side padding for chat actions and delete confirmation (default: `var(--g-spacing-5)`)   |
+| `--g-aikit-sheet-bottom-padding`                  | Shared bottom padding for chat actions and delete confirmation (default: `var(--g-spacing-5)`) |
 
 To bring the desktop metrics back into the sheet:
 
@@ -542,7 +546,7 @@ Translations cover:
 The History component is composed of several sub-components:
 
 - **History**: Main component that manages the popup and list
-- **ChatItem**: Individual chat item with hover state and delete button
+- **ChatItem**: Individual chat item with a chat actions menu
 - **DateHeaderItem**: Date header for grouping chats by date
 
 All these components are exported and can be used independently if needed.
