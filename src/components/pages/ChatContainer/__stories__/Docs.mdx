@@ -13,6 +13,15 @@ For flat copy overrides, use the **`texts`** prop (`ChatContainerTexts`); see th
 <Canvas of={Stories.Playground} />
 <Controls of={Stories.Playground} />
 
+## Adaptive history
+
+Set `historyLayout="adaptive"` on `ChatContainer` to keep the history visible on wide desktop
+containers. Turn off **Wide chat container** to open the same history from the header.
+Select a conversation to clear its unread indicator or finish the background response
+to see a new indicator. The example also shows a pinned conversation.
+
+<Canvas of={Stories.AdaptiveHistory} />
+
 ## Inline citations
 
 Register a portal-backed citation component in `mdxProps.mdxOptions` and resolve its

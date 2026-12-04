@@ -5,6 +5,30 @@
 $block: '.#{variables.$ns}history';
 
 #{$block} {
+    &__sidebar {
+        box-sizing: border-box;
+        flex: 0 0 280px;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        border-inline-end: 1px solid var(--g-color-line-generic);
+
+        #{$block}__container {
+            width: 100%;
+            min-width: 0;
+            min-height: 0;
+            background: var(--g-aikit-chat-container-background);
+        }
+
+        #{$block}__list-wrapper {
+            max-height: none;
+        }
+
+        #{$block}__filter {
+            background: inherit;
+        }
+    }
+
     &__container {
         display: flex;
         flex-direction: column;

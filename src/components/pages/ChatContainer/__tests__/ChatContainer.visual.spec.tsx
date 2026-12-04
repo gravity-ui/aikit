@@ -315,6 +315,88 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expectScreenshot();
     });
 
+    test('should show activity and pins in the adaptive history example', async ({
+        mount,
+        page,
+        expectScreenshot,
+    }) => {
+        await page.setViewportSize({width: 1250, height: 800});
+        await page.clock.setFixedTime(new Date('2026-10-19T12:00:00Z'));
+        const example = await mount(<ChatContainerStories.AdaptiveHistory />);
+        const history = example.getByRole('complementary', {name: 'Chat history'});
+        const historyButton = page.locator('[data-qa="header-action-history"]');
+
+        await expect(history.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
+        await expect(history.getByRole('img', {name: 'New responses available'})).toBeVisible();
+        await expect(history.getByRole('img', {name: 'Generating a response'})).toBeVisible();
+        await expectScreenshot({component: example.locator('.g-aikit-chat-container')});
+
+        await history.getByText('That was a beautiful poem about autumn.').click();
+        await expect(example.getByText(/opening stanza/)).toBeVisible();
+        await expect(history.getByRole('img', {name: 'New responses available'})).toBeHidden();
+
+        await example.getByRole('button', {name: 'Finish background response'}).click();
+        await expect(history.getByRole('img', {name: 'Generating a response'})).toBeHidden();
+        await expect(history.getByRole('img', {name: 'New responses available'})).toBeVisible();
+
+        await example.getByRole('switch', {name: 'Wide chat container'}).press('Space');
+        await expect(history).toBeHidden();
+        await historyButton.click();
+        await expect(page.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
+    });
+
+    test('should switch between the history popup and sidebar when the chat resizes', async ({
+        mount,
+        page,
+    }) => {
+        await page.setViewportSize({width: 1000, height: 900});
+        const wrapper = await mount(
+            <ChatContainerStories.WithHistory
+                historyLayout="adaptive"
+                floatingHeader
+                historyProps={{qa: 'adaptive-test-history'}}
+            />,
+        );
+        const historyButton = page.locator('[data-qa="header-action-history"]');
+        const sidebar = wrapper.getByRole('complementary');
+        const history = page.locator('[data-qa="adaptive-test-history"]');
+        const resize = (width: number) =>
+            wrapper.locator('.g-aikit-chat-container').evaluate((element, value) => {
+                element.setAttribute('style', `width: ${value}px`);
+            }, width);
+
+        await resize(719);
+        await expect(historyButton).toBeVisible();
+        await historyButton.click();
+        await expect(history).toBeVisible();
+
+        await resize(720);
+        await expect(sidebar.locator('[data-qa="adaptive-test-history"]')).toBeVisible();
+        await expect(historyButton).toBeHidden();
+        await expect(history).toHaveCount(1);
+
+        const header = wrapper.locator('.g-aikit-chat-container__header');
+        const sidebarBox = await sidebar.boundingBox();
+        const headerBox = await header.boundingBox();
+        if (!sidebarBox || !headerBox) {
+            throw new Error('Expected the history sidebar and chat header to have layout boxes');
+        }
+        expect(sidebarBox.width).toBeGreaterThan(0);
+        expect(headerBox.width).toBeGreaterThan(0);
+        expect(sidebarBox.x + sidebarBox.width).toBeLessThanOrEqual(headerBox.x);
+
+        await sidebar.getByText('That was a beautiful poem about autumn.').click();
+        await expect(header.getByText('Poetry Writing Session')).toBeVisible();
+        await expect(sidebar).toBeVisible();
+
+        await resize(719);
+        await expect(sidebar).toBeHidden();
+        await expect(history).toBeHidden();
+        await expect(header.getByText('Poetry Writing Session')).toBeVisible();
+        await historyButton.click();
+        await expect(history).toBeVisible();
+    });
+
     test('should select chat from history', async ({mount, page}) => {
         await mount(<ChatContainerStories.WithHistory />);
 

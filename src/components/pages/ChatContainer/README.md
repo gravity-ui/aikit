@@ -942,6 +942,13 @@ To keep the draft-clearing without the cursor - on a touch device the focus rais
 />
 ```
 
+### History layout
+
+Set `historyLayout="adaptive"` to show the history in a persistent left sidebar when the
+desktop chat container is at least 720px wide. The sidebar is 280px wide. On smaller desktop
+containers the history opens in a popup, and on mobile it opens in a sheet. The default
+`historyLayout="popup"` keeps the overlay at all widths. Set `showHistory={false}` to disable both.
+
 ### historyProps
 
 Override History component props (grouping, search, etc.):
