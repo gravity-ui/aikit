@@ -46,10 +46,10 @@ Defined under `.g-root`, applied regardless of theme.
 
 ### Mobile Sheets
 
-| Variable                         | Default              | Description                                                                 |
-| -------------------------------- | -------------------- | --------------------------------------------------------------------------- |
-| `--g-aikit-sheet-inline-padding` | `var(--g-spacing-5)` | Side padding for the header menu and chat deletion confirmation             |
-| `--g-aikit-sheet-bottom-padding` | `var(--g-spacing-5)` | Bottom padding for the header menu, chat history, and deletion confirmation |
+| Variable                         | Default              | Description                                                                               |
+| -------------------------------- | -------------------- | ----------------------------------------------------------------------------------------- |
+| `--g-aikit-sheet-inline-padding` | `var(--g-spacing-5)` | Side padding for the header menu, chat actions, and deletion confirmation                 |
+| `--g-aikit-sheet-bottom-padding` | `var(--g-spacing-5)` | Bottom padding for the header menu, chat history, chat actions, and deletion confirmation |
 
 ### Scrolling
 

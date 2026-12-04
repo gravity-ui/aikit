@@ -7,6 +7,7 @@ import {block} from '../../../utils/cn';
 
 import {HistoryList, type HistoryListProps} from './HistoryList';
 import {i18n} from './i18n';
+import {HistorySheetContext} from './useHistoryMobileActions';
 
 import './History.scss';
 
@@ -54,6 +55,9 @@ export function History(props: HistoryProps) {
     } = props;
     const isMobile = useMobile();
     const sheetId = useUniqId();
+    const restoreFocusOnClose = React.useRef(false);
+    const [actionSheetMounted, setActionSheetMounted] = React.useState(false);
+    const historySheet = React.useMemo(() => ({open, setActionSheetMounted}), [open]);
     const {isKeyboardOpen} = useSheetKeyboardFit(isMobile && open, `.${b('sheet')}`);
 
     // `Popup` runs its props through uikit's `filterDOMProps` without the `labelable` option, so an
@@ -79,8 +83,14 @@ export function History(props: HistoryProps) {
             <Sheet
                 id={sheetId}
                 title={i18n('sheet-title')}
-                visible={open}
-                onClose={() => onOpenChange?.(false)}
+                // Keep history mounted until UIKit removes the upper sheet's navigation entry.
+                visible={open || actionSheetMounted}
+                onOpenChange={onOpenChange}
+                onClose={() => {
+                    if (open) {
+                        onOpenChange?.(false);
+                    }
+                }}
                 className={b('sheet')}
                 contentClassName={b('sheet-content', {
                     'without-title': !showSheetTitle,
@@ -89,7 +99,9 @@ export function History(props: HistoryProps) {
                 qa="history-sheet"
                 allowHideOnContentScroll
             >
-                {list}
+                <HistorySheetContext.Provider value={historySheet}>
+                    {list}
+                </HistorySheetContext.Provider>
             </Sheet>
         );
     }
@@ -99,7 +111,19 @@ export function History(props: HistoryProps) {
             anchorElement={anchorElement}
             placement="bottom-end"
             open={open}
-            onOpenChange={onOpenChange}
+            onOpenChange={(nextOpen, _event, reason) => {
+                restoreFocusOnClose.current = !nextOpen && reason === 'escape-key';
+                onOpenChange?.(nextOpen);
+            }}
+            onTransitionOutComplete={() => {
+                if (restoreFocusOnClose.current && anchorElement) {
+                    const {activeElement, body} = anchorElement.ownerDocument;
+                    if (activeElement === body) {
+                        anchorElement.focus({preventScroll: true});
+                    }
+                }
+                restoreFocusOnClose.current = false;
+            }}
             modal={modal}
             initialFocus={initialFocus}
             floatingRef={labelPopup}
