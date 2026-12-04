@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.13.0](https://github.com/gravity-ui/aikit/compare/v3.12.0...v3.13.0) (2026-12-04)
+
+
+### Features
+
+* **History:** group chat actions in an overflow menu ([#371](https://github.com/gravity-ui/aikit/issues/371)) ([a9a9f55](https://github.com/gravity-ui/aikit/commit/a9a9f55ae87845d7b631f57c1b4ee24ee0ca0003))
+
 ## [3.12.0](https://github.com/gravity-ui/aikit/compare/v3.11.2...v3.12.0) (2026-12-03)
 
 
