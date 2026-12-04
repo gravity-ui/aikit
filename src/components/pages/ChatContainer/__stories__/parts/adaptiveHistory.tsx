@@ -1,0 +1,91 @@
+import {useState} from 'react';
+
+import {Button, Switch} from '@gravity-ui/uikit';
+
+import {ChatContainer} from '../..';
+import {StoryPlayground} from '../../../../../demo/StoryPlayground/StoryPlayground';
+import {useChatActivity} from '../../../../../hooks/useChatActivity';
+import {createChatActivityStore} from '../../../../../utils/chatActivity';
+
+import {type Story, mockChatMessages, mockChats} from './shared';
+
+const chats = mockChats.slice(0, 3);
+const unreadChat = chats[1];
+const backgroundChat = chats[2];
+const unreadResponse = {
+    id: 'adaptive-history-unread',
+    role: 'assistant',
+    content: 'Try replacing the last line with an image from the opening stanza.',
+} as const;
+const backgroundResponse = {
+    id: 'adaptive-history-completed',
+    role: 'assistant',
+    content: 'The application logs show a missing environment variable.',
+} as const;
+
+const answersByChat = {
+    [unreadChat.id]: unreadResponse,
+    [backgroundChat.id]: backgroundResponse,
+};
+
+export const AdaptiveHistory: Story = {
+    args: {historyLayout: 'adaptive', isMobile: false},
+    render: (args) => {
+        const [wide, setWide] = useState(true);
+        const [activeChat, setActiveChat] = useState(chats[0]);
+        const [pinnedChatIds, setPinnedChatIds] = useState<readonly string[]>([unreadChat.id]);
+        const [{store, backgroundGeneration}] = useState(() => {
+            const activityStore = createChatActivityStore({accountId: 'storybook', storage: null});
+            const unreadGeneration = activityStore.startGeneration(unreadChat.id);
+            unreadGeneration.responseReceived(unreadResponse.id);
+            unreadGeneration.finish();
+            return {
+                store: activityStore,
+                backgroundGeneration: activityStore.startGeneration(backgroundChat.id),
+            };
+        });
+        const {chats: activityByChat} = useChatActivity(store);
+        const isGenerating = activityByChat[backgroundChat.id]?.isGenerating;
+        const activeChatIsGenerating = activityByChat[activeChat.id]?.isGenerating;
+        const answer = activeChatIsGenerating ? undefined : answersByChat[activeChat.id];
+
+        return (
+            <StoryPlayground
+                previewStyle={{width: wide ? '800px' : '600px', height: '640px'}}
+                controls={
+                    <>
+                        <Switch checked={wide} onUpdate={setWide}>
+                            Wide chat container
+                        </Switch>
+                        <Button
+                            disabled={!isGenerating}
+                            onClick={() => {
+                                backgroundGeneration.responseReceived(backgroundResponse.id);
+                                backgroundGeneration.finish();
+                            }}
+                        >
+                            Finish background response
+                        </Button>
+                    </>
+                }
+            >
+                <ChatContainer
+                    {...args}
+                    chats={chats}
+                    activeChat={activeChat}
+                    onSelectChat={setActiveChat}
+                    messages={answer ? [answer] : mockChatMessages[activeChat.id]?.slice(-2)}
+                    status={activeChatIsGenerating ? 'submitted' : 'ready'}
+                    chatActivity={{store, isPanelVisible: true, renderedResponseId: answer?.id}}
+                    historyProps={{
+                        pinnedChatIds,
+                        onPinnedChange: (id, pinned) =>
+                            setPinnedChatIds((previous) =>
+                                pinned ? [...previous, id] : previous.filter((item) => item !== id),
+                            ),
+                    }}
+                />
+            </StoryPlayground>
+        );
+    },
+};

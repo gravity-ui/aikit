@@ -17,6 +17,8 @@ const b = block('history');
  * Props for the History component
  */
 export interface HistoryProps extends Omit<HistoryListProps, 'onChatClick'> {
+    /** Render the history as a persistent desktop panel. */
+    inline?: boolean;
     /** Control popup open state */
     open?: boolean;
     /** Callback when popup open state changes */
@@ -46,6 +48,7 @@ export interface HistoryProps extends Omit<HistoryListProps, 'onChatClick'> {
 export function History(props: HistoryProps) {
     const {t} = i18n.useTranslation();
     const {
+        inline = false,
         open = false,
         onOpenChange,
         anchorElement,
@@ -77,7 +80,7 @@ export function History(props: HistoryProps) {
         <HistoryList
             {...listProps}
             preserveOrder={listProps.preserveOrder ?? (open && Boolean(listProps.activityStore))}
-            onChatClick={handleChatClick}
+            onChatClick={inline && !isMobile ? undefined : handleChatClick}
         />
     );
 
@@ -101,6 +104,14 @@ export function History(props: HistoryProps) {
                     {list}
                 </HistorySheetContext.Provider>
             </Sheet>
+        );
+    }
+
+    if (inline) {
+        return (
+            <aside className={b('sidebar')} aria-label={t('sheet-title')}>
+                {list}
+            </aside>
         );
     }
 

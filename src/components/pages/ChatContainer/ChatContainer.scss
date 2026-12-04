@@ -45,6 +45,19 @@
         }
     }
 
+    &_history-sidebar {
+        flex-direction: row;
+    }
+
+    &_history-sidebar &__view:not([hidden]) {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+    }
+
     &__screen-header {
         width: 100%;
     }
