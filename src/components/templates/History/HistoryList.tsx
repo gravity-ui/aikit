@@ -346,14 +346,7 @@ export function HistoryList(props: HistoryListProps) {
     const {getRowActions, actionSheet} = useHistoryMobileActions({
         enabled: isMobile && showActions,
         confirmDelete: confirmDeleteOnMobile,
-        getChat: (id) => {
-            const visible =
-                !loading &&
-                (!searchable ||
-                    !filteredItems ||
-                    filteredItems.some((item) => item.type === 'chat' && item.id === id));
-            return visible ? displayChats.find((chat) => chat.id === id) : undefined;
-        },
+        getChat: (id) => (loading ? undefined : displayChats.find((chat) => chat.id === id)),
         size,
         pinnedChatIds,
         pinningDisabled,

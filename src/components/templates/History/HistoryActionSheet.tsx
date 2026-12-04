@@ -1,6 +1,6 @@
 import {type KeyboardEvent, type TouchEvent, useCallback, useRef} from 'react';
 
-import {Sheet, type SheetProps, useLayoutEffect} from '@gravity-ui/uikit';
+import {Sheet, type SheetProps} from '@gravity-ui/uikit';
 
 import {block} from '../../../utils/cn';
 
@@ -10,7 +10,7 @@ function stopTouchPropagation(event: TouchEvent) {
     event.stopPropagation();
 }
 
-function navigateChatActions(event: KeyboardEvent<HTMLElement>) {
+export function navigateChatActions(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
         return;
     }
@@ -41,17 +41,13 @@ export function HistoryActionSheet({
     keyboard,
     onContentMountedChange,
     returnFocus,
+    onOpenChange,
+    disableEscapeKeyDown,
+    disableOutsideClick,
     ...props
 }: HistoryActionSheetProps) {
+    const dismiss = () => onOpenChange?.(false);
     const contentRef = useRef<HTMLDivElement | null>(null);
-    const setContentRef = useCallback(
-        (node: HTMLDivElement | null) => {
-            contentRef.current = node;
-            onContentMountedChange?.(Boolean(node));
-        },
-        [onContentMountedChange],
-    );
-
     const focusContent = useCallback(() => {
         const content = contentRef.current;
         const initialTarget = keyboard
@@ -64,13 +60,41 @@ export function HistoryActionSheet({
         (initialTarget ?? content)?.focus({preventScroll: true});
     }, [keyboard, menu]);
 
-    useLayoutEffect(() => {
-        if (open) {
-            focusContent();
-        }
-    }, [focusContent, open]);
+    const setContentRef = useCallback(
+        (node: HTMLDivElement | null) => {
+            contentRef.current = node;
+            if (node) {
+                focusContent();
+            }
+            onContentMountedChange?.(Boolean(node));
+        },
+        [focusContent, onContentMountedChange],
+    );
+
+    // A legacy Sheet starts its own exit on swipe or Android Back before it calls onClose.
+    const isLegacySheetExiting = () => {
+        const veil = contentRef.current?.closest('[role="dialog"]')?.previousElementSibling;
+        return (
+            veil instanceof HTMLElement &&
+            veil.dataset.qa === 'sheet-veil' &&
+            veil.style.opacity === '0'
+        );
+    };
 
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (isLegacySheetExiting()) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+        if (event.key === 'Escape' && open) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!disableEscapeKeyDown) {
+                dismiss();
+            }
+            return;
+        }
         const content = event.currentTarget;
         const arrow = menu && (event.key === 'ArrowDown' || event.key === 'ArrowUp');
         if (!open || !content.contains(event.target as Node) || (event.key !== 'Tab' && !arrow)) {
@@ -98,6 +122,20 @@ export function HistoryActionSheet({
     return (
         <div
             style={{display: 'contents'}}
+            onClickCapture={(event) => {
+                // Older UIKit 7 sheets notify onClose only after the veil finishes animating.
+                if (isLegacySheetExiting()) {
+                    event.stopPropagation();
+                    return;
+                }
+                if ((event.target as Element).getAttribute('data-qa') === 'sheet-veil') {
+                    event.stopPropagation();
+                    if (!disableOutsideClick) {
+                        dismiss();
+                    }
+                }
+            }}
+            onTouchStartCapture={disableOutsideClick ? stopTouchPropagation : undefined}
             onTouchStart={stopTouchPropagation}
             onTouchMove={stopTouchPropagation}
             onTouchEnd={stopTouchPropagation}
@@ -106,8 +144,16 @@ export function HistoryActionSheet({
             <Sheet
                 {...props}
                 visible={open}
+                onOpenChange={onOpenChange}
+                disableEscapeKeyDown={disableEscapeKeyDown}
+                disableOutsideClick={disableOutsideClick}
                 onTransitionIn={focusContent}
-                onClose={() => returnFocus?.()?.focus({preventScroll: true})}
+                onClose={() => {
+                    if (open) {
+                        dismiss();
+                    }
+                    returnFocus?.()?.focus({preventScroll: true});
+                }}
             >
                 <div
                     className={b('sheet-focus-target')}

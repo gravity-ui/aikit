@@ -1,23 +1,20 @@
 import {type MouseEvent, type ReactElement, type RefObject, useRef, useState} from 'react';
 
-import {Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
+import {Ellipsis, Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
 import {
+    Button,
     Icon,
     type InputControlSize,
     Menu,
     type MenuItemProps,
+    Popup,
     useMobile,
     useUniqId,
 } from '@gravity-ui/uikit';
-import {
-    unstable_MenuTrigger as MenuTrigger,
-    unstable_Menu as PopupMenu,
-    unstable_MenuItem as PopupMenuItem,
-} from '@gravity-ui/uikit/unstable';
 
 import {block} from '../../../utils/cn';
 
-import {HistoryActionSheet} from './HistoryActionSheet';
+import {HistoryActionSheet, navigateChatActions} from './HistoryActionSheet';
 import {i18n} from './i18n';
 
 const b = block('history');
@@ -109,18 +106,20 @@ export function ChatActionsMenu({
 }: ChatActionsMenuProps) {
     const isMobile = useMobile();
     const sheetId = useUniqId();
-    const [sheetOpen, setSheetOpen] = useState(false);
-    const sheetOpenRef = useRef(false);
+    const [localOpen, setLocalOpen] = useState(false);
+    const localOpenRef = useRef(false);
     const [keyboard, setKeyboard] = useState(false);
     const title = i18n('chat-actions');
 
-    const changeSheetOpen = (open: boolean) => {
-        sheetOpenRef.current = open;
-        setSheetOpen(open);
+    const changeLocalOpen = (open: boolean) => {
+        localOpenRef.current = open;
+        setLocalOpen(open);
     };
 
+    const focusLastItem = useRef(false);
+    const menuRef = useRef<HTMLUListElement>(null);
     const trigger = (
-        <MenuTrigger
+        <Button
             role="button"
             ref={triggerRef}
             view="flat"
@@ -128,26 +127,32 @@ export function ChatActionsMenu({
             loading={loading}
             className={b('actions-trigger')}
             aria-label={title}
-            {...(isMobile
-                ? {'aria-haspopup': 'dialog', 'aria-expanded': mobileActions?.open ?? sheetOpen}
-                : {})}
+            aria-haspopup={isMobile ? 'dialog' : 'menu'}
+            aria-expanded={mobileActions?.open ?? localOpen}
             onClick={(event) => {
                 event.stopPropagation();
-                if (isMobile) {
-                    if (mobileActions) {
-                        mobileActions.onOpen(event.currentTarget, event.detail === 0);
-                    } else {
-                        setKeyboard(event.detail === 0);
-                        changeSheetOpen(true);
-                    }
+                if (isMobile && mobileActions) {
+                    mobileActions.onOpen(event.currentTarget, event.detail === 0);
+                } else {
+                    focusLastItem.current = false;
+                    setKeyboard(event.detail === 0);
+                    changeLocalOpen(!localOpen);
                 }
             }}
             onKeyDown={(event) => {
-                if (event.key === ' ' || event.key === 'Enter') {
+                if (!isMobile && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    focusLastItem.current = event.key === 'ArrowUp';
+                    setKeyboard(true);
+                    changeLocalOpen(true);
+                } else if (event.key === ' ' || event.key === 'Enter') {
                     event.stopPropagation();
                 }
             }}
-        />
+        >
+            <Icon data={Ellipsis} />
+        </Button>
     );
 
     if (isMobile && mobileActions) {
@@ -156,37 +161,57 @@ export function ChatActionsMenu({
 
     if (!isMobile) {
         return (
-            <PopupMenu trigger={trigger} placement="bottom-end">
-                {actions.map(({id, iconStart, label, onClick, ...props}) => (
-                    <PopupMenuItem
-                        {...props}
-                        key={id}
-                        icon={iconStart}
-                        onClick={(event) => {
-                            event.stopPropagation();
-                            if (event.detail === 0) {
-                                triggerRef.current?.focus({preventScroll: true});
-                            }
-                            onClick(event);
-                        }}
-                    >
-                        {label}
-                    </PopupMenuItem>
-                ))}
-            </PopupMenu>
+            <>
+                {trigger}
+                <Popup
+                    open={localOpen}
+                    anchorElement={triggerRef.current}
+                    placement="bottom-end"
+                    onOpenChange={(nextOpen, _event, reason) => {
+                        changeLocalOpen(nextOpen);
+                        if (!nextOpen && reason === 'escape-key') {
+                            triggerRef.current?.focus({preventScroll: true});
+                        }
+                    }}
+                    onTransitionIn={() => {
+                        if (keyboard) {
+                            const items = menuRef.current?.querySelectorAll<HTMLElement>(
+                                '[role="menuitem"][tabindex="0"]',
+                            );
+                            const first = focusLastItem.current && items ? items.length - 1 : 0;
+                            items?.[first]?.focus({preventScroll: true});
+                        }
+                    }}
+                >
+                    <div onKeyDown={navigateChatActions}>
+                        <Menu ref={menuRef} size="m" aria-label={title}>
+                            {renderChatActions(actions, (event) => {
+                                if (!localOpenRef.current) {
+                                    return false;
+                                }
+                                changeLocalOpen(false);
+                                if (event.type === 'keydown' || event.detail === 0) {
+                                    triggerRef.current?.focus({preventScroll: true});
+                                }
+                                return true;
+                            })}
+                        </Menu>
+                    </div>
+                </Popup>
+            </>
         );
     }
 
-    const menuActions = sheetOpen
+    const menuActions = localOpen
         ? actions
         : actions.map((action) => ({...action, disabled: true}));
     const menu = (
         <Menu aria-label={title} size={size}>
             {renderChatActions(menuActions, () => {
-                if (!sheetOpenRef.current) {
+                if (!localOpenRef.current) {
                     return false;
                 }
-                changeSheetOpen(false);
+                changeLocalOpen(false);
                 return true;
             })}
         </Menu>
@@ -198,8 +223,8 @@ export function ChatActionsMenu({
             <HistoryActionSheet
                 id={sheetId}
                 title={title}
-                open={sheetOpen}
-                onOpenChange={changeSheetOpen}
+                open={localOpen}
+                onOpenChange={changeLocalOpen}
                 menu
                 keyboard={keyboard}
                 returnFocus={() => triggerRef.current}

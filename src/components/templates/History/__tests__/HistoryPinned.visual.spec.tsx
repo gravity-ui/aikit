@@ -58,6 +58,10 @@ test.describe('History pinned chats', {tag: '@History'}, () => {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('menu')).toBeHidden();
         await expect(actions).toBeFocused();
+        await page.keyboard.press('ArrowUp');
+        await expect(page.getByRole('menuitem', {name: 'Delete chat'})).toBeFocused();
+        await page.keyboard.press('ArrowUp');
+        await expect(page.getByRole('menuitem', {name: 'Unpin chat'})).toBeFocused();
     });
 
     test('should render local pins and restore them after remounting', async ({

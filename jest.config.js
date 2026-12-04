@@ -5,14 +5,6 @@ module.exports = {
     rootDir: '.',
     testMatch: ['**/*.unit.test.ts', '**/*.unit.test.tsx'],
     transform: {
-        '^.+\\.jsx?$': [
-            'babel-jest',
-            {
-                babelrc: false,
-                configFile: false,
-                presets: [['@babel/preset-env', {targets: {node: 'current'}}]],
-            },
-        ],
         '^.+\\.tsx?$': [
             'ts-jest',
             {
@@ -25,7 +17,7 @@ module.exports = {
             },
         ],
     },
-    transformIgnorePatterns: ['node_modules/(?!(@gravity-ui|colors-named|colors-named-hex)/)'],
+    transformIgnorePatterns: ['node_modules/(?!(@gravity-ui)/)'],
     moduleNameMapper: {
         '^marked$': '<rootDir>/node_modules/marked/lib/marked.umd.js',
         '\\.(css|scss|sass)$': '<rootDir>/test-utils/__mocks__/styleMock.js',

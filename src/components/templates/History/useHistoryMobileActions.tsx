@@ -1,7 +1,8 @@
 import {type RefObject, createContext, useCallback, useContext, useRef, useState} from 'react';
 
-import {type InputControlSize, Menu, useLayoutEffect, useUniqId} from '@gravity-ui/uikit';
+import {type InputControlSize, Menu, useUniqId} from '@gravity-ui/uikit';
 
+import {useIsomorphicLayoutEffect} from '../../../hooks/useIsomorphicLayoutEffect';
 import type {ChatType} from '../../../types';
 import {block} from '../../../utils/cn';
 
@@ -83,11 +84,11 @@ export function useHistoryMobileActions({
         [setActionSheetMounted],
     );
 
-    useLayoutEffect(() => {
-        if (sheet?.open && !open) {
+    useIsomorphicLayoutEffect(() => {
+        if (sheet?.open && (!open || !sheet.trigger.isConnected)) {
             close();
         }
-    }, [close, open, sheet?.open]);
+    });
 
     // Ignore activations from the outgoing view before React commits the close.
     const isCurrentSheetOpen = () => open && sheetRef.current === sheet;

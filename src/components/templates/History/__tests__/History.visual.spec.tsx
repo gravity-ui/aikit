@@ -254,6 +254,21 @@ test.describe('History', {tag: '@History'}, () => {
 test.describe('History mobile', {tag: '@History'}, () => {
     test.use({viewport: {width: 375, height: 700}});
 
+    test('should open actions for chats added after clearing search', async ({mount, page}) => {
+        const first = {id: 'first', name: 'First chat', createTime: '2025-11-12'};
+        const second = {id: 'second', name: 'Second chat', createTime: '2025-11-11'};
+        const component = await mount(<HistoryStories.MobileSheet chats={[first]} />);
+        const search = page.getByRole('combobox');
+        await search.fill('missing');
+        await expect(page.getByText('First chat')).toBeHidden();
+        await search.fill('');
+        await expect(page.getByText('First chat')).toBeVisible();
+        await component.update(<HistoryStories.MobileSheet chats={[first, second]} />);
+        const row = page.getByRole('listitem').filter({hasText: 'Second chat'});
+        await row.getByRole('button', {name: 'Chat actions'}).click();
+        await expect(page.getByRole('menuitem', {name: 'Delete chat'})).toBeVisible();
+    });
+
     test('should render in a sheet in mobile mode', async ({mount, page, expectScreenshot}) => {
         await mount(<HistoryStories.MobileSheet />);
 

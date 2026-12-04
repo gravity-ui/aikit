@@ -1,16 +1,9 @@
 import React, {useEffect, useRef, useState} from 'react';
 
 import {Pin} from '@gravity-ui/icons';
-import {
-    Icon,
-    InputControlSize,
-    Spin,
-    Text,
-    Tooltip,
-    useLayoutEffect,
-    useMobile,
-} from '@gravity-ui/uikit';
+import {Icon, InputControlSize, Spin, Text, Tooltip, useMobile} from '@gravity-ui/uikit';
 
+import {useIsomorphicLayoutEffect} from '../../../hooks/useIsomorphicLayoutEffect';
 import {resolveMobileControlSize} from '../../../hooks/useMobileControlSize';
 import {ChatType} from '../../../types';
 import type {ChatActivity} from '../../../utils/chatActivity';
@@ -107,7 +100,7 @@ export function HistoryChatItem({
         setHasOverflow(Boolean(label && label.scrollWidth > label.clientWidth));
     }, [chatLabel, hasDeleteAction, pinned, showMenu]);
 
-    useLayoutEffect(() => {
+    useIsomorphicLayoutEffect(() => {
         const trigger = actionsTriggerRef.current;
         // Moving the row between pin groups can blur its button.
         if (
