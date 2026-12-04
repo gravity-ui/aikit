@@ -7,6 +7,7 @@ import {
     useLayoutEffect,
     useMemo,
     useRef,
+    useState,
 } from 'react';
 
 import {ArrowLeft} from '@gravity-ui/icons';
@@ -50,6 +51,7 @@ import {useKeyboardLayoutFit} from './useKeyboardLayoutFit';
 import './ChatContainer.scss';
 
 const b = block('chat-container');
+const MIN_HISTORY_SIDEBAR_LAYOUT_WIDTH = 720;
 const DEFAULT_MASCOT_CONFIG: MascotConfig = {};
 
 type NormalizedChatContainerQa = ReturnType<typeof normalizeChatContainerQa>;
@@ -240,6 +242,8 @@ export function ChatContainer(props: ChatContainerProps) {
         promptInputProps = {},
         disclaimerProps = {},
         historyProps = {},
+        historyLayout = 'popup',
+        showHistory = true,
         welcomeConfig,
         texts = {},
         hideTitleOnEmptyChat = false,
@@ -264,6 +268,29 @@ export function ChatContainer(props: ChatContainerProps) {
     const isMobile = isMobileProp ?? isMobileContext;
 
     const rootRef = useRef<HTMLDivElement>(null);
+    const [hasHistorySidebarSpace, setHasHistorySidebarSpace] = useState(false);
+    const canUseHistorySidebar = showHistory && historyLayout === 'adaptive' && !isMobile;
+    const showHistorySidebar = canUseHistorySidebar && hasHistorySidebarSpace && isChatVisible;
+
+    useLayoutEffect(() => {
+        const root = rootRef.current;
+        if (!canUseHistorySidebar || !root) {
+            setHasHistorySidebarSpace(false);
+            return undefined;
+        }
+        const measure = () => {
+            setHasHistorySidebarSpace(root.clientWidth >= MIN_HISTORY_SIDEBAR_LAYOUT_WIDTH);
+        };
+
+        measure();
+        if (typeof ResizeObserver === 'undefined') {
+            return undefined;
+        }
+        const observer = new ResizeObserver(measure);
+        observer.observe(root);
+        return () => observer.disconnect();
+    }, [canUseHistorySidebar]);
+
     const headerRef = useRef<HTMLDivElement>(null);
     const footerRef = useRef<HTMLDivElement>(null);
     const viewportProbeRef = useRef<HTMLDivElement>(null);
@@ -466,7 +493,9 @@ export function ChatContainer(props: ChatContainerProps) {
             historyActivity: props.chatActivity ? chatActivity : headerProps.historyActivity,
             title: headerTitle,
             showTitle,
-            baseActions: hookState.baseActions,
+            baseActions: showHistorySidebar
+                ? hookState.baseActions.filter((action) => action !== HeaderAction.History)
+                : hookState.baseActions,
             handleNewChat: hookState.handleNewChat,
             handleHistoryToggle: hookState.handleHistoryToggle,
             handleFolding: hookState.handleFolding,
@@ -490,6 +519,7 @@ export function ChatContainer(props: ChatContainerProps) {
         props.chatActivity,
         chatActivity,
         showTitle,
+        showHistorySidebar,
         hookState.baseActions,
         hookState.handleNewChat,
         hookState.handleHistoryToggle,
@@ -769,6 +799,12 @@ export function ChatContainer(props: ChatContainerProps) {
             chatExport.dialogProps.onClose();
         }
     }, [isChatVisible]);
+    useEffect(() => {
+        if (showHistorySidebar && finalHistoryProps.open) {
+            finalHistoryProps.onOpenChange(false);
+        }
+    }, [showHistorySidebar, finalHistoryProps]);
+
     const screenMenuItems = (props.screens ?? []).flatMap((screen) => {
         if (screen.enabled === false || !screen.menu) {
             return [];
@@ -815,6 +851,7 @@ export function ChatContainer(props: ChatContainerProps) {
                     {
                         mobile: isMobile,
                         'keyboard-open': isKeyboardOpen,
+                        'history-sidebar': showHistorySidebar,
                         'floating-header': floatingHeader && isChatVisible,
                     },
                     className,
@@ -825,6 +862,11 @@ export function ChatContainer(props: ChatContainerProps) {
                 {isKeyboardTracked && (
                     <div className={b('viewport-probe')} ref={viewportProbeRef} aria-hidden />
                 )}
+                <History
+                    {...finalHistoryProps}
+                    inline={showHistorySidebar}
+                    open={isChatVisible && !showHistorySidebar && finalHistoryProps.open}
+                />
                 <ChatViewActivityContext.Provider
                     value={{
                         active: isChatVisible,
@@ -909,8 +951,6 @@ export function ChatContainer(props: ChatContainerProps) {
                         footer={navigation.selected.footer?.(navigation.context)}
                     />
                 )}
-                {/* History is integrated via popup anchored to button in Header */}
-                <History {...finalHistoryProps} open={isChatVisible && finalHistoryProps.open} />
                 {isChatVisible && !chatExport.dialogProps.open && exportFeedback}
                 {isChatVisible && props.chatExport && chatExport.dialogProps.open && (
                     <ChatExportDialog {...chatExport.dialogProps} feedback={exportFeedback} />
