@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.42.0](https://github.com/gravity-ui/aikit/compare/v2.41.0...v2.42.0) (2026-12-04)
+
+
+### Features
+
+* **ChatContainer:** add an adaptive history sidebar ([#375](https://github.com/gravity-ui/aikit/issues/375)) ([f819fcf](https://github.com/gravity-ui/aikit/commit/f819fcfe3e03d694c5174329965e497b72c1bad6))
+
 ## [2.41.0](https://github.com/gravity-ui/aikit/compare/v2.40.0...v2.41.0) (2026-12-04)
 
 
