@@ -329,7 +329,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(history.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
         await expect(history.getByRole('img', {name: 'New responses available'})).toBeVisible();
         await expect(history.getByRole('img', {name: 'Generating a response'})).toBeVisible();
-        await expectScreenshot();
+        await expectScreenshot({component: example.locator('.g-aikit-chat-container')});
 
         await history.getByText('That was a beautiful poem about autumn.').click();
         await expect(example.getByText(/opening stanza/)).toBeVisible();
