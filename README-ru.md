@@ -50,10 +50,14 @@ src/
 ## Установка
 
 ```bash
-npm install @gravity-ui/aikit
+npm install @gravity-ui/aikit@3 @gravity-ui/uikit@^8.0.0 \
+  @gravity-ui/icons@^2.16.0 @gravity-ui/i18n@^1.8.0 \
+  @diplodoc/transform@^4.63.3 highlight.js@^11.11.1 react@19 react-dom@19
 ```
 
 AIKit 3 требует `@gravity-ui/uikit@^8.0.0`, React/React DOM 18 или 19 и Node.js 20.19+ в ветке v20 либо 22.12+. Используйте UIKit `Provider` в корне приложения.
+
+Если в приложении уже установлены React и React DOM одной версии из ветки 18 или 19, сохраните их. Установите `mermaid@^11.17.2`, если включаете диаграммы Mermaid.
 
 При переходе с v2 прочитайте [руководство по миграции](./docs/migration-to-v3-ru.md) и [release notes v3](./docs/changelog-v3.md).
 

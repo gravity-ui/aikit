@@ -11,7 +11,7 @@ npm install \
   @gravity-ui/uikit@^8.0.0 \
   @gravity-ui/icons@^2.16 \
   @gravity-ui/i18n@^1.8 \
-  @diplodoc/transform@^4.63 \
+  @diplodoc/transform@^4.63.3 \
   highlight.js@^11.11 \
   react@^18 react-dom@^18
 ```
@@ -40,13 +40,24 @@ import {Provider} from '@gravity-ui/uikit';
 
 ## Markdown Not Rendering
 
-`MarkdownRenderer` requires `@diplodoc/transform` and `highlight.js` (both are peer deps). If they're missing, markdown content falls back to plain text without errors. Re-install peers if so.
+`MarkdownRenderer` requires the `@diplodoc/transform` and `highlight.js` peer dependencies. If the bundler reports a missing module, install the versions listed in [Getting Started](./GETTING_STARTED.md#installation).
 
 Code blocks specifically need `highlight.js` styles. If syntax highlighting is missing, also import a highlight.js theme:
 
 ```typescript
 import 'highlight.js/styles/github.css'; // or your preferred theme
 ```
+
+## Diplodoc Dependency Audit
+
+Check the versions resolved in your application's lockfile and the advisories reported for that tree:
+
+```bash
+npm ls @diplodoc/transform markdown-it linkify-it svgo
+npm audit
+```
+
+[Diplodoc's upstream issue](https://github.com/diplodoc-platform/transform/issues/1067) records a historical partial workaround for `linkify-it` and `svgo`. The result applies to the dependency tree tested there. Findings in `markdown-it` require a separate fix. Follow [AIKit's compatibility discussion](https://github.com/gravity-ui/aikit/issues/263) for updates.
 
 ## Server-Side Code Won't Build
 

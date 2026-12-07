@@ -7,27 +7,56 @@ AIKit 3 requires UIKit 8.0.0+ within v8, React/React DOM 18 or 19, and Node.js 2
 ## Installation
 
 ```bash
-npm install @gravity-ui/aikit
+npm install @gravity-ui/aikit@3 @gravity-ui/uikit@^8.0.0 \
+  @gravity-ui/icons@^2.16.0 @gravity-ui/i18n@^1.8.0 \
+  @diplodoc/transform@^4.63.3 highlight.js@^11.11.1 react@19 react-dom@19
 ```
 
-You also need to install the peer dependencies (most likely already in your app if you use Gravity UI):
+For an application on UIKit 7, use AIKit 2:
 
 ```bash
-npm install @gravity-ui/uikit@^8.0.0 @gravity-ui/icons @gravity-ui/i18n @diplodoc/transform highlight.js react react-dom
+npm install @gravity-ui/aikit@2 @gravity-ui/uikit@^7.25.0 \
+  @gravity-ui/icons@^2.16.0 @gravity-ui/i18n@^1.8.0 \
+  @diplodoc/transform@^4.63.3 highlight.js@^11.11.1 react@18 react-dom@18
 ```
+
+Both majors support React 18 and 19. Keep your existing matching React and React DOM versions if they are already installed. Install `mermaid@^11.17.2` when you enable [Mermaid diagrams](../src/components/atoms/MarkdownRenderer/README.md#mermaid-diagrams).
 
 See [TROUBLESHOOTING.md](./TROUBLESHOOTING.md) if `Module not found` errors appear after install.
 
 ## Theme CSS
 
-AIKit ships compiled CSS that you must import once at the application root:
+Import UIKit styles and AIKit’s common CSS once at the application root. Load both theme stylesheets if users can switch themes:
 
 ```typescript
+import '@gravity-ui/uikit/styles/styles.css';
+import '@gravity-ui/uikit/styles/fonts.css';
 import '@gravity-ui/aikit/themes/common';
-import '@gravity-ui/aikit/themes/light'; // or '/dark'
+import '@gravity-ui/aikit/themes/light';
+import '@gravity-ui/aikit/themes/dark';
 ```
 
-The component tree must be rendered inside Gravity UI's `<Provider>` (from `@gravity-ui/uikit`) to configure theme, language, layout, and mobile mode. UIKit applies `.g-root_theme_light` / `.g-root_theme_dark` to the theme root.
+Wrap the component tree in `<Provider>` from UIKit 8. For UIKit 7, use `<ThemeProvider>`. UIKit applies `.g-root_theme_light` / `.g-root_theme_dark` to the theme root. See [Theming](./THEMING.md) for runtime switching and setup for older AIKit releases.
+
+## Next.js App Router
+
+Import AIKit UI components from a client entry point. A Server Component such as
+`app/chat/page.tsx` can render the client component and pass serializable props.
+
+```tsx
+// app/chat/ChatClient.tsx
+'use client';
+
+import {MarkdownRenderer} from '@gravity-ui/aikit/MarkdownRenderer';
+
+export function ChatClient({content}: {content: string}) {
+  return <MarkdownRenderer content={content} />;
+}
+```
+
+Place the UIKit provider in a client layout wrapper and import the global styles
+listed above at the application root. For `ChatContainer`, define chat state and
+event handlers such as `onSendMessage` inside the client component.
 
 ## 1. Simple Chat Out of the Box
 

@@ -13,6 +13,14 @@ For flat copy overrides, use the **`texts`** prop (`ChatContainerTexts`); see th
 <Canvas of={Stories.Playground} />
 <Controls of={Stories.Playground} />
 
+## Light and dark themes
+
+Toggle **Dark theme** to update the UIKit theme around the chat. The example uses a scoped
+`ThemeProvider` so it can switch independently of the Storybook toolbar. Import both
+AIKit theme stylesheets in your own app to support this switch.
+
+<Canvas of={Stories.WithThemeSwitch} />
+
 ## Adaptive history
 
 Set `historyLayout="adaptive"` on `ChatContainer` to keep the history visible on wide desktop
