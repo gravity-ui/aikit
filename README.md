@@ -50,10 +50,14 @@ src/
 ## Installation
 
 ```bash
-npm install @gravity-ui/aikit
+npm install @gravity-ui/aikit@3 @gravity-ui/uikit@^8.0.0 \
+  @gravity-ui/icons@^2.16.0 @gravity-ui/i18n@^1.8.0 \
+  @diplodoc/transform@^4.63.3 highlight.js@^11.11.1 react@19 react-dom@19
 ```
 
 AIKit 3 requires `@gravity-ui/uikit@^8.0.0`, React/React DOM 18 or 19, and Node.js 20.19+ within v20 or 22.12+. Wrap the application in UIKit's `Provider` as shown in [Getting started](./docs/GETTING_STARTED.md).
+
+Keep your existing matching React and React DOM versions if your app already uses React 18 or 19. Install `mermaid@^11.17.2` only if you enable Mermaid diagrams.
 
 Upgrading from v2? Read the [migration guide](./docs/migration-to-v3.md) ([Русский](./docs/migration-to-v3-ru.md)) and [v3 release notes](./docs/changelog-v3.md).
 
@@ -221,8 +225,10 @@ A React component library for building AI chat interfaces, organized by Atomic D
 ### When not to use
 
 - For general-purpose UI primitives (buttons, inputs, modals), use [`@gravity-ui/uikit`](https://gravity-ui.com/uikit) directly — AIKit builds on top of it for chat-specific needs.
-- To render rich markdown in messages, AIKit's `MarkdownRenderer` wraps [`@gravity-ui/markdown-editor`](https://github.com/gravity-ui/markdown-editor); for standalone markdown rendering use that package directly.
-- For a single chat bubble without chat orchestration, a uikit `MarkdownRenderer`/text block is lighter than the full AIKit message pipeline.
+
+### Markdown rendering
+
+AIKit’s `MarkdownRenderer` renders Markdown with `@diplodoc/transform`. Import it from `@gravity-ui/aikit/MarkdownRenderer` to use it outside a chat. AIKit uses the lexer from `marked` to split streaming Markdown into blocks. Optional MDX support is provided by `@diplodoc/mdx-extension`. Enable MDX only for content your application authors and controls.
 
 ### Common pitfalls
 

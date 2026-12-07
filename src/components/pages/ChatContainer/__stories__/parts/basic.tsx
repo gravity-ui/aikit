@@ -2,7 +2,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 
 import {Sparkles} from '@gravity-ui/icons';
-import {Icon, Text} from '@gravity-ui/uikit';
+import {Icon, Switch, Text, ThemeProvider} from '@gravity-ui/uikit';
 
 import {ChatContainer} from '../..';
 import type {ChatStatus, ChatType, TChatMessage, TSubmitData} from '../../../../../types';
@@ -255,6 +255,38 @@ export const WithMessages: Story = {
         return <ChatContainer {...args} messages={messages} onSendMessage={handleSendMessage} />;
     },
     decorators: defaultDecorators,
+};
+
+export const WithThemeSwitch: Story = {
+    ...WithMessages,
+    decorators: [
+        function ThemeSwitchDecorator(Story) {
+            const [isDark, setIsDark] = useState(false);
+
+            return (
+                <ThemeProvider theme={isDark ? 'dark' : 'light'} scoped>
+                    <div
+                        style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            height: 640,
+                            width: 'min(100%, 600px)',
+                            background: 'var(--g-color-base-background)',
+                        }}
+                    >
+                        <div style={{padding: 'var(--g-spacing-3)'}}>
+                            <Switch checked={isDark} onUpdate={setIsDark}>
+                                Dark theme
+                            </Switch>
+                        </div>
+                        <div style={{flex: 1, minHeight: 0}}>
+                            <Story />
+                        </div>
+                    </div>
+                </ThemeProvider>
+            );
+        },
+    ],
 };
 
 /**

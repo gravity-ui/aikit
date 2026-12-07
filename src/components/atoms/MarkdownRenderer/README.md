@@ -81,6 +81,8 @@ follow `openLinksInNewTab`, including its same-document anchor exceptions.
 Pass `mdxOptions` to render embedded MDX/JSX tags as React components. Providing `mdxOptions`
 enables MDX processing (powered by [`@diplodoc/mdx-extension`](https://www.npmjs.com/package/@diplodoc/mdx-extension)).
 
+> **Security** — Providing `mdxOptions`, including an empty object, enables MDX that can execute JavaScript in the page. Enable it only for content your application authors and controls. Omit `mdxOptions` for user input, LLM responses, and content retrieved from external sources.
+
 ```tsx
 import {MarkdownRenderer} from '@/components/atoms/MarkdownRenderer';
 
