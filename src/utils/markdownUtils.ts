@@ -33,9 +33,11 @@ export function mergeMarkdownTransformOptions(
     enableMermaid = false,
 ): OptionsType {
     const userPlugins = options?.plugins ?? [];
+    // Transform 5 disables general Markdown attributes by default. Keep the Transform 4 behavior.
+    const optionsWithDefaults = {enableMarkdownAttrs: true, ...options};
 
     return {
-        ...options,
+        ...optionsWithDefaults,
         plugins: [
             markdownTableWrapPlugin,
             ...defaultTransformPlugins,
