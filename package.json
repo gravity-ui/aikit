@@ -861,7 +861,7 @@
     "typescript": "^5.4.2"
   },
   "peerDependencies": {
-    "@diplodoc/transform": "^4.63.3",
+    "@diplodoc/transform": "^4.63.3 || ^5.0.0",
     "@gravity-ui/i18n": "^1.8.0",
     "@gravity-ui/icons": "^2.16.0",
     "@gravity-ui/uikit": "^8.0.0",

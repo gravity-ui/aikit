@@ -37,7 +37,7 @@ const openLinksInNewTabPlugin: ExtendedPluginWithCollect = ((md: MarkdownIt) => 
 
     rendererRules.link_open = function (tokens, idx, options, env, self) {
         const href = tokens[idx].attrGet('href');
-        const attributes = getNewTabLinkAttributes(href);
+        const attributes = getNewTabLinkAttributes(typeof href === 'string' ? href : null);
         if (attributes) {
             for (const [name, value] of Object.entries(attributes)) {
                 tokens[idx].attrSet(name, value);
