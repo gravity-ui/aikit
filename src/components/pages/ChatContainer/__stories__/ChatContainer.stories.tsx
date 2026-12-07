@@ -24,6 +24,7 @@ export {
     WithSuggestionItemCallback,
     WithSuggestionDataCallback,
     WithMessages,
+    WithThemeSwitch,
     WithStreaming,
     WithVirtualizedStreaming,
     VirtualizationComparison,

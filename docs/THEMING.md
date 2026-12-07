@@ -6,11 +6,14 @@ AIKit uses CSS variables for theming, in the `--g-aikit-*` namespace. Values fal
 
 ## CSS Setup
 
-Always import `common.css`, plus the matching theme variant:
+Import `common.css` and the stylesheet for each theme your application supports. For a light/dark switch, load both variants:
 
 ```typescript
+import '@gravity-ui/uikit/styles/styles.css';
+import '@gravity-ui/uikit/styles/fonts.css';
 import '@gravity-ui/aikit/themes/common';
-import '@gravity-ui/aikit/themes/light'; // or '/dark'
+import '@gravity-ui/aikit/themes/light';
+import '@gravity-ui/aikit/themes/dark';
 ```
 
 Switching between themes is done via `@gravity-ui/uikit`'s `<ThemeProvider>`, which applies `.g-root_theme_light` or `.g-root_theme_dark` to the theme root. AIKit recognizes these classes and also retains its `data-theme` selectors for compatibility:
@@ -23,7 +26,11 @@ import {ThemeProvider} from '@gravity-ui/uikit';
 </ThemeProvider>;
 ```
 
-`variables.css` is **deprecated** — keep importing `common.css` only.
+For a theme switch, update the provider's `theme` prop between `light` and `dark`. See [ChatContainer → With Theme Switch](https://preview.gravity-ui.com/aikit/?path=/story/pages-chatcontainer--with-theme-switch) for an interactive example.
+
+If you are using AIKit 2.21.2, set `data-theme` on an ancestor of the chat and keep its value in sync with the resolved light or dark theme. The theme stylesheets in that release use the attribute selector.
+
+Use `common.css` in place of the deprecated `variables.css`.
 
 ## Common Variables (`common.css`)
 

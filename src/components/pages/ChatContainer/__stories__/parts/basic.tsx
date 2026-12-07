@@ -2,9 +2,10 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 
 import {Sparkles} from '@gravity-ui/icons';
-import {Icon, Text} from '@gravity-ui/uikit';
+import {Icon, Switch, Text, ThemeProvider} from '@gravity-ui/uikit';
 
 import {ChatContainer} from '../..';
+import {StoryPlayground} from '../../../../../demo/StoryPlayground/StoryPlayground';
 import type {ChatStatus, ChatType, TChatMessage, TSubmitData} from '../../../../../types';
 
 import {
@@ -255,6 +256,32 @@ export const WithMessages: Story = {
         return <ChatContainer {...args} messages={messages} onSendMessage={handleSendMessage} />;
     },
     decorators: defaultDecorators,
+};
+
+export const WithThemeSwitch: Story = {
+    ...WithMessages,
+    decorators: [
+        function ThemeSwitchDecorator(Story) {
+            const [isDark, setIsDark] = useState(false);
+
+            return (
+                <StoryPlayground
+                    controls={
+                        <Switch checked={isDark} onUpdate={setIsDark}>
+                            Dark theme
+                        </Switch>
+                    }
+                    previewStyle={{height: 'auto'}}
+                >
+                    <ThemeProvider theme={isDark ? 'dark' : 'light'} scoped>
+                        <div style={{height: 640}}>
+                            <Story />
+                        </div>
+                    </ThemeProvider>
+                </StoryPlayground>
+            );
+        },
+    ],
 };
 
 /**
