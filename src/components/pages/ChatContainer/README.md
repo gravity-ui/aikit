@@ -455,6 +455,10 @@ Use the `texts` prop with type `ChatContainerTexts` for a **flat** API over user
 />
 ```
 
+## MDX in messages
+
+`mdxProps.mdxOptions` enables [MDX rendering](../../atoms/MarkdownRenderer/README.md#mdx-components). Message content can then execute JavaScript in the page. Use this option only for content your application authors and controls. Leave it unset for chats that display user input, LLM responses, or content retrieved from external sources.
+
 ## Props
 
 | Prop                        | Type                                   | Required           | Default   | Description                                                                                                                                                                   |
