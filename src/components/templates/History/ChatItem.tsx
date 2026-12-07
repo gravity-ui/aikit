@@ -84,6 +84,10 @@ export function HistoryChatItem({
     const actionsTriggerRef = useRef<HTMLButtonElement>(null);
     const hadTriggerFocus = useRef(false);
     const chatLabel = chat.lastMessage || chat.name;
+    const showGeneratingIndicator = Boolean(showActivity && activity?.isGenerating);
+    const showUnreadIndicator = Boolean(
+        showActivity && !showGeneratingIndicator && activity?.hasUnread,
+    );
     const isMobile = useMobile();
     const actionSize = resolveMobileControlSize({
         size,
@@ -109,7 +113,14 @@ export function HistoryChatItem({
     useEffect(() => {
         const label = labelRef.current;
         setHasOverflow(Boolean(label && label.scrollWidth > label.clientWidth));
-    }, [chatLabel, hasDeleteAction, pinned, showMenu]);
+    }, [
+        chatLabel,
+        hasDeleteAction,
+        pinned,
+        showMenu,
+        showGeneratingIndicator,
+        showUnreadIndicator,
+    ]);
 
     useLayoutEffect(() => {
         const trigger = actionsTriggerRef.current;
@@ -151,17 +162,15 @@ export function HistoryChatItem({
                 }
             }}
         >
-            {showActivity && (
+            {showUnreadIndicator && (
                 <span className={b('activity-slot')}>
-                    {!activity?.isGenerating && activity?.hasUnread && (
-                        <Tooltip content={t('activity-unread')}>
-                            <span
-                                className={b('unread-dot')}
-                                role="img"
-                                aria-label={t('activity-unread')}
-                            />
-                        </Tooltip>
-                    )}
+                    <Tooltip content={t('activity-unread')}>
+                        <span
+                            className={b('unread-dot')}
+                            role="img"
+                            aria-label={t('activity-unread')}
+                        />
+                    </Tooltip>
                 </span>
             )}
             {pinned && (
@@ -177,15 +186,13 @@ export function HistoryChatItem({
                 label
             )}
 
-            {showActivity && (
+            {showGeneratingIndicator && (
                 <span className={b('activity-slot')}>
-                    {activity?.isGenerating && (
-                        <Tooltip content={t('activity-generating')}>
-                            <span role="img" aria-label={t('activity-generating')}>
-                                <Spin size="xs" />
-                            </span>
-                        </Tooltip>
-                    )}
+                    <Tooltip content={t('activity-generating')}>
+                        <span role="img" aria-label={t('activity-generating')}>
+                            <Spin size="xs" />
+                        </span>
+                    </Tooltip>
                 </span>
             )}
             {showMenu ? (

@@ -325,6 +325,17 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         const example = await mount(<ChatContainerStories.AdaptiveHistory />);
         const history = example.getByRole('complementary', {name: 'Chat history'});
         const historyButton = page.locator('[data-qa="header-action-history"]');
+        const readChat = history.getByText('Thanks for explaining quantum entanglement!');
+        const backgroundChat = history.getByText('The bug was in the async function.');
+
+        const readChatBox = await readChat.boundingBox();
+        const generatingChatBox = await backgroundChat.boundingBox();
+
+        if (!readChatBox?.width || !generatingChatBox?.width) {
+            throw new Error('Expected the read and generating chat titles to have layout boxes');
+        }
+
+        expect(generatingChatBox.x).toBe(readChatBox.x);
 
         await expect(history.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
         await expect(history.getByRole('img', {name: 'New responses available'})).toBeVisible();
@@ -338,6 +349,13 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await example.getByRole('button', {name: 'Finish background response'}).click();
         await expect(history.getByRole('img', {name: 'Generating a response'})).toBeHidden();
         await expect(history.getByRole('img', {name: 'New responses available'})).toBeVisible();
+        const unreadChatBox = await backgroundChat.boundingBox();
+
+        if (!unreadChatBox?.width) {
+            throw new Error('Expected the unread chat title to have a layout box');
+        }
+
+        expect(unreadChatBox.x).toBeGreaterThan(generatingChatBox.x);
 
         await example.getByRole('switch', {name: 'Wide chat container'}).press('Space');
         await expect(history).toBeHidden();
