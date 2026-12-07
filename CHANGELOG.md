@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.14.1](https://github.com/gravity-ui/aikit/compare/v3.14.0...v3.14.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **history:** remove spacing for hidden activity indicators ([#385](https://github.com/gravity-ui/aikit/issues/385)) ([c710aa3](https://github.com/gravity-ui/aikit/commit/c710aa3c13eca6c9e627f9fb81fe8074e674b0f3))
+
 ## [3.14.0](https://github.com/gravity-ui/aikit/compare/v3.13.0...v3.14.0) (2026-12-04)
 
 
