@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.15.0](https://github.com/gravity-ui/aikit/compare/v3.14.1...v3.15.0) (2026-12-07)
+
+
+### Features
+
+* **markdown:** support Diplodoc Transform 5 ([#387](https://github.com/gravity-ui/aikit/issues/387)) ([a36a2e6](https://github.com/gravity-ui/aikit/commit/a36a2e6e8f2c8925e9039ceeea9a0417c2bf7def))
+
 ## [3.14.1](https://github.com/gravity-ui/aikit/compare/v3.14.0...v3.14.1) (2026-12-07)
 
 
