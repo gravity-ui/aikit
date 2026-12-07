@@ -2148,6 +2148,8 @@ import 'highlight.js/styles/github.css'; // or your preferred theme
 
 ## Diplodoc Dependency Audit
 
+AIKit supports Diplodoc Transform 4 and 5. To select Transform 5 explicitly, install `@diplodoc/transform@^5.0.0` with Node.js 24 or later and npm 11.5.1 or later. AIKit keeps general Markdown attributes enabled by default for compatibility with Transform 4.
+
 Check the versions resolved in your application's lockfile and the advisories reported for that tree:
 
 ```bash
