@@ -1,6 +1,12 @@
 import React from 'react';
 
-import {ActionTooltip, ActionTooltipProps, Button, ButtonButtonProps} from '@gravity-ui/uikit';
+import {
+    ActionTooltip,
+    ActionTooltipProps,
+    Button,
+    ButtonButtonProps,
+    Icon,
+} from '@gravity-ui/uikit';
 
 export interface ActionButtonProps extends Omit<ButtonButtonProps, 'className'> {
     /**
@@ -82,9 +88,27 @@ export const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProp
             onBlur?.(event);
         };
 
+        const child = React.isValidElement<React.HTMLAttributes<HTMLElement>>(children)
+            ? children
+            : undefined;
+        const decorative =
+            child?.type === Icon ||
+            child?.props.hidden ||
+            child?.props['aria-hidden'] === true ||
+            child?.props['aria-hidden'] === 'true';
+        const ariaLabel = buttonProps['aria-label'] ?? (decorative ? tooltipTitle : undefined);
+        const content = child && typeof child.type === 'string' ? child.props.children : children;
+        const hasText =
+            typeof content === 'number' || (typeof content === 'string' && content.trim() !== '');
+
         const button = (
             <Button
                 {...buttonProps}
+                aria-label={ariaLabel}
+                // ActionTooltip labels its trigger when open. Keep the button's own name.
+                {...((ariaLabel || hasText) && {
+                    'aria-labelledby': buttonProps['aria-labelledby'],
+                })}
                 ref={ref}
                 className={className}
                 onClick={handleClick}

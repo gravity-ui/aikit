@@ -6,6 +6,8 @@ import {TextArea} from '@gravity-ui/uikit';
 import {useMobileControlSize} from '../../../hooks/useMobileControlSize';
 import {block} from '../../../utils/cn';
 
+import {i18n} from './i18n';
+
 import './PromptInputBody.scss';
 
 const b = block('prompt-input-body');
@@ -85,6 +87,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             qa,
         } = props;
 
+        const {t} = i18n.useTranslation();
         const resolvedSize = useMobileControlSize(size, 'l', 'xl');
         const hasHandledInitialFocusRef = useRef(false);
         const pendingInitialPointerIdRef = useRef<number | null>(null);
@@ -143,6 +146,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             <div className={b(null, className)} data-qa={qa}>
                 <TextArea
                     controlRef={ref}
+                    id={controlProps?.id}
                     size={resolvedSize}
                     value={value}
                     placeholder={placeholder}
@@ -156,6 +160,8 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                     view="clear"
                     className={b('textarea')}
                     controlProps={{
+                        // A native title is a fallback for an unlabeled, placeholder-less field.
+                        title: placeholder?.trim() ? undefined : t('message'),
                         ...controlProps,
                         className: b('textarea-control', inputClassName),
                         maxLength,

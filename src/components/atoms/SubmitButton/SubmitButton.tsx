@@ -15,7 +15,8 @@ const b = block('submit-button');
 
 export type SubmitButtonState = 'enabled' | 'disabled' | 'loading' | 'cancelable';
 
-export interface SubmitButtonProps {
+export interface SubmitButtonProps
+    extends Pick<ButtonButtonProps, 'aria-label' | 'aria-labelledby'> {
     /**
      * Click handler
      */
@@ -75,6 +76,8 @@ export function SubmitButton({
     tooltipCancel,
     cancelableText,
     qa,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
 }: SubmitButtonProps) {
     const {t} = i18n.useTranslation();
     const size = useMobileControlSize(sizeProp, 'm', 'xl');
@@ -90,24 +93,10 @@ export function SubmitButton({
         return Promise.resolve();
     }, [disabled, state, onClick]);
 
-    // Get tooltip based on state
-    const getTooltipTitle = (): string | undefined => {
-        if (disabled) {
-            return undefined;
-        }
-
-        switch (state) {
-            case 'enabled':
-                return tooltipSend || t('tooltip-send');
-            case 'cancelable':
-                return tooltipCancel || t('tooltip-cancel');
-            case 'disabled':
-            case 'loading':
-                return undefined;
-            default:
-                return undefined;
-        }
-    };
+    const actionTitle = isCancelable
+        ? tooltipCancel || t('tooltip-cancel')
+        : tooltipSend || t('tooltip-send');
+    const label = (isCancelable && cancelableText) || actionTitle;
 
     const renderContent = () => {
         if (isLoading) {
@@ -138,7 +127,11 @@ export function SubmitButton({
             onClick={handleClick}
             className={b({size, loading: isLoading, cancelable: isCancelable}, className)}
             qa={qa}
-            tooltipTitle={getTooltipTitle()}
+            tooltipTitle={isDisabled || isLoading ? undefined : actionTitle}
+            aria-label={ariaLabel ?? label}
+            aria-labelledby={ariaLabelledBy}
+            aria-disabled={isLoading || undefined}
+            aria-busy={isLoading || undefined}
             data-state={state}
         >
             {renderContent()}

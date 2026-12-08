@@ -149,6 +149,58 @@ test.describe('Header mobile', {tag: '@Header'}, () => {
         await expectScreenshot({component: page});
     });
 
+    test('should focus the mobile menu and restore focus on Escape or selection', async ({
+        mount,
+        page,
+    }) => {
+        await mount(
+            <HeaderStories.MobileMenuItems
+                menuItems={[
+                    {id: 'disabled', label: 'Unavailable', disabled: true, onClick: () => {}},
+                    {id: 'settings', label: 'Settings', onClick: () => {}},
+                    {id: 'export', label: 'Export', onClick: () => {}},
+                ]}
+            />,
+        );
+        const trigger = page.getByRole('button', {name: 'More actions'});
+        const dialog = page.getByRole('dialog', {name: 'More actions'});
+        const settings = dialog.getByRole('menuitem', {name: 'Settings'});
+        await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await trigger.press('Enter');
+        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        await expect(settings).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(settings).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await expect(trigger).toBeFocused();
+
+        await trigger.press('Space');
+        await expect(settings).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(dialog.getByRole('menuitem', {name: 'Export'})).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(dialog).toBeHidden();
+        await expect(trigger).toBeFocused();
+    });
+
+    test('should focus the mobile menu when reopened during its exit transition', async ({
+        mount,
+        page,
+    }) => {
+        await mount(<HeaderStories.MobileMenuItems />);
+        const trigger = page.getByRole('button', {name: 'More actions'});
+        const firstItem = page.getByRole('menuitem', {name: 'Settings'});
+        await trigger.press('Enter');
+        await expect(firstItem).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await trigger.press('Enter');
+        await expect(firstItem).toBeFocused();
+    });
+
     test('should close the menu sheet after an item click', async ({mount, page}) => {
         await mount(<HeaderStories.MobileMenuItems />);
 
