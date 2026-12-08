@@ -164,7 +164,7 @@ The component uses the following CSS variables for styling, which can be customi
 
 Set `view="compact"` to render a 24px activity row with the existing state and callbacks. The default presentation is unchanged. `secondaryText` remains visible while collapsed. ToolMessage also accepts `contextTooltip` for repository-relative paths. ThinkingMessage accepts a consumer-supplied `icon`. Use `defaultExpanded={false}` for reasoning histories and `initialExpanded={false}` for tools.
 
-Set `truncateTitle` to keep long or streaming titles on one line in both compact states. The toggle retains its full accessible name, and expanding it reveals the full reasoning.
+Set `truncateTitle` to keep long or streaming titles on one line in both compact states. Hover over the toggle or focus it with the keyboard to read the full truncated title. Expanding the toggle reveals the full reasoning.
 
 ## Experimental compact presentation
 

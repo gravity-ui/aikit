@@ -71,6 +71,7 @@ test.describe('ThinkingMessage', {tag: '@ThinkingMessage'}, () => {
 
     test('should truncate compact titles while preserving the full toggle name and reasoning', async ({
         mount,
+        page,
     }) => {
         const title =
             'Inspecting an unusually long implementation name before editing its pagination boundary';
@@ -83,6 +84,7 @@ test.describe('ThinkingMessage', {tag: '@ThinkingMessage'}, () => {
             />,
         );
         const toggles = component.getByRole('button', {name: title, exact: true});
+        const tooltip = page.getByRole('tooltip');
         await expect(toggles).toHaveCount(2);
         for (const toggle of await toggles.all()) {
             await expect(toggle.getByText(title)).toHaveCSS('white-space', 'normal');
@@ -105,6 +107,18 @@ test.describe('ThinkingMessage', {tag: '@ThinkingMessage'}, () => {
             <ThinkingMessageStories.CompactStates title={title} content={content} truncateTitle />,
         );
         await expect(toggles).toHaveCount(2);
+        await toggles.first().hover();
+        await expect(tooltip).toHaveText(title);
+        await page.mouse.move(0, 0);
+        await expect(tooltip).toBeHidden();
+
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await expect(toggles.last()).toBeFocused();
+        await expect(tooltip).toHaveText(title);
+        await page.keyboard.press('Escape');
+        await expect(tooltip).toBeHidden();
+
         for (const [index, toggle] of (await toggles.all()).entries()) {
             const label = toggle.getByText(title);
             await expect(label).toHaveCSS('white-space', 'nowrap');

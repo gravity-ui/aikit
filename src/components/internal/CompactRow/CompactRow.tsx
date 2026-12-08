@@ -1,7 +1,7 @@
-import {type ReactNode, useContext} from 'react';
+import {type ReactNode, useCallback, useContext, useEffect, useRef, useState} from 'react';
 
 import {ChevronRight} from '@gravity-ui/icons';
-import {Icon, Tooltip} from '@gravity-ui/uikit';
+import {Icon, Tooltip, useResizeObserver} from '@gravity-ui/uikit';
 
 import {LayoutChangeContext} from '../../../utils/chatLayoutChange';
 import {block} from '../../../utils/cn';
@@ -42,10 +42,33 @@ export function CompactRow({
 }) {
     const preserve = useContext(LayoutChangeContext);
     const Heading = onToggle ? 'button' : 'div';
+    const shimmerRef = useRef<HTMLDivElement>(null);
+    const plainLabelRef = useRef<HTMLSpanElement>(null);
+    const labelRef = active ? shimmerRef : plainLabelRef;
+    const [labelOverflows, setLabelOverflows] = useState(false);
+    const measureLabel = useCallback(() => {
+        const element = labelRef.current;
+        setLabelOverflows(
+            Boolean(truncateLabel && element && element.scrollWidth > element.clientWidth),
+        );
+    }, [labelRef, truncateLabel]);
+
+    useResizeObserver({ref: truncateLabel ? labelRef : undefined, onResize: measureLabel});
+    useEffect(() => {
+        measureLabel();
+    }, [label, measureLabel]);
+
     const labelClassName = truncateLabel ? b('label', {truncate: true}) : undefined;
+    const showLabelTooltip = truncateLabel && labelOverflows && !tooltip;
+    const tooltipContent = showLabelTooltip ? label : tooltip;
     return (
         <div className={b({'without-icon': !showIcon})}>
-            <Tooltip placement="top" content={tooltip} disabled={!tooltip}>
+            <Tooltip
+                placement="top"
+                content={tooltipContent}
+                disabled={!tooltipContent}
+                className={showLabelTooltip ? b('label-tooltip') : undefined}
+            >
                 <Heading
                     type={onToggle ? 'button' : undefined}
                     className={b('toggle', {
@@ -63,9 +86,13 @@ export function CompactRow({
                         </span>
                     )}
                     {active ? (
-                        <Shimmer className={labelClassName}>{label}</Shimmer>
+                        <Shimmer ref={shimmerRef} className={labelClassName}>
+                            {label}
+                        </Shimmer>
                     ) : (
-                        <span className={labelClassName}>{label}</span>
+                        <span ref={plainLabelRef} className={labelClassName}>
+                            {label}
+                        </span>
                     )}
                     {context && <span className={b('context')}>{context}</span>}
                     {onToggle && (

@@ -63,6 +63,10 @@
         line-height: inherit;
         color: var(--g-color-text-secondary);
     }
+    &__label-tooltip {
+        max-width: min(360px, calc(100vw - 24px));
+        overflow-wrap: anywhere;
+    }
     &__detail {
         margin: 6px 0 10px 24px;
         overflow-wrap: anywhere;
