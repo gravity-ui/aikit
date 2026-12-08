@@ -13,6 +13,7 @@ const b = block('compact-row');
 
 export function CompactRow({
     label,
+    truncateLabel = false,
     icon,
     showIcon = true,
     context,
@@ -30,6 +31,7 @@ export function CompactRow({
     secondary?: boolean;
     secondaryIcons?: boolean;
     label: ReactNode;
+    truncateLabel?: boolean;
     icon?: ReactNode;
     showIcon?: boolean;
     context?: ReactNode;
@@ -40,6 +42,7 @@ export function CompactRow({
 }) {
     const preserve = useContext(LayoutChangeContext);
     const Heading = onToggle ? 'button' : 'div';
+    const labelClassName = truncateLabel ? b('label', {truncate: true}) : undefined;
     return (
         <div className={b({'without-icon': !showIcon})}>
             <Tooltip placement="top" content={tooltip} disabled={!tooltip}>
@@ -59,7 +62,11 @@ export function CompactRow({
                             {icon}
                         </span>
                     )}
-                    {active ? <Shimmer>{label}</Shimmer> : <span>{label}</span>}
+                    {active ? (
+                        <Shimmer className={labelClassName}>{label}</Shimmer>
+                    ) : (
+                        <span className={labelClassName}>{label}</span>
+                    )}
                     {context && <span className={b('context')}>{context}</span>}
                     {onToggle && (
                         <Icon

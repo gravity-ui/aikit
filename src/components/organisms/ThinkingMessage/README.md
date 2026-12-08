@@ -78,6 +78,7 @@ Second thinking block
 | `defaultExpanded`           | `boolean`                 | -        | `true`    | Initial expanded state                                                                                                 |
 | `showStatusIndicator`       | `boolean`                 | -        | `true`    | Whether to show loader when status is "thinking"                                                                       |
 | `format`                    | `'plain' \| 'markdown'`   | -        | `'plain'` | How thinking content strings are rendered                                                                              |
+| `truncateTitle`             | `boolean`                 | -        | `false`   | Keep the title on one line in compact view and show an ellipsis when it exceeds the available width                    |
 | `transformOptions`          | `OptionsType`             | -        | -         | Options from [@diplodoc/transform](https://github.com/diplodoc-platform/transform); Used when `format` is `'markdown'` |
 | `mermaidOptions`            | `MermaidOptions`          | -        | -         | Opt-in Mermaid loader; requires the optional `mermaid` peer dependency                                                 |
 | `openMarkdownLinksInNewTab` | `boolean`                 | -        | `false`   | Open markdown links in a new tab when `format` is `'markdown'`, except hash-only and relative same-document anchors    |
@@ -162,6 +163,8 @@ The component uses the following CSS variables for styling, which can be customi
 ## Compact presentation
 
 Set `view="compact"` to render a 24px activity row with the existing state and callbacks. The default presentation is unchanged. `secondaryText` remains visible while collapsed. ToolMessage also accepts `contextTooltip` for repository-relative paths. ThinkingMessage accepts a consumer-supplied `icon`. Use `defaultExpanded={false}` for reasoning histories and `initialExpanded={false}` for tools.
+
+Set `truncateTitle` to keep long or streaming titles on one line in both compact states. The toggle retains its full accessible name, and expanding it reveals the full reasoning.
 
 ## Experimental compact presentation
 

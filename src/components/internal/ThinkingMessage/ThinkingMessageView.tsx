@@ -33,6 +33,8 @@ export type ThinkingMessageProps = DOMProps &
         format?: 'plain' | 'markdown';
         /** @experimental Compact presentation may change in minor releases. */
         view?: 'default' | 'compact';
+        /** Keep the compact title on one line and truncate it with an ellipsis when needed. */
+        truncateTitle?: boolean;
         /** @experimental Show the compact row icon. Defaults to true. */
         showIcon?: boolean;
         /** @experimental Compact presentation API may change in minor releases. */
@@ -71,6 +73,7 @@ export const ThinkingMessageView = (props: ThinkingMessageProps) => {
         style,
         format = 'plain',
         view = 'default',
+        truncateTitle,
         showIcon = true,
         icon,
         secondaryText,
@@ -104,6 +107,7 @@ export const ThinkingMessageView = (props: ThinkingMessageProps) => {
                 <CompactRow
                     secondary
                     label={data.title || buttonTitle}
+                    truncateLabel={truncateTitle}
                     icon={icon}
                     showIcon={showIcon}
                     context={secondaryText}
