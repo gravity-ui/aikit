@@ -272,8 +272,13 @@ export const Compact: StoryObj<typeof ThinkingMessage> = {
 };
 
 export const CompactStates: StoryObj<typeof ThinkingMessage> = {
-    render: () => (
-        <div style={{width: 430}}>
+    args: {
+        title: 'Inspecting an unusually long implementation name before editing its pagination boundary',
+        content: 'Full reasoning remains independently readable.',
+        truncateTitle: true,
+    },
+    render: ({title, content, truncateTitle}) => (
+        <div style={{width: 320, maxWidth: '100%'}}>
             {(['thinking', 'thought'] as const).map((status) => (
                 <ThinkingMessage
                     key={status}
@@ -281,9 +286,10 @@ export const CompactStates: StoryObj<typeof ThinkingMessage> = {
                     view="compact"
                     status={status}
                     defaultExpanded={false}
-                    title="Inspecting an unusually long implementation name before editing its pagination boundary"
+                    title={title}
+                    truncateTitle={truncateTitle}
                     secondaryText="Repository context"
-                    content="Full reasoning remains independently readable."
+                    content={content}
                 />
             ))}
         </div>
