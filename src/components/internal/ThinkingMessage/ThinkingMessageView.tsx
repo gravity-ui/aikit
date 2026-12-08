@@ -33,14 +33,16 @@ export type ThinkingMessageProps = DOMProps &
         format?: 'plain' | 'markdown';
         /** @experimental Compact presentation may change in minor releases. */
         view?: 'default' | 'compact';
-        /** Keep the compact title on one line and truncate it with an ellipsis when needed. */
-        truncateTitle?: boolean;
+        /** @experimental Title for the expanded compact row. Falls back to the collapsed title. */
+        expandedTitle?: string;
         /** @experimental Show the compact row icon. Defaults to true. */
         showIcon?: boolean;
         /** @experimental Compact presentation API may change in minor releases. */
         icon?: ReactNode;
         /** @experimental Compact presentation API may change in minor releases. */
         secondaryText?: ReactNode;
+        /** Keep the compact title on one line and truncate it with an ellipsis when needed. */
+        truncateTitle?: boolean;
         /**
          * Options for @diplodoc/transform when `format` is `'markdown'`.
          * Shallow-merged with the component defaults (`disableCommonAnchors: true`).
@@ -73,10 +75,11 @@ export const ThinkingMessageView = (props: ThinkingMessageProps) => {
         style,
         format = 'plain',
         view = 'default',
-        truncateTitle,
+        expandedTitle,
         showIcon = true,
         icon,
         secondaryText,
+        truncateTitle,
         transformOptions,
         mermaidOptions,
         openMarkdownLinksInNewTab,
@@ -102,18 +105,20 @@ export const ThinkingMessageView = (props: ThinkingMessageProps) => {
     } = useThinkingMessage(data);
 
     if (view === 'compact') {
+        const label = (isExpanded && expandedTitle) || data.title || buttonTitle;
+
         return (
             <div className={className} data-qa={qa} style={style}>
                 <CompactRow
                     secondary
-                    label={data.title || buttonTitle}
-                    truncateLabel={truncateTitle}
+                    label={label}
                     icon={icon}
                     showIcon={showIcon}
                     context={secondaryText}
                     active={showLoader}
                     expanded={isExpanded}
                     onToggle={toggleExpanded}
+                    truncateLabel={truncateTitle}
                 >
                     {content.map((item, index) =>
                         format === 'markdown' ? (

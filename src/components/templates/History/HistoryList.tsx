@@ -6,6 +6,7 @@ import {
     InputControlSize,
     List,
     ListItemView,
+    PlaceholderContainer,
     QAProps,
     TextInput,
     useListFocusOwner,
@@ -95,6 +96,8 @@ export interface HistoryListProps extends QAProps, DOMProps {
     emptyPlaceholder?: React.ReactNode;
     /** Empty filtered state placeholder (when search returns no results) */
     emptyFilteredPlaceholder?: React.ReactNode;
+    /** Focuses the composer from the default empty-history state. */
+    onStartChat?: () => void;
     /** Placeholder text for the search/filter input (defaults to built-in i18n string) */
     searchPlaceholder?: string;
     /** Additional CSS class */
@@ -139,6 +142,7 @@ export function HistoryList(props: HistoryListProps) {
         showActions = true,
         emptyPlaceholder,
         emptyFilteredPlaceholder,
+        onStartChat,
         searchPlaceholder,
         className,
         qa,
@@ -401,13 +405,27 @@ export function HistoryList(props: HistoryListProps) {
         );
     };
 
-    const emptyState = emptyPlaceholder || <div className={b('empty')}>{t('empty-state')}</div>;
-
-    const emptyFilteredState = emptyFilteredPlaceholder || (
-        <div className={b('empty')}>{t('empty-filtered-state')}</div>
-    );
-
-    const finalEmptyPlaceholder = !searchable || !filter ? emptyState : emptyFilteredState;
+    const hasSearch = searchable && Boolean(filter);
+    const emptyContent = hasSearch
+        ? (emptyFilteredPlaceholder ?? t('empty-filtered-state'))
+        : (emptyPlaceholder ?? t('empty-state'));
+    const finalEmptyPlaceholder =
+        typeof emptyContent === 'string' ? (
+            <PlaceholderContainer
+                className={b('empty')}
+                size="s"
+                direction="column"
+                image={false}
+                title={emptyContent}
+                actions={
+                    !hasSearch && !effectiveHasMore && onStartChat
+                        ? [{text: t('action-start-chat'), view: 'action', onClick: onStartChat}]
+                        : undefined
+                }
+            />
+        ) : (
+            emptyContent
+        );
 
     return (
         <div
@@ -440,47 +458,53 @@ export function HistoryList(props: HistoryListProps) {
                                 />
                             </div>
                         )}
-                        {filteredItems.length === 0 ? (
-                            <div className={b('empty-placeholder')}>{finalEmptyPlaceholder}</div>
-                        ) : (
-                            <List<HistoryListItem>
-                                role="grid"
-                                aria-label={t('sheet-title')}
-                                size={size}
-                                items={filteredItems}
-                                getItemId={(item) => item.rowKey}
-                                getItemTextValue={(item) =>
-                                    item.type === 'chat' ? item.lastMessage || item.name : item.date
-                                }
-                                focusOwner={searchable ? focusOwner : undefined}
-                                activeItemId={effectiveActiveItemId}
-                                onActiveItemUpdate={setActiveItemId}
-                                selectionMode="single"
-                                selectedIds={selectedChat ? [`chat:${selectedChat.id}`] : []}
-                                className={b('list')}
-                                renderItem={({item, state}, helpers) => (
-                                    <ListItemView
-                                        isContainer
-                                        {...helpers.getItemProps({className: b('list-item')})}
-                                        {...helpers.getItemViewProps()}
-                                    >
-                                        <div {...helpers.getCellProps()}>
-                                            {renderItem(item, state.active)}
-                                        </div>
-                                    </ListItemView>
-                                )}
-                                onItemAction={handleChatClick}
-                            />
-                        )}
-                        {loadMode === 'lazy' && effectiveHasMore && onLoadMore && (
-                            <IntersectionContainer
-                                key={displayChats.length}
-                                onIntersect={handleLoadMore}
-                                className={b('lazy-loader')}
-                            >
-                                <Loader view="loading" />
-                            </IntersectionContainer>
-                        )}
+                        <div className={b('list-scroll')}>
+                            {filteredItems.length === 0 ? (
+                                <div className={b('empty-placeholder')}>
+                                    {finalEmptyPlaceholder}
+                                </div>
+                            ) : (
+                                <List<HistoryListItem>
+                                    role="grid"
+                                    aria-label={t('sheet-title')}
+                                    size={size}
+                                    items={filteredItems}
+                                    getItemId={(item) => item.rowKey}
+                                    getItemTextValue={(item) =>
+                                        item.type === 'chat'
+                                            ? item.lastMessage || item.name
+                                            : item.date
+                                    }
+                                    focusOwner={searchable ? focusOwner : undefined}
+                                    activeItemId={effectiveActiveItemId}
+                                    onActiveItemUpdate={setActiveItemId}
+                                    selectionMode="single"
+                                    selectedIds={selectedChat ? [`chat:${selectedChat.id}`] : []}
+                                    className={b('list')}
+                                    renderItem={({item, state}, helpers) => (
+                                        <ListItemView
+                                            isContainer
+                                            {...helpers.getItemProps({className: b('list-item')})}
+                                            {...helpers.getItemViewProps()}
+                                        >
+                                            <div {...helpers.getCellProps()}>
+                                                {renderItem(item, state.active)}
+                                            </div>
+                                        </ListItemView>
+                                    )}
+                                    onItemAction={handleChatClick}
+                                />
+                            )}
+                            {loadMode === 'lazy' && effectiveHasMore && onLoadMore && (
+                                <IntersectionContainer
+                                    key={displayChats.length}
+                                    onIntersect={handleLoadMore}
+                                    className={b('lazy-loader')}
+                                >
+                                    <Loader view="loading" />
+                                </IntersectionContainer>
+                            )}
+                        </div>
                     </React.Fragment>
                 )}
             </div>
