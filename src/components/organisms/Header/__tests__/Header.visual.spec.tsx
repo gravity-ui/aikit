@@ -4,7 +4,7 @@ import {expect, test} from '~playwright/core';
 
 import {HeaderAction} from '../types';
 
-import {HeaderStories} from './helpersPlaywright';
+import {DynamicMobileMenu, HeaderStories} from './helpersPlaywright';
 
 test.describe('Header', {tag: '@Header'}, () => {
     test('should render with title', async ({mount, expectScreenshot}) => {
@@ -184,6 +184,40 @@ test.describe('Header mobile', {tag: '@Header'}, () => {
         await page.keyboard.press('Enter');
         await expect(dialog).toBeHidden();
         await expect(trigger).toBeFocused();
+    });
+
+    test('should focus newly enabled mobile menu items and keep the selected item', async ({
+        mount,
+        page,
+    }) => {
+        await mount(<DynamicMobileMenu />);
+        const trigger = page.getByRole('button', {name: 'More actions'});
+        await trigger.press('Enter');
+
+        const menu = page.getByRole('menu', {name: 'More actions'});
+        const settings = menu.getByRole('menuitem', {name: 'Settings'});
+        const exportItem = menu.getByRole('menuitem', {name: 'Export'});
+        const share = menu.getByRole('menuitem', {name: 'Share'});
+        await expect(menu.locator('..')).toBeFocused();
+        await expect(settings).toBeDisabled();
+        await expect(exportItem).toBeDisabled();
+        await expect(share).toBeDisabled();
+
+        // Simulate an external update without moving focus out of the open sheet.
+        const update = page.locator('[data-qa="update-items"]');
+        await update.dispatchEvent('click');
+        await expect(settings).toBeDisabled();
+        await expect(exportItem).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(share).toBeFocused();
+
+        await update.dispatchEvent('click');
+        await expect(settings).toBeEnabled();
+        await expect(share).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(menu).toBeHidden();
+        await expect(trigger).toBeFocused();
+        await expect(page.getByRole('status')).toHaveText('Share');
     });
 
     test('should focus the mobile menu when reopened during its exit transition', async ({

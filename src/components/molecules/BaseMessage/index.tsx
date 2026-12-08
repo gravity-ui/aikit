@@ -116,12 +116,6 @@ const BaseMessageComponent = (props: BaseMessageProps) => {
                                     <ActionButton
                                         key={action.actionType || index}
                                         {...buttonProps}
-                                        aria-label={
-                                            buttonProps['aria-label'] ??
-                                            (!actionChildren && (action.icon || defaultIcon)
-                                                ? tooltipTitle
-                                                : undefined)
-                                        }
                                         tooltipTitle={tooltipTitle}
                                         view={action.view || 'flat-secondary'}
                                         onClick={(e) => {

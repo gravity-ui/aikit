@@ -1,4 +1,4 @@
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
     ChevronsCollapseUpRight,
@@ -108,9 +108,19 @@ export function Header(props: HeaderProps) {
         const content = menuContentRef.current;
         if (content) {
             const item = content.querySelector<HTMLButtonElement>('[role="menuitem"]:enabled');
-            (item ?? content).focus({preventScroll: true});
+            const target = item ?? content;
+            if (content.ownerDocument.activeElement !== target) {
+                target.focus({preventScroll: true});
+            }
         }
     }, []);
+
+    useEffect(() => {
+        const content = menuContentRef.current;
+        if (isMenuSheetVisible && content && content.ownerDocument.activeElement === content) {
+            focusMenuSheet();
+        }
+    }, [isMenuSheetVisible, menuItems, focusMenuSheet]);
 
     const iconSize = getControlIconSize(actionSize);
 

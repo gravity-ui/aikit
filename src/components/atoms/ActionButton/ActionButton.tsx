@@ -101,12 +101,14 @@ export const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProp
         const hasText =
             typeof content === 'number' || (typeof content === 'string' && content.trim() !== '');
 
+        const hasNamedChild = child?.props['aria-label'] || child?.props['aria-labelledby'];
+
         const button = (
             <Button
                 {...buttonProps}
                 aria-label={ariaLabel}
                 // ActionTooltip labels its trigger when open. Keep the button's own name.
-                {...((ariaLabel || hasText) && {
+                {...((ariaLabel || hasText || hasNamedChild) && {
                     'aria-labelledby': buttonProps['aria-labelledby'],
                 })}
                 ref={ref}

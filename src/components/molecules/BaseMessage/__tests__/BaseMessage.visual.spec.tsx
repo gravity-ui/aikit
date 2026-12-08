@@ -58,6 +58,42 @@ test.describe('BaseMessage', {tag: '@BaseMessage'}, () => {
         expect(activated).toEqual(['copy', 'like', 'dislike']);
     });
 
+    test('should preserve a custom icon name on hover and keyboard focus', async ({
+        mount,
+        page,
+    }) => {
+        await mount(
+            <>
+                <button>Before</button>
+                <BaseMessageStories.Playground
+                    actions={[
+                        {
+                            actionType: 'copy',
+                            icon: <span role="img" aria-label="Copy code snippet" />,
+                        },
+                    ]}
+                />
+            </>,
+        );
+
+        const before = page.getByRole('button', {name: 'Before'});
+        const copy = page.getByRole('button').filter({has: page.getByRole('img')});
+        const tooltip = page.getByText('Copy', {exact: true});
+        await expect(tooltip).toBeHidden();
+        await expect(copy).toHaveAccessibleName('Copy code snippet');
+        await copy.hover();
+        await expect(tooltip).toBeVisible();
+        await expect(copy).toHaveAccessibleName('Copy code snippet');
+
+        await before.hover();
+        await expect(tooltip).toBeHidden();
+        await before.focus();
+        await page.keyboard.press('Tab');
+        await expect(copy).toBeFocused();
+        await expect(tooltip).toBeVisible();
+        await expect(copy).toHaveAccessibleName('Copy code snippet');
+    });
+
     test('should keep custom action labels when a tooltip opens', async ({mount, page}) => {
         await mount(
             <>
