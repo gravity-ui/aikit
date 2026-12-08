@@ -165,4 +165,17 @@ Set `view="compact"` to render a 24px activity row with the existing state and c
 
 ## Experimental compact presentation
 
+Use `title` for the latest progress update and `expandedTitle` for a stable heading while the reasoning is open. If you omit `expandedTitle`, both states use `title` or the localized status label. The toggle's accessible name follows the displayed title.
+
+```tsx
+<ThinkingMessage
+  view="compact"
+  title={latestProgress}
+  expandedTitle="Thinking…"
+  content={reasoning}
+  status="thinking"
+  defaultExpanded={false}
+/>
+```
+
 `view="compact"` and its icon/context/attention options are experimental and may change in minor releases. Default presentation keeps its stable contract. `showIcon` defaults to `true`; set it to `false` to remove the compact icon and its gutter. See [the experimental API policy](../../../../docs/experimental.md).

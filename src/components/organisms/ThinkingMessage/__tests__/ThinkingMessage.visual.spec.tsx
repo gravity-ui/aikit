@@ -1,4 +1,4 @@
-import {test} from '~playwright/core';
+import {expect, test} from '~playwright/core';
 
 import {ThinkingMessageStories} from './helpersPlaywright';
 
@@ -37,6 +37,44 @@ test.describe('ThinkingMessage', {tag: '@ThinkingMessage'}, () => {
         await mount(<ThinkingMessageStories.Collapsed />);
 
         await expectScreenshot();
+    });
+
+    test('should show a stable expanded title and restore the latest progress on collapse', async ({
+        mount,
+    }) => {
+        const props = {
+            view: 'compact',
+            defaultExpanded: false,
+            content: 'Evaluating the available resources.',
+            expandedTitle: 'Thinking…',
+        } as const;
+        const component = await mount(
+            <ThinkingMessageStories.Playground {...props} title="Checking resource permissions" />,
+        );
+        const reasoning = component.getByText(props.content);
+        const collapsedToggle = component.getByRole('button', {
+            name: 'Checking resource permissions',
+        });
+
+        await expect(reasoning).toBeHidden();
+        await collapsedToggle.click();
+
+        const expandedToggle = component.getByRole('button', {name: props.expandedTitle});
+        await expect(expandedToggle).toHaveText(props.expandedTitle);
+        await expect(expandedToggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(reasoning).toBeVisible();
+
+        const latestProgress = 'Checking resource availability';
+        await component.update(
+            <ThinkingMessageStories.Playground {...props} title={latestProgress} />,
+        );
+        await expect(expandedToggle).toBeVisible();
+        await expandedToggle.click();
+
+        const updatedToggle = component.getByRole('button', {name: latestProgress});
+        await expect(updatedToggle).toHaveText(latestProgress);
+        await expect(updatedToggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(reasoning).toBeHidden();
     });
 
     test('should render without loader', async ({mount, expectScreenshot}) => {
