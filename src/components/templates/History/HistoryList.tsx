@@ -6,6 +6,7 @@ import {
     InputControlSize,
     List,
     ListItemData,
+    PlaceholderContainer,
     QAProps,
     useMobile,
 } from '@gravity-ui/uikit';
@@ -93,6 +94,8 @@ export interface HistoryListProps extends QAProps, DOMProps {
     emptyPlaceholder?: React.ReactNode;
     /** Empty filtered state placeholder (when search returns no results) */
     emptyFilteredPlaceholder?: React.ReactNode;
+    /** Focuses the composer from the default empty-history state. */
+    onStartChat?: () => void;
     /** Placeholder text for the search/filter input (defaults to built-in i18n string) */
     searchPlaceholder?: string;
     /** Additional CSS class */
@@ -136,6 +139,7 @@ export function HistoryList(props: HistoryListProps) {
         showActions = true,
         emptyPlaceholder,
         emptyFilteredPlaceholder,
+        onStartChat,
         searchPlaceholder,
         className,
         qa,
@@ -151,7 +155,7 @@ export function HistoryList(props: HistoryListProps) {
     const size = useMobileControlSize(sizeProp, 'm', 'xl');
     const isMobile = useMobile();
 
-    const [filteredItems, setFilteredItems] = useState<HistoryListItem[] | null>(null);
+    const [filter, setFilter] = useState('');
     const [loadedChats, setLoadedChats] = useState<ChatType[]>([]);
     const [lazyHasMore, setLazyHasMore] = useState(hasMore);
     const [deletedChats, setDeletedChats] = useState<Set<string>>(new Set());
@@ -261,10 +265,6 @@ export function HistoryList(props: HistoryListProps) {
         return items;
     }, [groupedChats, groupBy, displayChats, pinnedChatIds]);
 
-    const selectedItemIndex = useMemo(() => {
-        return listItems.findIndex((item) => item.type === 'chat' && item.id === selectedChat?.id);
-    }, [listItems, selectedChat]);
-
     const effectiveHasMore = loadMode === 'lazy' ? lazyHasMore : hasMore;
 
     /**
@@ -332,17 +332,17 @@ export function HistoryList(props: HistoryListProps) {
         }
     };
 
-    const wrappedFilterFunction = useMemo(() => {
-        return (filter: string) => {
-            const userFilter = filterFunction(filter);
-            return (item: ListItemData<ListItemChatData>): boolean => {
-                if (filter && item.type === 'date-header') {
-                    return false;
-                }
-                return userFilter(item);
-            };
-        };
-    }, [filterFunction]);
+    const hasSearch = searchable && Boolean(filter);
+    const filteredItems = useMemo(() => {
+        if (!hasSearch) {
+            return listItems;
+        }
+        const userFilter = filterFunction(filter);
+        return listItems.filter((item) => item.type !== 'date-header' && userFilter(item));
+    }, [filter, filterFunction, hasSearch, listItems]);
+    const selectedItemIndex = filteredItems.findIndex(
+        (item) => item.type === 'chat' && item.id === selectedChat?.id,
+    );
     const {getRowActions, actionSheet} = useHistoryMobileActions({
         enabled: isMobile && showActions,
         confirmDelete: confirmDeleteOnMobile,
@@ -388,16 +388,26 @@ export function HistoryList(props: HistoryListProps) {
         );
     };
 
-    const emptyState = emptyPlaceholder || <div className={b('empty')}>{i18n('empty-state')}</div>;
-
-    const emptyFilteredState = emptyFilteredPlaceholder || (
-        <div className={b('empty')}>{i18n('empty-filtered-state')}</div>
-    );
-
+    const emptyContent = hasSearch
+        ? (emptyFilteredPlaceholder ?? i18n('empty-filtered-state'))
+        : (emptyPlaceholder ?? i18n('empty-state'));
     const finalEmptyPlaceholder =
-        !filteredItems || filteredItems?.length === listItems.length
-            ? emptyState
-            : emptyFilteredState;
+        typeof emptyContent === 'string' ? (
+            <PlaceholderContainer
+                className={b('empty')}
+                size="s"
+                direction="column"
+                image={false}
+                title={emptyContent}
+                actions={
+                    !hasSearch && !effectiveHasMore && onStartChat
+                        ? [{text: i18n('action-start-chat'), view: 'action', onClick: onStartChat}]
+                        : undefined
+                }
+            />
+        ) : (
+            emptyContent
+        );
 
     return (
         <div
@@ -416,19 +426,19 @@ export function HistoryList(props: HistoryListProps) {
                     <React.Fragment>
                         <List<HistoryListItem>
                             size={size}
-                            items={listItems}
+                            items={filteredItems}
                             itemKey={(item) => item.rowKey}
                             renderItem={renderItem}
                             virtualized={false}
                             filterable={searchable}
-                            filterItem={wrappedFilterFunction}
+                            filter={filter}
+                            onFilterUpdate={setFilter}
                             filterPlaceholder={searchPlaceholder ?? i18n('search-placeholder')}
                             filterClassName={b('filter')}
                             emptyPlaceholder={finalEmptyPlaceholder}
                             selectedItemIndex={selectedItemIndex}
                             itemsClassName={b('list')}
                             itemClassName={b('list-item')}
-                            onFilterEnd={({items}) => setFilteredItems(items)}
                             onItemClick={handleChatClick}
                         />
                         {loadMode === 'lazy' && effectiveHasMore && onLoadMore && (
