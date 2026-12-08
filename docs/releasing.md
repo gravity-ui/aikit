@@ -1,9 +1,9 @@
 # Releasing AIKit 2 and 3
 
-| Branch       | Stable npm tag | PR preview tag | Dependencies |
-| ------------ | -------------- | -------------- | ------------ |
-| `main`       | `latest`       | `beta-v3`      | UIKit 8      |
-| `release/v2` | `release-v2`   | `beta-v2`      | UIKit 7      |
+| Branch       | Stable npm tag | Preview npm tag | Dependencies |
+| ------------ | -------------- | --------------- | ------------ |
+| `main`       | `latest`       | `beta-v3`       | UIKit 8      |
+| `release/v2` | `release-v2`   | `beta-v2`       | UIKit 7      |
 
 Versions and changelogs advance independently. A shared feature can ship as 3.1.0 and 2.29.0. Releases are not an atomic operation across branches.
 
@@ -36,12 +36,20 @@ If cherry-picking fails, the backport workflow fails and the action reports the 
 
 `Release Major` rejects prereleases, mismatched lockfile versions, unexpected majors and version downgrades against the PR base (or the previous push / merge-group base). A breaking change intended for a new major needs an explicit update of the branch policy; it cannot silently turn `release/v2` into 3.x or `main` into 4.x.
 
+## Manual prereleases
+
+Open **Actions → PR Prerelease → Run workflow** and leave **Use workflow from** set to `main`.
+
+- To preview a pull request, enter its number, leave the source branch empty, and keep `auto`. The workflow builds the merge commit of an open PR from this repository into `main` or `release/v2` and posts the install command on the PR.
+- To preview a branch, enter its name, leave the PR number empty, and select `beta-v3` for AIKit 3 or `beta-v2` for AIKit 2. A branch preview does not require a PR.
+
+The run summary shows the source commit, npm tag, and exact install command. Install the exact version for reproducible testing. Each beta tag points to the most recently published preview in its release line.
+
 ## Operational notes
 
 - Release Please calculates versions and changelogs and creates draft GitHub releases. Run Release Please in `github-release` mode first. The workflow publishes the draft with an explicit Latest policy, verifies that its Git tag exists, and publishes npm. Only then run Release Please in `release-pr` mode to prepare the next PR. Never use its combined mode while GitHub releases remain drafts: the next PR can lose the release tag as its history boundary. Only release PRs from the configured bot, with the expected branch prefix and release label, changing only manifests and changelog are eligible for automatic merging.
 - GitHub Latest and npm dist-tags are independent. Publish 3.x GitHub releases with `make_latest=true` and 2.x with `make_latest=false`. Use `release-v2` for npm: npm rejects `v2` because it is a valid SemVer range.
 - Publishing runs are serialized per branch. A failure in one release line does not block the other.
-- PR prereleases validate the base branch and stable package/lockfile versions before changing the version or publishing. Only PRs into `main` and `release/v2` publish previews. PR prereleases use separate `beta-v2` and `beta-v3` tags. Install the exact version from the PR for reproducible testing; each tag points to the most recently published preview in that release line.
 - If npm publication fails after a GitHub release was created, inspect npm before retrying. A rerun does not guarantee republication of an already-created release. Use the manual **Recover npm Release** workflow with the exact published tag (for example `v2.28.1`). It checks branch ancestry, package identity and version, and refuses versions already present on npm. It publishes 2.x under `release-v2` and 3.x under `latest`. Never bump merely to retry or republish an existing version. Before recovering an older 3.x version, ensure it is still the version intended for npm `latest`.
 - To pause automatic merging, set `RELEASE_AUTOMERGE` to `false`. This does not cancel already-enabled GitHub auto-merge requests; disable those on the affected PRs as well.
 

@@ -1,59 +1,151 @@
 name: PR Prerelease
 
 on:
-  pull_request:
-    branches: [main, release/v2]
-    types: [opened, synchronize, reopened, edited]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Open pull request number (leave empty for a branch build)'
+        type: string
+      branch:
+        description: 'Source branch in this repository (leave empty for a PR build)'
+        type: string
+      release_line:
+        description: 'npm tag (auto selects the tag from the PR base)'
+        type: choice
+        default: auto
+        options: [auto, beta-v2, beta-v3]
 
 jobs:
   prerelease:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: npm-publish
     permissions:
       contents: read
+      pull-requests: read
       id-token: write
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.action != 'edited' || github.event.changes.base.ref.from != '')
     steps:
-      - name: Generate token
-        id: generate-token
-        uses: actions/create-github-app-token@v2
+      - name: Resolve source and release line
+        id: source
+        uses: actions/github-script@v7
         with:
-          app-id: ${{ secrets.GRAVITY_UI_APP_ID }}
-          private-key: ${{ secrets.GRAVITY_UI_APP_PRIVATE_KEY }}
-      - name: Checkout
+          script: |
+            const {pr_number, branch, release_line} = context.payload.inputs;
+            const requestedPr = pr_number?.trim();
+            const requestedBranch = branch?.trim();
+            if (Boolean(requestedPr) === Boolean(requestedBranch)) {
+              throw new Error('Provide exactly one of pr_number or branch');
+            }
+
+            const repo = context.repo;
+            const tags = {main: 'beta-v3', 'release/v2': 'beta-v2'};
+            if (requestedBranch) {
+              const releaseBranch = Object.keys(tags).find((key) => tags[key] === release_line);
+              if (!releaseBranch) {
+                throw new Error('Select beta-v2 or beta-v3 for a branch build');
+              }
+              const {data: ref} = await github.rest.git.getRef({
+                ...repo, ref: `heads/${requestedBranch}`,
+              });
+              if (ref.ref !== `refs/heads/${requestedBranch}` || ref.object.type !== 'commit') {
+                throw new Error('Expected an existing branch in this repository');
+              }
+              core.setOutput('sha', ref.object.sha);
+              core.setOutput('release_branch', releaseBranch);
+              core.setOutput('tag', tags[releaseBranch]);
+              return;
+            }
+
+            const number = Number(requestedPr);
+            if (!/^[1-9]\d*$/.test(requestedPr) || !Number.isSafeInteger(number)) {
+              throw new Error('Provide a positive pull request number');
+            }
+            if (release_line !== 'auto') {
+              throw new Error('Select auto to use the PR base branch to determine the npm tag');
+            }
+
+            for (let attempt = 0; attempt < 5; attempt++) {
+              const {data: pr} = await github.rest.pulls.get({...repo, pull_number: number});
+              if (pr.state !== 'open' || pr.head.repo?.full_name !== `${repo.owner}/${repo.repo}` ||
+                  !Object.hasOwn(tags, pr.base.ref)) {
+                throw new Error('Expected an open PR from this repository into main or release/v2');
+              }
+              if (pr.mergeable === false) {
+                throw new Error('Resolve the pull request merge conflicts before publishing');
+              }
+              if (pr.mergeable && pr.merge_commit_sha) {
+                core.setOutput('sha', pr.merge_commit_sha);
+                core.setOutput('release_branch', pr.base.ref);
+                core.setOutput('tag', tags[pr.base.ref]);
+                core.setOutput('pr_number', pr.number);
+                return;
+              }
+              await new Promise((resolve) => setTimeout(resolve, 2000));
+            }
+            throw new Error('GitHub has not computed the PR merge commit yet. Run the workflow again.');
+      - name: Checkout release policy
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          path: release-policy
+          sparse-checkout: scripts/release/check-major.cjs
+          sparse-checkout-cone-mode: false
+      - name: Checkout source
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          path: source
+          persist-credentials: false
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
           node-version: 24
           registry-url: 'https://registry.npmjs.org'
           scope: '@gravity-ui'
+          package-manager-cache: false
       - name: Check release line before publishing
+        working-directory: source
         env:
-          RELEASE_BRANCH: ${{ github.base_ref }}
-        run: node scripts/release/check-major.cjs
+          RELEASE_BRANCH: ${{ steps.source.outputs.release_branch }}
+        run: |
+          node ../release-policy/scripts/release/check-major.cjs
+          node -e 'if (require("./package.json").name !== "@gravity-ui/aikit") throw new Error("Expected @gravity-ui/aikit")'
       - name: Install dependencies
+        working-directory: source
         run: npm ci
       - name: Bump version and publish
+        id: publish
+        working-directory: source
         run: |
-          npm version prerelease --preid=beta.${{ github.event.pull_request.head.sha }} --no-git-tag-version
+          npm version prerelease --preid="beta.g${SOURCE_SHA}.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" --no-git-tag-version
           npm publish --tag "$NPM_DIST_TAG" --access public
+          version=$(node -p 'require("./package.json").version')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          {
+            printf 'Published `@gravity-ui/aikit@%s` under `%s` from commit `%s`.\n\n' "$version" "$NPM_DIST_TAG" "$SOURCE_SHA"
+            printf '```bash\nnpm i --save-dev @gravity-ui/aikit@%s\n```\n' "$version"
+          } >> "$GITHUB_STEP_SUMMARY"
         env:
-          NPM_DIST_TAG: ${{ github.event.pull_request.base.ref == 'release/v2' && 'beta-v2' || 'beta-v3' }}
-      - name: Get package info
-        id: package
-        uses: codex-team/action-nodejs-package-info@v1
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          NPM_DIST_TAG: ${{ steps.source.outputs.tag }}
+      - name: Generate token
+        if: steps.source.outputs.pr_number != ''
+        id: generate-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.GRAVITY_UI_APP_ID }}
+          private-key: ${{ secrets.GRAVITY_UI_APP_PRIVATE_KEY }}
       - name: Create comment
+        if: steps.source.outputs.pr_number != ''
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
+          number: ${{ steps.source.outputs.pr_number }}
           header: prerelease-version
           message: |
             🚀 Prerelease version published!
 
             Install this PR version:
             ```bash
-            npm i --save-dev ${{ steps.package.outputs.name }}@${{ steps.package.outputs.version }}
+            npm i --save-dev @gravity-ui/aikit@${{ steps.publish.outputs.version }}
             ```
