@@ -1,6 +1,6 @@
-import {test} from '~playwright/core';
+import {expect, test} from '~playwright/core';
 
-import {ThinkingMessageStories} from './helpersPlaywright';
+import {StreamingThinkingMessage, ThinkingMessageStories} from './helpersPlaywright';
 
 test.describe('ThinkingMessage', {tag: '@ThinkingMessage'}, () => {
     test('should render playground', async ({mount, expectScreenshot}) => {
@@ -37,6 +37,46 @@ test.describe('ThinkingMessage', {tag: '@ThinkingMessage'}, () => {
         await mount(<ThinkingMessageStories.Collapsed />);
 
         await expectScreenshot();
+    });
+
+    test('should show a stable expanded title and restore the latest progress on collapse', async ({
+        mount,
+    }) => {
+        const title = 'Checking resource permissions';
+        const expandedTitle = 'Thinking…';
+        const latestProgress = 'Checking resource availability';
+        const content = 'Evaluating the available resources.';
+        const component = await mount(
+            <StreamingThinkingMessage
+                view="compact"
+                status="thinking"
+                defaultExpanded={false}
+                content={content}
+                title={title}
+                expandedTitle={expandedTitle}
+                nextTitle={latestProgress}
+            />,
+        );
+        const reasoning = component.getByText(content);
+        const collapsedToggle = component.getByRole('button', {name: title});
+
+        await expect(reasoning).toBeHidden();
+        await collapsedToggle.click();
+
+        const expandedToggle = component.getByRole('button', {name: expandedTitle});
+        await expect(expandedToggle).toHaveText(expandedTitle);
+        await expect(expandedToggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(reasoning).toBeVisible();
+
+        await component.getByRole('button', {name: 'Update progress'}).click();
+        await expect(expandedToggle).toBeVisible();
+        await expect(reasoning).toBeVisible();
+        await expandedToggle.click();
+
+        const updatedToggle = component.getByRole('button', {name: latestProgress});
+        await expect(updatedToggle).toHaveText(latestProgress);
+        await expect(updatedToggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(reasoning).toBeHidden();
     });
 
     test('should render without loader', async ({mount, expectScreenshot}) => {
