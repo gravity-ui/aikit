@@ -1,6 +1,6 @@
 import {expect, test} from '~playwright/core';
 
-import {ThinkingMessageStories} from './helpersPlaywright';
+import {StreamingThinkingMessage, ThinkingMessageStories} from './helpersPlaywright';
 
 test.describe('ThinkingMessage', {tag: '@ThinkingMessage'}, () => {
     test('should render playground', async ({mount, expectScreenshot}) => {
@@ -42,33 +42,35 @@ test.describe('ThinkingMessage', {tag: '@ThinkingMessage'}, () => {
     test('should show a stable expanded title and restore the latest progress on collapse', async ({
         mount,
     }) => {
-        const props = {
-            view: 'compact',
-            defaultExpanded: false,
-            content: 'Evaluating the available resources.',
-            expandedTitle: 'Thinking…',
-        } as const;
+        const title = 'Checking resource permissions';
+        const expandedTitle = 'Thinking…';
+        const latestProgress = 'Checking resource availability';
+        const content = 'Evaluating the available resources.';
         const component = await mount(
-            <ThinkingMessageStories.Playground {...props} title="Checking resource permissions" />,
+            <StreamingThinkingMessage
+                view="compact"
+                status="thinking"
+                defaultExpanded={false}
+                content={content}
+                title={title}
+                expandedTitle={expandedTitle}
+                nextTitle={latestProgress}
+            />,
         );
-        const reasoning = component.getByText(props.content);
-        const collapsedToggle = component.getByRole('button', {
-            name: 'Checking resource permissions',
-        });
+        const reasoning = component.getByText(content);
+        const collapsedToggle = component.getByRole('button', {name: title});
 
         await expect(reasoning).toBeHidden();
         await collapsedToggle.click();
 
-        const expandedToggle = component.getByRole('button', {name: props.expandedTitle});
-        await expect(expandedToggle).toHaveText(props.expandedTitle);
+        const expandedToggle = component.getByRole('button', {name: expandedTitle});
+        await expect(expandedToggle).toHaveText(expandedTitle);
         await expect(expandedToggle).toHaveAttribute('aria-expanded', 'true');
         await expect(reasoning).toBeVisible();
 
-        const latestProgress = 'Checking resource availability';
-        await component.update(
-            <ThinkingMessageStories.Playground {...props} title={latestProgress} />,
-        );
+        await component.getByRole('button', {name: 'Update progress'}).click();
         await expect(expandedToggle).toBeVisible();
+        await expect(reasoning).toBeVisible();
         await expandedToggle.click();
 
         const updatedToggle = component.getByRole('button', {name: latestProgress});
