@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.44.0](https://github.com/gravity-ui/aikit/compare/v2.43.0...v2.44.0) (2026-12-08)
+
+
+### Features
+
+* support title ellipsis in compact ThinkingMessage ([#393](https://github.com/gravity-ui/aikit/issues/393)) ([#401](https://github.com/gravity-ui/aikit/issues/401)) ([32a3418](https://github.com/gravity-ui/aikit/commit/32a3418241fea52de12574cf0493f0b7af1bfea7))
+* **thinking-message:** support separate expanded title ([#392](https://github.com/gravity-ui/aikit/issues/392)) ([#396](https://github.com/gravity-ui/aikit/issues/396)) ([0cc79f0](https://github.com/gravity-ui/aikit/commit/0cc79f001fcd905eb87a201579f10f4101fc06c1))
+
+
+### Bug Fixes
+
+* **history:** refine adaptive history and sync local pins (2.x) ([#395](https://github.com/gravity-ui/aikit/issues/395)) ([bbc8095](https://github.com/gravity-ui/aikit/commit/bbc8095e7f4f9bea602e6444b110355beb2db608))
+
 ## [2.43.0](https://github.com/gravity-ui/aikit/compare/v2.42.1...v2.43.0) (2026-12-07)
 
 
