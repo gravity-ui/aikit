@@ -41,6 +41,8 @@ export type ThinkingMessageProps = DOMProps &
         icon?: ReactNode;
         /** @experimental Compact presentation API may change in minor releases. */
         secondaryText?: ReactNode;
+        /** Keep the compact title on one line and truncate it with an ellipsis when needed. */
+        truncateTitle?: boolean;
         /**
          * Options for @diplodoc/transform when `format` is `'markdown'`.
          * Shallow-merged with the component defaults (`disableCommonAnchors: true`).
@@ -77,6 +79,7 @@ export const ThinkingMessageView = (props: ThinkingMessageProps) => {
         showIcon = true,
         icon,
         secondaryText,
+        truncateTitle,
         transformOptions,
         mermaidOptions,
         openMarkdownLinksInNewTab,
@@ -115,6 +118,7 @@ export const ThinkingMessageView = (props: ThinkingMessageProps) => {
                     active={showLoader}
                     expanded={isExpanded}
                     onToggle={toggleExpanded}
+                    truncateLabel={truncateTitle}
                 >
                     {content.map((item, index) =>
                         format === 'markdown' ? (
