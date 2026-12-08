@@ -315,6 +315,29 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expectScreenshot();
     });
 
+    test('should focus the composer from the empty history sidebar', async ({
+        mount,
+        page,
+        expectScreenshot,
+    }) => {
+        await page.setViewportSize({width: 1000, height: 750});
+        const example = await mount(<ChatContainerStories.AdaptiveEmptyHistory />);
+        const history = example.getByRole('complementary', {name: 'Chat history'});
+        const startChat = history.getByRole('button', {name: 'Create a chat'});
+
+        await expect(history.getByText('No chat history yet')).toBeVisible();
+        await expect(startChat).toBeVisible();
+        await expectScreenshot({component: example.locator('.g-aikit-chat-container')});
+
+        await startChat.click();
+        await expect(example.locator('textarea')).toBeFocused();
+        await expect(history.getByText('No chat history yet')).toBeVisible();
+
+        await history.getByPlaceholder('Search your chats').fill('a query with no matching chat');
+        await expect(history.getByText('No chats match your search')).toBeVisible();
+        await expect(startChat).toHaveCount(0);
+    });
+
     test('should show activity and pins in the adaptive history example', async ({
         mount,
         page,
@@ -356,6 +379,12 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         }
 
         expect(unreadChatBox.x).toBeGreaterThan(generatingChatBox.x);
+
+        const search = history.getByPlaceholder('Search your chats');
+        await search.fill('a query with no matching chat');
+        await expect(history.getByText('No chats match your search')).toBeVisible();
+        await expect(history.getByRole('button', {name: 'Create a chat'})).toHaveCount(0);
+        await search.clear();
 
         await example.getByRole('switch', {name: 'Wide chat container'}).press('Space');
         await expect(history).toBeHidden();

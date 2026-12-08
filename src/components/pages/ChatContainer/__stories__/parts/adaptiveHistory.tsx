@@ -28,6 +28,15 @@ const answersByChat = {
     [backgroundChat.id]: backgroundResponse,
 };
 
+export const AdaptiveEmptyHistory: Story = {
+    args: {historyLayout: 'adaptive', isMobile: false, chats: []},
+    render: (args) => (
+        <div style={{width: 800, maxWidth: '100vw', height: 480}}>
+            <ChatContainer {...args} />
+        </div>
+    ),
+};
+
 export const AdaptiveHistory: Story = {
     args: {historyLayout: 'adaptive', isMobile: false},
     render: (args) => {

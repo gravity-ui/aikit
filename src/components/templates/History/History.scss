@@ -7,7 +7,7 @@ $block: '.#{variables.$ns}history';
 #{$block} {
     &__sidebar {
         box-sizing: border-box;
-        flex: 0 0 280px;
+        flex: 0 0 min(30%, 240px);
         min-width: 0;
         min-height: 0;
         display: flex;
@@ -25,7 +25,7 @@ $block: '.#{variables.$ns}history';
         }
 
         #{$block}__filter {
-            background: inherit;
+            background: var(--g-color-base-background);
         }
     }
 
@@ -144,14 +144,8 @@ $block: '.#{variables.$ns}history';
     }
 
     &__empty {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: spacing(8) spacing(4);
-        color: var(--g-color-text-secondary);
-        font-size: var(--g-text-body-2-font-size);
-        text-align: center;
-        flex: 1;
+        width: 100%;
+        padding: spacing(6) spacing(2);
     }
 
     &__loader-wrapper {
