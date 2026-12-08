@@ -57,6 +57,10 @@ import {Copy} from '@gravity-ui/icons';
 </ActionButton>
 ```
 
+## Accessible name
+
+A button containing only a UIKit `Icon` or an element marked `aria-hidden="true"` uses the tooltip title as its accessible name. For a custom icon, supply `aria-label`. For compound content with a visible text label, use `aria-labelledby` to reference that text so it remains the button name while the tooltip is open.
+
 ## Props
 
 ### Button Props

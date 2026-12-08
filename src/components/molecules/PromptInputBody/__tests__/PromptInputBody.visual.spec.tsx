@@ -1,4 +1,4 @@
-import {test} from '~playwright/core';
+import {expect, test} from '~playwright/core';
 
 import {PromptInputBodyStories} from './helpersPlaywright';
 
@@ -37,5 +37,28 @@ test.describe('PromptInputBody', {tag: '@PromptInputBody'}, () => {
         await mount(<PromptInputBodyStories.Disabled />);
 
         await expectScreenshot();
+    });
+
+    test('should name an empty or filled field without a placeholder', async ({mount, page}) => {
+        await mount(<PromptInputBodyStories.Playground placeholder="" />);
+        const field = page.getByRole('textbox', {name: 'Message'});
+        await expect(field).toBeVisible();
+        await field.fill('Hello');
+        await expect(field).toHaveAccessibleName('Message');
+    });
+
+    test('should honor an associated label and ARIA naming', async ({mount, page}) => {
+        await mount(
+            <>
+                <label htmlFor="reply">Reply to Alex</label>
+                <PromptInputBodyStories.Playground placeholder="" controlProps={{id: 'reply'}} />
+                <span id="question">Ask a question</span>
+                <PromptInputBodyStories.Playground
+                    controlProps={{'aria-label': 'Prompt', 'aria-labelledby': 'question'}}
+                />
+            </>,
+        );
+        await expect(page.getByRole('textbox', {name: 'Reply to Alex'})).toBeVisible();
+        await expect(page.getByRole('textbox', {name: 'Ask a question'})).toBeVisible();
     });
 });
