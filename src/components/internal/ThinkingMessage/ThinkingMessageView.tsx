@@ -33,6 +33,8 @@ export type ThinkingMessageProps = DOMProps &
         format?: 'plain' | 'markdown';
         /** @experimental Compact presentation may change in minor releases. */
         view?: 'default' | 'compact';
+        /** @experimental Title for the expanded compact row. Falls back to the collapsed title. */
+        expandedTitle?: string;
         /** @experimental Show the compact row icon. Defaults to true. */
         showIcon?: boolean;
         /** @experimental Compact presentation API may change in minor releases. */
@@ -71,6 +73,7 @@ export const ThinkingMessageView = (props: ThinkingMessageProps) => {
         style,
         format = 'plain',
         view = 'default',
+        expandedTitle,
         showIcon = true,
         icon,
         secondaryText,
@@ -99,11 +102,13 @@ export const ThinkingMessageView = (props: ThinkingMessageProps) => {
     } = useThinkingMessage(data);
 
     if (view === 'compact') {
+        const label = (isExpanded && expandedTitle) || data.title || buttonTitle;
+
         return (
             <div className={className} data-qa={qa} style={style}>
                 <CompactRow
                     secondary
-                    label={data.title || buttonTitle}
+                    label={label}
                     icon={icon}
                     showIcon={showIcon}
                     context={secondaryText}
