@@ -60,6 +60,45 @@ describe('pinned chat persistence', () => {
         expect(other.getSnapshot().pinnedChatIds).toEqual([]);
     });
 
+    test('keeps changes made by separate stores after both have loaded', async () => {
+        const key = 'multi-tab';
+        localStorage.removeItem(key);
+        const first = createLocalStoragePinnedChatsStore(key);
+        const second = createLocalStoragePinnedChatsStore(key);
+        await Promise.all([first.load(), second.load()]);
+
+        await first.setPinned('first', true);
+        await second.setPinned('second', true);
+        const restored = createLocalStoragePinnedChatsStore(key);
+        await restored.load();
+        expect(restored.getSnapshot().pinnedChatIds).toEqual(['first', 'second']);
+
+        await first.setPinned('second', false);
+        await restored.load();
+        expect(restored.getSnapshot().pinnedChatIds).toEqual(['first']);
+    });
+
+    test('refreshes subscribers when another tab changes the account key', async () => {
+        const key = 'tab-events';
+        localStorage.removeItem(key);
+        const store = createLocalStoragePinnedChatsStore(key);
+        await store.load();
+
+        await new Promise<void>((resolve) => {
+            const unsubscribe = store.subscribe(() => {
+                if (store.getSnapshot().pinnedChatIds.includes('remote')) {
+                    unsubscribe();
+                    resolve();
+                }
+            });
+            const newValue = JSON.stringify(['remote']);
+            localStorage.setItem(key, newValue);
+            window.dispatchEvent(
+                new StorageEvent('storage', {key, newValue, storageArea: localStorage}),
+            );
+        });
+    });
+
     test.each(['invalid json', '{}', '[12]'])(
         'does not overwrite corrupt local data: %s',
         async (value) => {

@@ -32,7 +32,7 @@ export {
     WithHistory,
 } from './parts/basic';
 
-export {AdaptiveHistory} from './parts/adaptiveHistory';
+export {AdaptiveEmptyHistory, AdaptiveHistory} from './parts/adaptiveHistory';
 
 export {
     EmptyStateWithTextWrap,

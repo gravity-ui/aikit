@@ -357,6 +357,9 @@ export function ChatContainer(props: ChatContainerProps) {
 
     const promptApiRef = useRef<PromptInputHandle>(null);
     const mergedPromptApiRef = useForkRef(promptApiRef, promptInputProps?.apiRef);
+    const promptInputRef = useRef<HTMLTextAreaElement>(null);
+    const mergedPromptInputRef = useForkRef(promptInputRef, promptInputProps?.bodyProps?.inputRef);
+    const focusPromptInput = useCallback(() => promptInputRef.current?.focus(), []);
 
     const wrappedOnSendMessage = useCallback(
         async (...args: Parameters<typeof onSendMessage>) => {
@@ -671,7 +674,11 @@ export function ChatContainer(props: ChatContainerProps) {
         () =>
             buildFinalPromptInputProps({
                 t,
-                promptInputProps: {...promptInputProps, apiRef: mergedPromptApiRef},
+                promptInputProps: {
+                    ...promptInputProps,
+                    apiRef: mergedPromptApiRef,
+                    bodyProps: {...promptInputProps?.bodyProps, inputRef: mergedPromptInputRef},
+                },
                 onSendMessage: wrappedOnSendMessage,
                 onCancel: wrappedOnCancel,
                 status,
@@ -693,6 +700,7 @@ export function ChatContainer(props: ChatContainerProps) {
             contextIndicatorProps,
             promptInputProps,
             mergedPromptApiRef,
+            mergedPromptInputRef,
             hookState.promptInputKey,
             hookState.commandsResetKey,
             qaMap,
@@ -870,6 +878,13 @@ export function ChatContainer(props: ChatContainerProps) {
                 )}
                 <History
                     {...finalHistoryProps}
+                    onStartChat={
+                        showHistorySidebar &&
+                        !finalPromptInputProps.disabled &&
+                        !finalPromptInputProps.bodyProps?.disabledInput
+                            ? focusPromptInput
+                            : undefined
+                    }
                     inline={showHistorySidebar}
                     open={isChatVisible && !showHistorySidebar && finalHistoryProps.open}
                 />

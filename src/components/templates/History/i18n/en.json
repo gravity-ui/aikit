@@ -1,5 +1,6 @@
 {
   "action-load-more": "Load earlier conversations",
+  "action-start-chat": "Create a chat",
   "search-placeholder": "Search your chats",
   "empty-state": "No chats found",
   "empty-filtered-state": "No chats match your search",
