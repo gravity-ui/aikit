@@ -1,4 +1,4 @@
-import React, {useCallback, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
     ChevronsCollapseUpRight,
@@ -32,6 +32,12 @@ import {ActionItem, useHeader} from './useHeader';
 import './Header.scss';
 
 const b = block('header');
+const enabledMenuItemSelector = '[role="menuitem"]:not([aria-disabled="true"])';
+
+function focusFirstMenuItem(content: HTMLDivElement) {
+    const item = content.querySelector<HTMLElement>(enabledMenuItemSelector);
+    (item ?? content).focus({preventScroll: true});
+}
 
 // Icons for base actions
 const ACTION_ICONS: Record<HeaderAction, typeof Xmark> = {
@@ -93,6 +99,66 @@ export function Header(props: HeaderProps) {
     const historyActivity = props.historyActivity;
     const [isMenuSheetVisible, setIsMenuSheetVisible] = useState(false);
     const menuSheetId = useUniqId();
+    const menuButtonRef = useRef<HTMLButtonElement>(null);
+    const menuContentRef = useRef<HTMLDivElement | null>(null);
+
+    const closeMenuSheet = useCallback(() => {
+        setIsMenuSheetVisible(false);
+        menuButtonRef.current?.focus({preventScroll: true});
+    }, []);
+
+    // The ref runs when the Sheet mounts its portal or reopens during its exit.
+    const setMenuContent = useCallback(
+        (content: HTMLDivElement | null) => {
+            menuContentRef.current = content;
+            if (isMenuSheetVisible && content) {
+                focusFirstMenuItem(content);
+            }
+        },
+        [isMenuSheetVisible],
+    );
+
+    useEffect(() => {
+        const content = menuContentRef.current;
+        if (isMenuSheetVisible && content && content.ownerDocument.activeElement === content) {
+            focusFirstMenuItem(content);
+        }
+    }, [isMenuSheetVisible, menuItems]);
+
+    const handleMenuKeyDown = useCallback(
+        (event: React.KeyboardEvent<HTMLDivElement>) => {
+            switch (event.key) {
+                case 'Escape':
+                    // Early UIKit 7 versions do not dismiss the Sheet on Escape.
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeMenuSheet();
+                    break;
+                case 'Tab':
+                    // The items act as one tab stop. Arrow keys move between items.
+                    event.preventDefault();
+                    break;
+                case 'ArrowDown':
+                case 'ArrowUp': {
+                    event.preventDefault();
+                    const items = Array.from(
+                        event.currentTarget.querySelectorAll<HTMLElement>(enabledMenuItemSelector),
+                    );
+                    if (items.length === 0) {
+                        break;
+                    }
+                    const index = items.findIndex((item) => item === event.target);
+                    const nextIndex =
+                        event.key === 'ArrowDown' ? index + 1 : Math.max(index, 0) - 1;
+                    items[(nextIndex + items.length) % items.length].focus();
+                    break;
+                }
+                default:
+                    break;
+            }
+        },
+        [closeMenuSheet],
+    );
 
     const iconSize = getControlIconSize(actionSize);
 
@@ -239,7 +305,11 @@ export function Header(props: HeaderProps) {
             return (
                 <React.Fragment>
                     <ActionButton
+                        ref={menuButtonRef}
                         tooltipTitle={switcherTooltip}
+                        aria-label={switcherTooltip}
+                        aria-haspopup="dialog"
+                        aria-expanded={isMenuSheetVisible}
                         size={actionSize}
                         view="flat"
                         className={b('action-button')}
@@ -252,33 +322,42 @@ export function Header(props: HeaderProps) {
                         id={menuSheetId}
                         title={i18n('menu-sheet-title')}
                         visible={isMenuSheetVisible}
-                        onClose={() => setIsMenuSheetVisible(false)}
+                        onClose={isMenuSheetVisible ? closeMenuSheet : undefined}
                         contentClassName={b('menu-sheet-content', {
                             'without-title': !showSheetTitle,
                         })}
                         qa="header-menu-sheet-container"
                     >
-                        <Menu size="xl" qa="header-menu-sheet">
-                            {normalizedMenuItems.map((item) => (
-                                <Menu.Item
-                                    key={item.id}
-                                    className={b('menu-item')}
-                                    disabled={item.disabled}
-                                    qa={item.qa}
-                                    onClick={() => {
-                                        setIsMenuSheetVisible(false);
-                                        item.onClick();
-                                    }}
-                                >
-                                    <span className={b('menu-item-content')}>
-                                        {item.icon ? (
-                                            <span className={b('menu-item-icon')}>{item.icon}</span>
-                                        ) : null}
-                                        {item.label}
-                                    </span>
-                                </Menu.Item>
-                            ))}
-                        </Menu>
+                        <div ref={setMenuContent} tabIndex={-1} onKeyDown={handleMenuKeyDown}>
+                            <Menu
+                                size="xl"
+                                qa="header-menu-sheet"
+                                aria-label={i18n('menu-sheet-title')}
+                            >
+                                {normalizedMenuItems.map((item) => (
+                                    <Menu.Item
+                                        key={item.id}
+                                        className={b('menu-item')}
+                                        disabled={item.disabled}
+                                        extraProps={{'aria-disabled': item.disabled || undefined}}
+                                        qa={item.qa}
+                                        onClick={() => {
+                                            closeMenuSheet();
+                                            item.onClick();
+                                        }}
+                                    >
+                                        <span className={b('menu-item-content')}>
+                                            {item.icon ? (
+                                                <span className={b('menu-item-icon')}>
+                                                    {item.icon}
+                                                </span>
+                                            ) : null}
+                                            {item.label}
+                                        </span>
+                                    </Menu.Item>
+                                ))}
+                            </Menu>
+                        </div>
                     </Sheet>
                 </React.Fragment>
             );
@@ -307,6 +386,9 @@ export function Header(props: HeaderProps) {
         isMobile,
         isMenuSheetVisible,
         menuSheetId,
+        closeMenuSheet,
+        handleMenuKeyDown,
+        setMenuContent,
         dropdownMenuItems,
         normalizedMenuItems,
         menuButtonIcon,

@@ -55,4 +55,25 @@ test.describe('ActionButton', {tag: '@ActionButton'}, () => {
 
         await expectScreenshot();
     });
+
+    test('should keep the supplied name when the tooltip opens', async ({mount, page}) => {
+        await mount(<ActionButtonStories.Default aria-label="Edit message" />);
+        const button = page.getByRole('button', {name: 'Edit message'});
+        await button.hover();
+        await expect(page.getByText('Edit', {exact: true})).toBeVisible();
+        await expect(button).toHaveAccessibleName('Edit message');
+    });
+
+    test('should name a decorative icon before its tooltip opens', async ({mount, page}) => {
+        await mount(<ActionButtonStories.Default />);
+        await expect(page.getByRole('button')).toHaveAccessibleName('Edit');
+    });
+
+    test('should preserve the name of a button with text and a tooltip', async ({mount, page}) => {
+        await mount(<ActionButtonStories.Default>Edit draft</ActionButtonStories.Default>);
+        const button = page.getByRole('button', {name: 'Edit draft'});
+        await button.hover();
+        await expect(page.getByText('Edit', {exact: true})).toBeVisible();
+        await expect(button).toHaveAccessibleName('Edit draft');
+    });
 });
