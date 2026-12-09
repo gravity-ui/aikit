@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.16.1](https://github.com/gravity-ui/aikit/compare/v3.16.0...v3.16.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **a11y:** improve chat control names and keyboard navigation ([#391](https://github.com/gravity-ui/aikit/issues/391)) ([f04dc0e](https://github.com/gravity-ui/aikit/commit/f04dc0e642e21fe237f332c2a7f389980a34decf))
+
 ## [3.16.0](https://github.com/gravity-ui/aikit/compare/v3.15.0...v3.16.0) (2026-12-08)
 
 
