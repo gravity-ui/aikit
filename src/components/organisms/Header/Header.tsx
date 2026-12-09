@@ -103,6 +103,7 @@ export function Header(props: HeaderProps) {
     const menuSheetId = useUniqId();
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const menuContentRef = useRef<HTMLDivElement | null>(null);
+    const lastFocusedMenuItemRef = useRef<HTMLElement | null>(null);
 
     const closeMenuSheet = useCallback(() => {
         setIsMenuSheetVisible(false);
@@ -135,6 +136,7 @@ export function Header(props: HeaderProps) {
     const setMenuContent = useCallback(
         (content: HTMLDivElement | null) => {
             menuContentRef.current = content;
+            lastFocusedMenuItemRef.current = null;
             if (isMenuSheetVisible && content) {
                 focusFirstMenuItem(content);
             }
@@ -144,10 +146,27 @@ export function Header(props: HeaderProps) {
 
     useEffect(() => {
         const content = menuContentRef.current;
-        if (isMenuSheetVisible && content && content.ownerDocument.activeElement === content) {
+        if (!isMenuSheetVisible || !content) {
+            return;
+        }
+
+        const {activeElement, body} = content.ownerDocument;
+        const lastFocusedItem = lastFocusedMenuItemRef.current;
+        // Removing the focused node moves focus to the body without a focus event on the menu.
+        const lostFocusedItem =
+            lastFocusedItem &&
+            (activeElement === lastFocusedItem || activeElement === body) &&
+            (!content.contains(lastFocusedItem) ||
+                !lastFocusedItem.matches(enabledMenuItemSelector));
+        if (activeElement === content || lostFocusedItem) {
+            lastFocusedMenuItemRef.current = null;
             focusFirstMenuItem(content);
         }
     }, [isMenuSheetVisible, menuItems]);
+
+    const trackMenuFocus = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
+        lastFocusedMenuItemRef.current = event.target.closest<HTMLElement>('[role="menuitem"]');
+    }, []);
 
     const handleMenuKeyDown = useCallback(
         (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -353,7 +372,12 @@ export function Header(props: HeaderProps) {
                             })}
                             qa="header-menu-sheet-container"
                         >
-                            <div ref={setMenuContent} tabIndex={-1} onKeyDown={handleMenuKeyDown}>
+                            <div
+                                ref={setMenuContent}
+                                tabIndex={-1}
+                                onFocusCapture={trackMenuFocus}
+                                onKeyDown={handleMenuKeyDown}
+                            >
                                 <Menu
                                     size="xl"
                                     qa="header-menu-sheet"
@@ -420,6 +444,7 @@ export function Header(props: HeaderProps) {
         handleMenuSheetClose,
         handleMenuKeyDown,
         setMenuContent,
+        trackMenuFocus,
         dropdownMenuItems,
         normalizedMenuItems,
         menuButtonIcon,

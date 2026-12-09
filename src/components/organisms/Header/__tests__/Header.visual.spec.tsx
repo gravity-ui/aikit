@@ -220,6 +220,30 @@ test.describe('Header mobile', {tag: '@Header'}, () => {
         await expect(page.getByRole('status')).toHaveText('Share');
     });
 
+    test('should recover keyboard focus when a mobile menu item is removed', async ({
+        mount,
+        page,
+    }) => {
+        await mount(<DynamicMobileMenu />);
+        const trigger = page.getByRole('button', {name: 'More actions'});
+        await trigger.press('Enter');
+
+        const menu = page.getByRole('menu', {name: 'More actions'});
+        const exportItem = menu.getByRole('menuitem', {name: 'Export'});
+        const share = menu.getByRole('menuitem', {name: 'Share'});
+        await page.locator('[data-qa="update-items"]').dispatchEvent('click');
+        await expect(exportItem).toBeFocused();
+        await page.locator('[data-qa="remove-export"]').dispatchEvent('click');
+        await expect(exportItem).toHaveCount(0);
+        await expect(share).toBeFocused();
+
+        await page.locator('[data-qa="remove-share"]').dispatchEvent('click');
+        await expect(share).toHaveCount(0);
+        await expect(menu.locator('..')).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(trigger).toBeFocused();
+    });
+
     test('should focus the mobile menu when reopened during its exit transition', async ({
         mount,
         page,
