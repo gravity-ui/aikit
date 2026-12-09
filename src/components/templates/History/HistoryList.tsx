@@ -161,7 +161,8 @@ export function HistoryList(props: HistoryListProps) {
     const isMobile = useMobile();
 
     const [filter, setFilter] = useState('');
-    const [activeRowId, setActiveRowId] = useState<string>();
+    const [activeRowIndex, setActiveRowIndex] = useState<number>();
+    const [searchFocused, setSearchFocused] = useState(false);
     const listId = useUniqId();
     const chatListRef = useRef<List<HistoryListItem>>(null);
     const [loadedChats, setLoadedChats] = useState<ChatType[]>([]);
@@ -398,13 +399,10 @@ export function HistoryList(props: HistoryListProps) {
 
     const clearActiveRow = () => chatListRef.current?.activateItem(undefined, false);
 
-    const handleActiveRowChange = (index?: number) => {
-        const row =
-            index === undefined
-                ? undefined
-                : listRef.current?.getElementsByClassName(b('list-item')).item(index);
-        setActiveRowId(row?.id);
-    };
+    const activeSearchRow =
+        activeRowIndex === undefined ? undefined : filteredItems[activeRowIndex];
+    const searchLabel = searchPlaceholder ?? i18n('search-placeholder');
+    const searchHintId = `${listId}-search-hint`;
 
     const emptyContent = hasSearch
         ? (emptyFilteredPlaceholder ?? i18n('empty-filtered-state'))
@@ -441,24 +439,35 @@ export function HistoryList(props: HistoryListProps) {
                         size={size}
                         value={filter}
                         hasClear
-                        placeholder={searchPlaceholder ?? i18n('search-placeholder')}
+                        placeholder={searchLabel}
                         onUpdate={(query) => {
                             setFilter(query);
                             clearActiveRow();
                         }}
                         onKeyDown={(event) => chatListRef.current?.onKeyDown(event)}
-                        onBlur={clearActiveRow}
+                        onFocus={() => setSearchFocused(true)}
+                        onBlur={() => {
+                            setSearchFocused(false);
+                            clearActiveRow();
+                        }}
                         controlProps={{
-                            role: 'combobox',
-                            'aria-activedescendant': activeRowId,
-                            'aria-autocomplete': 'list',
+                            role: 'searchbox',
+                            'aria-label': searchLabel,
                             'aria-controls': listId,
-                            'aria-expanded': true,
+                            'aria-describedby': searchHintId,
                         }}
                     />
+                    <span className={b('screen-reader-only')} id={searchHintId}>
+                        {i18n('search-keyboard-hint')}
+                    </span>
+                    <span className={b('screen-reader-only')} role="status">
+                        {searchFocused && activeSearchRow?.type === 'chat'
+                            ? activeSearchRow.name
+                            : null}
+                    </span>
                 </div>
             )}
-            <div className={b('list-wrapper')} id={inline ? listId : undefined}>
+            <div className={b('list-wrapper')}>
                 {loading ? (
                     <div className={b('loader-wrapper')}>
                         <Loader view="loading" />
@@ -467,7 +476,8 @@ export function HistoryList(props: HistoryListProps) {
                     <React.Fragment>
                         <List<HistoryListItem>
                             ref={chatListRef}
-                            onChangeActive={inline ? handleActiveRowChange : undefined}
+                            id={inline && searchable ? listId : undefined}
+                            onChangeActive={inline && searchable ? setActiveRowIndex : undefined}
                             size={size}
                             items={filteredItems}
                             itemKey={(item) => item.rowKey}

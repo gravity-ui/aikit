@@ -415,10 +415,16 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         });
         const sidebar = example.getByRole('complementary', {name: 'Chat history'});
         const results = sidebar.locator('.g-aikit-history__list-wrapper');
-        const search = sidebar.getByRole('combobox');
+        const search = sidebar.getByRole('searchbox', {name: 'Search your chats'});
         const filter = sidebar.locator('.g-aikit-history__filter');
 
         await expect(search).toBeVisible();
+        await expect(search).toHaveAccessibleDescription(
+            'Use the Up and Down arrow keys to navigate results, then Enter to open a chat.',
+        );
+        const list = results.getByRole('list');
+        await expect(list).toHaveAttribute('id', /.+/);
+        await expect(search).toHaveAttribute('aria-controls', (await list.getAttribute('id'))!);
         await expect(filter).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         await expect(results.locator('.g-aikit-history__filter')).toHaveCount(0);
 
@@ -436,7 +442,8 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(sidebar.getByText('History chat 0', {exact: true})).toHaveCount(0);
         await expect(sidebar.getByText('History chat 29', {exact: true})).toBeVisible();
         await search.press('ArrowDown');
-        await expect(search).toHaveAttribute('aria-activedescendant', /.+/);
+        await expect(sidebar.getByRole('status')).toHaveText('History chat 29');
+        await expect(search).toBeFocused();
         await search.press('Enter');
         await expect(example.locator('.g-aikit-chat-container__header')).toContainText(
             'History chat 29',
