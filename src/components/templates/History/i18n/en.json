@@ -2,6 +2,7 @@
   "action-load-more": "Load earlier conversations",
   "action-start-chat": "Create a chat",
   "search-placeholder": "Search your chats",
+  "search-keyboard-hint": "Use the Up and Down arrow keys to navigate results, then Enter to open a chat.",
   "empty-state": "No chats found",
   "empty-filtered-state": "No chats match your search",
   "tooltip-history": "Chat history",

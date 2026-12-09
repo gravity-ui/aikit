@@ -23,10 +23,6 @@ $block: '.#{variables.$ns}history';
         #{$block}__list-wrapper {
             max-height: none;
         }
-
-        #{$block}__filter {
-            background: var(--g-color-base-background);
-        }
     }
 
     &__container {
@@ -59,6 +55,23 @@ $block: '.#{variables.$ns}history';
         padding: spacing(2);
         border-bottom: 1px solid var(--g-color-line-generic);
         margin-bottom: 0;
+
+        &_inline {
+            position: static;
+            flex: 0 0 auto;
+            background: var(--g-aikit-chat-container-content-empty-background, transparent);
+        }
+    }
+
+    &__screen-reader-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 
     &__date-header {

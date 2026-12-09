@@ -16,7 +16,7 @@ const b = block('history');
 /**
  * Props for the History component
  */
-export interface HistoryProps extends Omit<HistoryListProps, 'onChatClick'> {
+export interface HistoryProps extends Omit<HistoryListProps, 'onChatClick' | 'inline'> {
     /** Render the history as a persistent desktop panel. */
     inline?: boolean;
     /** Control popup open state */
@@ -76,6 +76,7 @@ export function History(props: HistoryProps) {
     const list = (
         <HistoryList
             {...listProps}
+            inline={inline && !isMobile}
             preserveOrder={listProps.preserveOrder ?? (open && Boolean(listProps.activityStore))}
             onChatClick={inline && !isMobile ? undefined : handleChatClick}
         />

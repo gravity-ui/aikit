@@ -8,7 +8,9 @@ import {
     ListItemData,
     PlaceholderContainer,
     QAProps,
+    TextInput,
     useMobile,
+    useUniqId,
 } from '@gravity-ui/uikit';
 
 import {DateLocaleConfig} from '../../../hooks';
@@ -46,6 +48,8 @@ export type HistoryLoadMode = 'full' | 'lazy';
  * Props for the HistoryList component
  */
 export interface HistoryListProps extends QAProps, DOMProps {
+    /** Render search above the scrolling sidebar list. */
+    inline?: boolean;
     /** Array of chat items */
     chats: ChatType[];
     /** Shared account-scoped activity store. Opening history never acknowledges responses. */
@@ -119,6 +123,7 @@ export interface HistoryListProps extends QAProps, DOMProps {
 export function HistoryList(props: HistoryListProps) {
     const {
         chats,
+        inline = false,
         activityStore,
         preserveOrder = false,
         selectedChat,
@@ -156,6 +161,10 @@ export function HistoryList(props: HistoryListProps) {
     const isMobile = useMobile();
 
     const [filter, setFilter] = useState('');
+    const [activeRowIndex, setActiveRowIndex] = useState<number>();
+    const [searchFocused, setSearchFocused] = useState(false);
+    const listId = useUniqId();
+    const chatListRef = useRef<List<HistoryListItem>>(null);
     const [loadedChats, setLoadedChats] = useState<ChatType[]>([]);
     const [lazyHasMore, setLazyHasMore] = useState(hasMore);
     const [deletedChats, setDeletedChats] = useState<Set<string>>(new Set());
@@ -388,6 +397,13 @@ export function HistoryList(props: HistoryListProps) {
         );
     };
 
+    const clearActiveRow = () => chatListRef.current?.activateItem(undefined, false);
+
+    const activeSearchRow =
+        activeRowIndex === undefined ? undefined : filteredItems[activeRowIndex];
+    const searchLabel = searchPlaceholder ?? i18n('search-placeholder');
+    const searchHintId = `${listId}-search-hint`;
+
     const emptyContent = hasSearch
         ? (emptyFilteredPlaceholder ?? i18n('empty-filtered-state'))
         : (emptyPlaceholder ?? i18n('empty-state'));
@@ -417,6 +433,40 @@ export function HistoryList(props: HistoryListProps) {
             ref={listRef}
             tabIndex={-1}
         >
+            {inline && searchable && !loading && (
+                <div className={b('filter', {inline: true})}>
+                    <TextInput
+                        size={size}
+                        value={filter}
+                        hasClear
+                        placeholder={searchLabel}
+                        onUpdate={(query) => {
+                            setFilter(query);
+                            clearActiveRow();
+                        }}
+                        onKeyDown={(event) => chatListRef.current?.onKeyDown(event)}
+                        onFocus={() => setSearchFocused(true)}
+                        onBlur={() => {
+                            setSearchFocused(false);
+                            clearActiveRow();
+                        }}
+                        controlProps={{
+                            role: 'searchbox',
+                            'aria-label': searchLabel,
+                            'aria-controls': listId,
+                            'aria-describedby': searchHintId,
+                        }}
+                    />
+                    <span className={b('screen-reader-only')} id={searchHintId}>
+                        {i18n('search-keyboard-hint')}
+                    </span>
+                    <span className={b('screen-reader-only')} role="status">
+                        {searchFocused && activeSearchRow?.type === 'chat'
+                            ? activeSearchRow.name
+                            : null}
+                    </span>
+                </div>
+            )}
             <div className={b('list-wrapper')}>
                 {loading ? (
                     <div className={b('loader-wrapper')}>
@@ -425,12 +475,15 @@ export function HistoryList(props: HistoryListProps) {
                 ) : (
                     <React.Fragment>
                         <List<HistoryListItem>
+                            ref={chatListRef}
+                            id={inline && searchable ? listId : undefined}
+                            onChangeActive={inline && searchable ? setActiveRowIndex : undefined}
                             size={size}
                             items={filteredItems}
                             itemKey={(item) => item.rowKey}
                             renderItem={renderItem}
                             virtualized={false}
-                            filterable={searchable}
+                            filterable={searchable && !inline}
                             filter={filter}
                             onFilterUpdate={setFilter}
                             filterPlaceholder={searchPlaceholder ?? i18n('search-placeholder')}

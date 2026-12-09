@@ -2,6 +2,7 @@
   "action-load-more": "Загрузить еще",
   "action-start-chat": "Создать чат",
   "search-placeholder": "Поиск по чатам",
+  "search-keyboard-hint": "Используйте стрелки вверх и вниз для навигации по результатам и Enter, чтобы открыть чат.",
   "empty-state": "Чаты не найдены",
   "empty-filtered-state": "Ничего не найдено по вашему запросу",
   "tooltip-history": "История чатов",
