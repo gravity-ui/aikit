@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.44.1](https://github.com/gravity-ui/aikit/compare/v2.44.0...v2.44.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **a11y:** improve chat control names and keyboard navigation ([#404](https://github.com/gravity-ui/aikit/issues/404)) ([848084b](https://github.com/gravity-ui/aikit/commit/848084bcc00a4fcb0e5f0735ee01a49807a0f365))
+* **history:** keep sidebar search above the scrolling list ([#403](https://github.com/gravity-ui/aikit/issues/403)) ([7cc6a76](https://github.com/gravity-ui/aikit/commit/7cc6a7678cc122b493635c0dfe1f7afd6a2ccdc6))
+
 ## [2.44.0](https://github.com/gravity-ui/aikit/compare/v2.43.0...v2.44.0) (2026-12-08)
 
 
