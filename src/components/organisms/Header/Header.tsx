@@ -1,4 +1,4 @@
-import React, {useCallback, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
     ChevronsCollapseUpRight,
@@ -32,6 +32,13 @@ import {ActionItem, useHeader} from './useHeader';
 import './Header.scss';
 
 const b = block('header');
+const enabledMenuItemSelector = '[role="menuitem"]:not([aria-disabled="true"])';
+const SHEET_EXIT_FALLBACK_MS = 500;
+
+function focusFirstMenuItem(content: HTMLDivElement) {
+    const item = content.querySelector<HTMLElement>(enabledMenuItemSelector);
+    (item ?? content).focus({preventScroll: true});
+}
 
 // Icons for base actions
 const ACTION_ICONS: Record<HeaderAction, typeof Xmark> = {
@@ -92,7 +99,109 @@ export function Header(props: HeaderProps) {
 
     const historyActivity = props.historyActivity;
     const [isMenuSheetVisible, setIsMenuSheetVisible] = useState(false);
+    const [isMenuSheetMounted, setIsMenuSheetMounted] = useState(false);
     const menuSheetId = useUniqId();
+    const menuButtonRef = useRef<HTMLButtonElement>(null);
+    const menuContentRef = useRef<HTMLDivElement | null>(null);
+    const lastFocusedMenuItemRef = useRef<HTMLElement | null>(null);
+
+    const closeMenuSheet = useCallback(() => {
+        setIsMenuSheetVisible(false);
+        menuButtonRef.current?.focus({preventScroll: true});
+    }, []);
+
+    const openMenuSheet = useCallback(() => {
+        setIsMenuSheetMounted(true);
+        setIsMenuSheetVisible(true);
+    }, []);
+
+    const handleMenuSheetClose = useCallback(() => {
+        setIsMenuSheetMounted(false);
+        if (isMenuSheetVisible) {
+            closeMenuSheet();
+        }
+    }, [closeMenuSheet, isMenuSheetVisible]);
+
+    useEffect(() => {
+        if (isMenuSheetVisible || !isMenuSheetMounted) {
+            return undefined;
+        }
+
+        // Early UIKit 7 may miss transitionend when the opening animation is interrupted.
+        const timer = setTimeout(() => setIsMenuSheetMounted(false), SHEET_EXIT_FALLBACK_MS);
+        return () => clearTimeout(timer);
+    }, [isMenuSheetVisible, isMenuSheetMounted]);
+
+    // The ref runs when the Sheet mounts its portal or reopens during its exit.
+    const setMenuContent = useCallback(
+        (content: HTMLDivElement | null) => {
+            menuContentRef.current = content;
+            lastFocusedMenuItemRef.current = null;
+            if (isMenuSheetVisible && content) {
+                focusFirstMenuItem(content);
+            }
+        },
+        [isMenuSheetVisible],
+    );
+
+    useEffect(() => {
+        const content = menuContentRef.current;
+        if (!isMenuSheetVisible || !content) {
+            return;
+        }
+
+        const {activeElement, body} = content.ownerDocument;
+        const lastFocusedItem = lastFocusedMenuItemRef.current;
+        // Removing the focused node moves focus to the body without a focus event on the menu.
+        const lostFocusedItem =
+            lastFocusedItem &&
+            (activeElement === lastFocusedItem || activeElement === body) &&
+            (!content.contains(lastFocusedItem) ||
+                !lastFocusedItem.matches(enabledMenuItemSelector));
+        if (activeElement === content || lostFocusedItem) {
+            lastFocusedMenuItemRef.current = null;
+            focusFirstMenuItem(content);
+        }
+    }, [isMenuSheetVisible, menuItems]);
+
+    const trackMenuFocus = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
+        lastFocusedMenuItemRef.current = event.target.closest<HTMLElement>('[role="menuitem"]');
+    }, []);
+
+    const handleMenuKeyDown = useCallback(
+        (event: React.KeyboardEvent<HTMLDivElement>) => {
+            switch (event.key) {
+                case 'Escape':
+                    // Early UIKit 7 versions do not dismiss the Sheet on Escape.
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeMenuSheet();
+                    break;
+                case 'Tab':
+                    // The items act as one tab stop. Arrow keys move between items.
+                    event.preventDefault();
+                    break;
+                case 'ArrowDown':
+                case 'ArrowUp': {
+                    event.preventDefault();
+                    const items = Array.from(
+                        event.currentTarget.querySelectorAll<HTMLElement>(enabledMenuItemSelector),
+                    );
+                    if (items.length === 0) {
+                        break;
+                    }
+                    const index = items.findIndex((item) => item === event.target);
+                    const nextIndex =
+                        event.key === 'ArrowDown' ? index + 1 : Math.max(index, 0) - 1;
+                    items[(nextIndex + items.length) % items.length].focus();
+                    break;
+                }
+                default:
+                    break;
+            }
+        },
+        [closeMenuSheet],
+    );
 
     const iconSize = getControlIconSize(actionSize);
 
@@ -239,47 +348,69 @@ export function Header(props: HeaderProps) {
             return (
                 <React.Fragment>
                     <ActionButton
+                        ref={menuButtonRef}
                         tooltipTitle={switcherTooltip}
+                        aria-label={switcherTooltip}
+                        aria-haspopup="dialog"
+                        aria-expanded={isMenuSheetVisible}
                         size={actionSize}
                         view="flat"
                         className={b('action-button')}
                         qa={switcherQa}
-                        onClick={() => setIsMenuSheetVisible(true)}
+                        onClick={openMenuSheet}
                     >
                         {switcherContent}
                     </ActionButton>
-                    <Sheet
-                        id={menuSheetId}
-                        title={i18n('menu-sheet-title')}
-                        visible={isMenuSheetVisible}
-                        onClose={() => setIsMenuSheetVisible(false)}
-                        contentClassName={b('menu-sheet-content', {
-                            'without-title': !showSheetTitle,
-                        })}
-                        qa="header-menu-sheet-container"
-                    >
-                        <Menu size="xl" qa="header-menu-sheet">
-                            {normalizedMenuItems.map((item) => (
-                                <Menu.Item
-                                    key={item.id}
-                                    className={b('menu-item')}
-                                    disabled={item.disabled}
-                                    qa={item.qa}
-                                    onClick={() => {
-                                        setIsMenuSheetVisible(false);
-                                        item.onClick();
-                                    }}
+                    {isMenuSheetMounted && (
+                        <Sheet
+                            id={menuSheetId}
+                            title={i18n('menu-sheet-title')}
+                            visible={isMenuSheetVisible}
+                            onClose={handleMenuSheetClose}
+                            contentClassName={b('menu-sheet-content', {
+                                'without-title': !showSheetTitle,
+                            })}
+                            qa="header-menu-sheet-container"
+                        >
+                            <div
+                                ref={setMenuContent}
+                                tabIndex={-1}
+                                onFocusCapture={trackMenuFocus}
+                                onKeyDown={handleMenuKeyDown}
+                            >
+                                <Menu
+                                    size="xl"
+                                    qa="header-menu-sheet"
+                                    aria-label={i18n('menu-sheet-title')}
                                 >
-                                    <span className={b('menu-item-content')}>
-                                        {item.icon ? (
-                                            <span className={b('menu-item-icon')}>{item.icon}</span>
-                                        ) : null}
-                                        {item.label}
-                                    </span>
-                                </Menu.Item>
-                            ))}
-                        </Menu>
-                    </Sheet>
+                                    {normalizedMenuItems.map((item) => (
+                                        <Menu.Item
+                                            key={item.id}
+                                            className={b('menu-item')}
+                                            disabled={item.disabled}
+                                            extraProps={{
+                                                'aria-disabled': item.disabled || undefined,
+                                            }}
+                                            qa={item.qa}
+                                            onClick={() => {
+                                                closeMenuSheet();
+                                                item.onClick();
+                                            }}
+                                        >
+                                            <span className={b('menu-item-content')}>
+                                                {item.icon ? (
+                                                    <span className={b('menu-item-icon')}>
+                                                        {item.icon}
+                                                    </span>
+                                                ) : null}
+                                                {item.label}
+                                            </span>
+                                        </Menu.Item>
+                                    ))}
+                                </Menu>
+                            </div>
+                        </Sheet>
+                    )}
                 </React.Fragment>
             );
         }
@@ -306,7 +437,14 @@ export function Header(props: HeaderProps) {
         iconSize,
         isMobile,
         isMenuSheetVisible,
+        isMenuSheetMounted,
         menuSheetId,
+        closeMenuSheet,
+        openMenuSheet,
+        handleMenuSheetClose,
+        handleMenuKeyDown,
+        setMenuContent,
+        trackMenuFocus,
         dropdownMenuItems,
         normalizedMenuItems,
         menuButtonIcon,

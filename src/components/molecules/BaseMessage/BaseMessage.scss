@@ -26,12 +26,15 @@ $block: '.#{variables.$ns}base-message';
         // actions there would leave copy and rating permanently unreachable.
         @media (hover: hover) {
             #{$block}__actions {
-                visibility: hidden;
+                opacity: 0;
+                pointer-events: none;
             }
 
-            &:hover {
+            &:hover,
+            &:focus-within {
                 #{$block}__actions {
-                    visibility: visible;
+                    opacity: 1;
+                    pointer-events: auto;
                 }
             }
         }

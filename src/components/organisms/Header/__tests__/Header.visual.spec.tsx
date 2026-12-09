@@ -4,7 +4,7 @@ import {expect, test} from '~playwright/core';
 
 import {HeaderAction} from '../types';
 
-import {HeaderStories} from './helpersPlaywright';
+import {DynamicMobileMenu, HeaderStories} from './helpersPlaywright';
 
 test.describe('Header', {tag: '@Header'}, () => {
     test('should render with title', async ({mount, expectScreenshot}) => {
@@ -147,6 +147,116 @@ test.describe('Header mobile', {tag: '@Header'}, () => {
         await page.waitForTimeout(500);
 
         await expectScreenshot({component: page});
+    });
+
+    test('should focus the mobile menu and restore focus on Escape or selection', async ({
+        mount,
+        page,
+    }) => {
+        await mount(
+            <HeaderStories.MobileMenuItems
+                menuItems={[
+                    {id: 'disabled', label: 'Unavailable', disabled: true, onClick: () => {}},
+                    {id: 'settings', label: 'Settings', onClick: () => {}},
+                    {id: 'export', label: 'Export', onClick: () => {}},
+                ]}
+            />,
+        );
+        const trigger = page.getByRole('button', {name: 'More actions'});
+        const dialog = page.getByRole('dialog', {name: 'More actions'});
+        const settings = dialog.getByRole('menuitem', {name: 'Settings'});
+        await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await trigger.press('Enter');
+        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        await expect(settings).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(settings).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await expect(trigger).toBeFocused();
+
+        await trigger.press('Space');
+        await expect(settings).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(dialog.getByRole('menuitem', {name: 'Export'})).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(dialog).toBeHidden();
+        await expect(trigger).toBeFocused();
+    });
+
+    test('should focus newly enabled mobile menu items and keep the selected item', async ({
+        mount,
+        page,
+    }) => {
+        await mount(<DynamicMobileMenu />);
+        const trigger = page.getByRole('button', {name: 'More actions'});
+        await trigger.press('Enter');
+
+        const menu = page.getByRole('menu', {name: 'More actions'});
+        const settings = menu.getByRole('menuitem', {name: 'Settings'});
+        const exportItem = menu.getByRole('menuitem', {name: 'Export'});
+        const share = menu.getByRole('menuitem', {name: 'Share'});
+        await expect(menu.locator('..')).toBeFocused();
+        await expect(settings).toBeDisabled();
+        await expect(exportItem).toBeDisabled();
+        await expect(share).toBeDisabled();
+
+        // Simulate an external update without moving focus out of the open sheet.
+        const update = page.locator('[data-qa="update-items"]');
+        await update.dispatchEvent('click');
+        await expect(settings).toBeDisabled();
+        await expect(exportItem).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(share).toBeFocused();
+
+        await update.dispatchEvent('click');
+        await expect(settings).toBeEnabled();
+        await expect(share).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(menu).toBeHidden();
+        await expect(trigger).toBeFocused();
+        await expect(page.getByRole('status')).toHaveText('Share');
+    });
+
+    test('should recover keyboard focus when a mobile menu item is removed', async ({
+        mount,
+        page,
+    }) => {
+        await mount(<DynamicMobileMenu />);
+        const trigger = page.getByRole('button', {name: 'More actions'});
+        await trigger.press('Enter');
+
+        const menu = page.getByRole('menu', {name: 'More actions'});
+        const exportItem = menu.getByRole('menuitem', {name: 'Export'});
+        const share = menu.getByRole('menuitem', {name: 'Share'});
+        await page.locator('[data-qa="update-items"]').dispatchEvent('click');
+        await expect(exportItem).toBeFocused();
+        await page.locator('[data-qa="remove-export"]').dispatchEvent('click');
+        await expect(exportItem).toHaveCount(0);
+        await expect(share).toBeFocused();
+
+        await page.locator('[data-qa="remove-share"]').dispatchEvent('click');
+        await expect(share).toHaveCount(0);
+        await expect(menu.locator('..')).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(trigger).toBeFocused();
+    });
+
+    test('should focus the mobile menu when reopened during its exit transition', async ({
+        mount,
+        page,
+    }) => {
+        await mount(<HeaderStories.MobileMenuItems />);
+        const trigger = page.getByRole('button', {name: 'More actions'});
+        const firstItem = page.getByRole('menuitem', {name: 'Settings'});
+        await trigger.press('Enter');
+        await expect(firstItem).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        await trigger.press('Enter');
+        await expect(firstItem).toBeFocused();
     });
 
     test('should close the menu sheet after an item click', async ({mount, page}) => {
