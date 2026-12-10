@@ -1,7 +1,8 @@
 import React, {useEffect, useRef, useState} from 'react';
 
-import {Pin} from '@gravity-ui/icons';
+import {Pin, PinSlash} from '@gravity-ui/icons';
 import {
+    Button,
     Icon,
     InputControlSize,
     Spin,
@@ -74,8 +75,18 @@ export function HistoryChatItem({
     onPinnedChange,
     pinningDisabled,
     mobileActions,
+    hidePinIndicator,
+    inlinePin,
     deleting,
-}: ChatItemProps & {deleting: boolean; mobileActions?: MobileChatActions}) {
+}: ChatItemProps & {
+    deleting: boolean;
+    mobileActions?: MobileChatActions;
+    hidePinIndicator?: boolean;
+    inlinePin?: {
+        buttonRef?: React.Ref<HTMLButtonElement>;
+        beforeChange?: (keyboard: boolean) => void;
+    };
+}) {
     const {t} = i18n.useTranslation();
     const isDeleteProcessing = deleting || Boolean(mobileActions?.loading);
     const [hasOverflow, setHasOverflow] = useState(false);
@@ -101,11 +112,13 @@ export function HistoryChatItem({
         }
     };
 
+    const pinTitle = t(pinned ? 'action-unpin' : 'action-pin');
+    const togglePin = onPinnedChange && (() => onPinnedChange(chat.id, !pinned));
     const actions = useChatActions({
         pinned,
         pinningDisabled,
         disabled: isDeleteProcessing,
-        onPin: onPinnedChange && (() => onPinnedChange(chat.id, !pinned)),
+        onPin: inlinePin ? undefined : togglePin,
         onDelete: onDeleteClick && ((event) => onDeleteClick(event, chat)),
     });
     const showMenu = (showActions && actions.length > 0) || isDeleteProcessing;
@@ -173,7 +186,7 @@ export function HistoryChatItem({
                     </Tooltip>
                 </span>
             )}
-            {pinned && (
+            {pinned && !hidePinIndicator && (
                 <span role="img" aria-label={t('pinned')}>
                     <Icon data={Pin} size={16} />
                 </span>
@@ -194,6 +207,29 @@ export function HistoryChatItem({
                         </span>
                     </Tooltip>
                 </span>
+            )}
+            {inlinePin && togglePin && (
+                <Button
+                    ref={inlinePin.buttonRef}
+                    view="flat"
+                    size={actionSize}
+                    className={b('actions-trigger')}
+                    aria-label={pinTitle}
+                    title={pinTitle}
+                    disabled={pinningDisabled || isDeleteProcessing}
+                    onClick={(event) => {
+                        event.stopPropagation();
+                        inlinePin.beforeChange?.(event.detail === 0);
+                        togglePin();
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === ' ' || event.key === 'Enter') {
+                            event.stopPropagation();
+                        }
+                    }}
+                >
+                    <Icon data={pinned ? PinSlash : Pin} />
+                </Button>
             )}
             {showMenu ? (
                 <ChatActionsMenu

@@ -95,7 +95,12 @@ Its space is reserved to avoid shifting row content. While a pin change
 is pending, the pin action is disabled and other available actions remain accessible.
 Pinning leaves history open and keeps the current chat selected.
 
-With pinning enabled, pinned chats precede other chats, preserving the application's
+The inline desktop sidebar shows pinned copies in a **Quick access** section.
+Every chat stays in its original date group. Use the pin button on hover or
+keyboard focus, including from a quick-access copy. The sidebar search returns one
+result per chat. The supplied IDs and update callback stay the same across layouts.
+
+In the popup and mobile sheet, pinned chats precede other chats, preserving the application's
 input order within both groups. Pinned rows have no date headers; regular rows keep
 date headers in input order (a date can repeat). Search applies to both groups.
 Only supplied or lazily loaded chats can be displayed: the application must include

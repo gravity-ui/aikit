@@ -350,6 +350,11 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         const historyButton = page.locator('[data-qa="header-action-history"]');
         const readChat = history.getByText('Thanks for explaining quantum entanglement!');
         const backgroundChat = history.getByText('The bug was in the async function.');
+        const unreadTitle = 'That was a beautiful poem about autumn.';
+        const quickAccess = history.getByRole('heading', {name: 'Quick access'});
+
+        await expect(quickAccess).toBeVisible();
+        await expect(history.getByText(unreadTitle)).toHaveCount(2);
 
         const readChatBox = await readChat.boundingBox();
         const generatingChatBox = await backgroundChat.boundingBox();
@@ -361,7 +366,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         expect(generatingChatBox.x).toBe(readChatBox.x);
 
         await expect(history.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
-        await expect(history.getByRole('img', {name: 'New responses available'})).toBeVisible();
+        await expect(history.getByRole('img', {name: 'New responses available'})).toHaveCount(2);
         await expect(history.getByRole('img', {name: 'Generating a response'})).toBeVisible();
         const historyButtonSpinner = historyButton.locator('.g-aikit-header__activity-spinner');
         await expect(historyButton).toHaveAccessibleName('Hide chat history');
@@ -375,7 +380,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await historyButton.click();
         await expect(history.getByRole('img', {name: 'Generating a response'})).toBeVisible();
 
-        await history.getByText('That was a beautiful poem about autumn.').click();
+        await history.getByText(unreadTitle).first().click();
         await expect(example.getByText(/opening stanza/)).toBeVisible();
         await expect(history.getByRole('img', {name: 'New responses available'})).toBeHidden();
 
@@ -395,6 +400,39 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(history.getByText('No chats match your search')).toBeVisible();
         await expect(history.getByRole('button', {name: 'Create a chat'})).toHaveCount(0);
         await search.clear();
+
+        const backgroundRows = history
+            .getByRole('row')
+            .filter({hasText: 'The bug was in the async function.'});
+        const regularRow = backgroundRows.last();
+        const originalDate = await regularRow.evaluate(
+            (item) => item.previousElementSibling?.textContent,
+        );
+        expect(originalDate).toBeTruthy();
+
+        await regularRow.hover();
+        const pinButton = regularRow.getByRole('button', {name: 'Pin chat'});
+        await expect(pinButton).toHaveCSS('opacity', '1');
+        await pinButton.click();
+        await expect(backgroundRows).toHaveCount(2);
+        expect(await regularRow.evaluate((item) => item.previousElementSibling?.textContent)).toBe(
+            originalDate,
+        );
+
+        await search.fill('async function');
+        await expect(quickAccess).toHaveCount(0);
+        await expect(backgroundRows).toHaveCount(1);
+        await search.clear();
+        await expect(backgroundRows).toHaveCount(2);
+
+        await search.hover();
+        const unpinButton = backgroundRows.first().getByRole('button', {name: 'Unpin chat'});
+        await unpinButton.focus();
+        await expect(unpinButton).toHaveCSS('opacity', '1');
+        await unpinButton.press('Enter');
+        await expect(backgroundRows).toHaveCount(1);
+        await expect(regularRow.getByRole('button', {name: 'Pin chat'})).toBeFocused();
+        await expect(example.getByText(/opening stanza/)).toBeVisible();
 
         await example.getByRole('switch', {name: 'Wide chat container'}).press('Space');
         await expect(history).toBeHidden();
