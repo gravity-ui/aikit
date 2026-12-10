@@ -317,7 +317,14 @@ export interface ChatContainerProps extends ChatScreenNavigationProps {
     // Component props overrides
     /** Props override for Header component */
     headerProps?: Partial<
-        Omit<HeaderProps, 'handleNewChat' | 'handleHistoryToggle' | 'handleFolding' | 'handleClose'>
+        Omit<
+            HeaderProps,
+            | 'handleNewChat'
+            | 'handleHistoryToggle'
+            | 'historySidebarExpanded'
+            | 'handleFolding'
+            | 'handleClose'
+        >
     >;
     /** Props override for ChatContent component */
     contentProps?: Partial<Omit<ChatContentProps, 'view' | 'messageListProps'>>;
@@ -343,7 +350,7 @@ export interface ChatContainerProps extends ChatScreenNavigationProps {
     /** Show chat history feature */
     showHistory?: boolean;
     /**
-     * Use a persistent sidebar for desktop chat containers at least 720px wide.
+     * Use a collapsible sidebar for desktop chat containers at least 720px wide.
      * Narrow containers and mobile continue to use an overlay. Defaults to 'popup'.
      */
     historyLayout?: 'popup' | 'adaptive';

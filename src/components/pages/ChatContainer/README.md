@@ -948,8 +948,10 @@ To keep the draft-clearing without the cursor - on a touch device the focus rais
 
 ### History layout
 
-Set `historyLayout="adaptive"` to show the history in a persistent left sidebar when the
-desktop chat container is at least 720px wide. The sidebar takes 30% of the chat width, up to 240px. On smaller desktop
+Set `historyLayout="adaptive"` to show the history in a left sidebar when the desktop chat
+container is at least 720px wide. The sidebar starts open and takes 30% of the chat width, up to
+240px. The history button in the header hides and reopens it. The sidebar remembers its last
+state when the container resizes. On smaller desktop
 containers the history opens in a popup, and on mobile it opens in a sheet. The default
 `historyLayout="popup"` keeps the overlay at all widths. Set `showHistory={false}` to disable both.
 

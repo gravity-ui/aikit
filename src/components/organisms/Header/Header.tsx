@@ -5,6 +5,7 @@ import {
     ChevronsExpandUpRight,
     ClockArrowRotateLeft,
     Ellipsis,
+    LayoutSideContentLeft,
     Plus,
     Sparkles,
     Xmark,
@@ -97,7 +98,7 @@ export function Header(props: HeaderProps) {
         actionTooltipTexts,
     } = useHeader(props);
 
-    const historyActivity = props.historyActivity;
+    const {historyActivity, historySidebarExpanded} = props;
     const [isMenuSheetVisible, setIsMenuSheetVisible] = useState(false);
     const [isMenuSheetMounted, setIsMenuSheetMounted] = useState(false);
     const menuSheetId = useUniqId();
@@ -218,11 +219,15 @@ export function Header(props: HeaderProps) {
     const renderBaseAction = useCallback(
         (action: ActionItem, ref?: React.RefObject<HTMLElement>) => {
             const actionId = action.id as HeaderAction;
+            const isHistory = actionId === HeaderAction.History;
+            const sidebarExpanded = isHistory ? historySidebarExpanded : undefined;
+            const defaultIcon =
+                sidebarExpanded === undefined ? ACTION_ICONS[actionId] : LayoutSideContentLeft;
             const IconComponent =
                 actionIcons?.[actionId] ??
                 (actionId === HeaderAction.Folding && action.foldingState
                     ? FOLDING_ICONS[action.foldingState]
-                    : ACTION_ICONS[actionId]);
+                    : defaultIcon);
 
             if (!IconComponent) {
                 return null;
@@ -242,15 +247,23 @@ export function Header(props: HeaderProps) {
             // Determine ref for history button
             const buttonRef = action.id === HeaderAction.History ? ref : undefined;
 
-            const isHistory = actionId === HeaderAction.History;
+            if (sidebarExpanded !== undefined) {
+                tooltipKey = sidebarExpanded
+                    ? 'action-tooltip-hide-history'
+                    : 'action-tooltip-show-history';
+            }
+
+            const showHistorySpinner =
+                sidebarExpanded === undefined && historyActivity?.isGenerating;
+            const showHistoryUnread = !historyActivity?.isGenerating && historyActivity?.hasUnread;
             let activityText: string | undefined;
             if (isHistory && historyActivity) {
-                if (historyActivity.isGenerating) {
+                if (showHistorySpinner) {
                     activityText = i18n('activity-generating');
                     if (historyActivity.hasUnread) {
                         activityText = i18n('activity-generating-unread');
                     }
-                } else if (historyActivity.hasUnread) {
+                } else if (showHistoryUnread) {
                     activityText = i18n('activity-unread');
                 }
             }
@@ -267,6 +280,7 @@ export function Header(props: HeaderProps) {
                     ref={buttonRef as React.Ref<HTMLButtonElement>}
                     tooltipTitle={label}
                     aria-label={label}
+                    aria-expanded={sidebarExpanded}
                     size={actionSize}
                     view="flat"
                     disabled={action.disabled}
@@ -279,12 +293,10 @@ export function Header(props: HeaderProps) {
                             <Icon data={IconComponent} size={iconSize} />
                             {isHistory && historyActivity && (
                                 <span className={b('activity')} aria-hidden>
-                                    {historyActivity.isGenerating && (
+                                    {showHistorySpinner && (
                                         <Spin size="xs" className={b('activity-spinner')} />
                                     )}
-                                    {!historyActivity.isGenerating && historyActivity.hasUnread && (
-                                        <span className={b('unread-dot')} />
-                                    )}
+                                    {showHistoryUnread && <span className={b('unread-dot')} />}
                                 </span>
                             )}
                         </span>
@@ -292,7 +304,15 @@ export function Header(props: HeaderProps) {
                 </ActionButton>
             );
         },
-        [actionIcons, actionQa, actionSize, actionTooltipTexts, historyActivity, iconSize],
+        [
+            actionIcons,
+            actionQa,
+            actionSize,
+            actionTooltipTexts,
+            historyActivity,
+            historySidebarExpanded,
+            iconSize,
+        ],
     );
 
     // Render additional action
