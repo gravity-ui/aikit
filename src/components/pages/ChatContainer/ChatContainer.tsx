@@ -506,7 +506,7 @@ export function ChatContainer(props: ChatContainerProps) {
             title: headerTitle,
             showTitle,
             baseActions: hookState.baseActions,
-            actionsPlacement: isHistorySidebarLayout
+            actionsPlacement: canUseHistorySidebar
                 ? {
                       ...headerProps.actionsPlacement,
                       base: {[HeaderAction.History]: 'left', ...headerProps.actionsPlacement?.base},
@@ -538,6 +538,7 @@ export function ChatContainer(props: ChatContainerProps) {
         props.chatActivity,
         chatActivity,
         showTitle,
+        canUseHistorySidebar,
         isHistorySidebarLayout,
         isHistorySidebarExpanded,
         handleHistorySidebarToggle,

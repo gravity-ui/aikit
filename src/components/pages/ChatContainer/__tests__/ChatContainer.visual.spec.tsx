@@ -495,9 +495,11 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(header.getByText('Poetry Writing Session')).toBeVisible();
         await expect(sidebar).toBeVisible();
 
-        await historyButton.click();
+        await historyButton.focus();
+        await page.keyboard.press('Enter');
         await expect(sidebar).toBeHidden();
         await expect(history).toBeHidden();
+        await expect(historyButton).toBeFocused();
         await expect(historyButton).toHaveAccessibleName('Show chat history');
         await expect(historyButton).toHaveAttribute('aria-expanded', 'false');
         await expect(header.getByText('Poetry Writing Session')).toBeVisible();
@@ -507,7 +509,8 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
 
         await resize(719);
         await expect(historyButton).toHaveAccessibleName('History');
-        await historyButton.click();
+        await expect(historyButton).toBeFocused();
+        await page.keyboard.press('Enter');
         await expect(history).toBeVisible();
 
         await resize(720);
