@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.17.0](https://github.com/gravity-ui/aikit/compare/v3.16.1...v3.17.0) (2026-12-10)
+
+
+### Features
+
+* **history:** add a toggle for the adaptive sidebar ([#406](https://github.com/gravity-ui/aikit/issues/406)) ([8d57382](https://github.com/gravity-ui/aikit/commit/8d5738211e6e18abf3cf0a60db3a255b5fb73bcd))
+
 ## [3.16.1](https://github.com/gravity-ui/aikit/compare/v3.16.0...v3.16.1) (2026-12-08)
 
 
