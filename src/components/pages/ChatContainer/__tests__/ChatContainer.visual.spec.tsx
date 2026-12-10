@@ -419,7 +419,8 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
 
         await resize(720);
         await expect(sidebar.locator('[data-qa="adaptive-test-history"]')).toBeVisible();
-        await expect(historyButton).toBeHidden();
+        await expect(historyButton).toHaveAccessibleName('Hide chat history');
+        await expect(historyButton).toHaveAttribute('aria-expanded', 'true');
         await expect(history).toHaveCount(1);
 
         const header = wrapper.locator('.g-aikit-chat-container__header');
@@ -436,12 +437,28 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(header.getByText('Poetry Writing Session')).toBeVisible();
         await expect(sidebar).toBeVisible();
 
-        await resize(719);
+        await historyButton.click();
         await expect(sidebar).toBeHidden();
         await expect(history).toBeHidden();
+        await expect(historyButton).toHaveAccessibleName('Show chat history');
+        await expect(historyButton).toHaveAttribute('aria-expanded', 'false');
         await expect(header.getByText('Poetry Writing Session')).toBeVisible();
+        await expect
+            .poll(async () => (await header.boundingBox())?.width ?? 0)
+            .toBeGreaterThan(headerBox.width);
+
+        await resize(719);
+        await expect(historyButton).toHaveAccessibleName('History');
         await historyButton.click();
         await expect(history).toBeVisible();
+
+        await resize(720);
+        await expect(historyButton).toHaveAccessibleName('Show chat history');
+        await expect(history).toBeHidden();
+        await historyButton.press('Enter');
+        await expect(sidebar).toBeVisible();
+        await expect(historyButton).toBeFocused();
+        await expect(historyButton).toHaveAccessibleName('Hide chat history');
     });
 
     test('should select chat from history', async ({mount, page}) => {

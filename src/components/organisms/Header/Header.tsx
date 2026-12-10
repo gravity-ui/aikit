@@ -5,6 +5,7 @@ import {
     ChevronsExpandUpRight,
     ClockArrowRotateLeft,
     Ellipsis,
+    LayoutSideContentLeft,
     Plus,
     Sparkles,
     Xmark,
@@ -91,7 +92,7 @@ export function Header(props: HeaderProps) {
         actionTooltipTexts,
     } = useHeader(props);
 
-    const historyActivity = props.historyActivity;
+    const {historyActivity, historySidebarExpanded} = props;
     const [isMenuSheetVisible, setIsMenuSheetVisible] = useState(false);
     const menuSheetId = useUniqId();
     const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -137,11 +138,15 @@ export function Header(props: HeaderProps) {
     const renderBaseAction = useCallback(
         (action: ActionItem, ref?: React.RefObject<HTMLElement>) => {
             const actionId = action.id as HeaderAction;
+            const isHistory = actionId === HeaderAction.History;
+            const sidebarExpanded = isHistory ? historySidebarExpanded : undefined;
+            const defaultIcon =
+                sidebarExpanded === undefined ? ACTION_ICONS[actionId] : LayoutSideContentLeft;
             const IconComponent =
                 actionIcons?.[actionId] ??
                 (actionId === HeaderAction.Folding && action.foldingState
                     ? FOLDING_ICONS[action.foldingState]
-                    : ACTION_ICONS[actionId]);
+                    : defaultIcon);
 
             if (!IconComponent) {
                 return null;
@@ -161,7 +166,12 @@ export function Header(props: HeaderProps) {
             // Determine ref for history button
             const buttonRef = action.id === HeaderAction.History ? ref : undefined;
 
-            const isHistory = actionId === HeaderAction.History;
+            if (sidebarExpanded !== undefined) {
+                tooltipKey = sidebarExpanded
+                    ? 'action-tooltip-hide-history'
+                    : 'action-tooltip-show-history';
+            }
+
             let activityText: string | undefined;
             if (isHistory && historyActivity) {
                 if (historyActivity.isGenerating) {
@@ -186,6 +196,7 @@ export function Header(props: HeaderProps) {
                     ref={buttonRef as React.Ref<HTMLButtonElement>}
                     tooltipTitle={label}
                     aria-label={label}
+                    aria-expanded={sidebarExpanded}
                     size={actionSize}
                     view="flat"
                     disabled={action.disabled}
@@ -211,7 +222,16 @@ export function Header(props: HeaderProps) {
                 </ActionButton>
             );
         },
-        [actionIcons, actionQa, actionSize, actionTooltipTexts, historyActivity, iconSize, t],
+        [
+            actionIcons,
+            actionQa,
+            actionSize,
+            actionTooltipTexts,
+            historyActivity,
+            historySidebarExpanded,
+            iconSize,
+            t,
+        ],
     );
 
     // Render additional action
