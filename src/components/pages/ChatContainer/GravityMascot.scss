@@ -6,6 +6,7 @@
 
     svg {
         display: block;
+        overflow: visible;
         width: 100%;
         height: 100%;
     }
@@ -20,8 +21,358 @@
         height: var(--g-aikit-mascot-chat-size, 4rem);
     }
 
-    // Override the animations embedded in SVG files for static story fixtures.
-    &#{&}_animation_off * {
-        animation: none;
+    .mascot-part {
+        transform-origin: 0 0;
+    }
+
+    .mascot-eye {
+        transform-origin: 0 0;
+    }
+
+    .mascot-error {
+        opacity: 0;
+    }
+
+    [data-state='reading'] .mascot-pupil {
+        transform: translateY(3.5px);
+    }
+
+    [data-state='sleeping'] .mascot-eye {
+        transform: scaleY(0.17);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        [data-state='idle'] {
+            .mascot-part {
+                animation: g-aikit-mascot-breathe 2.4s ease-in-out infinite;
+                animation-delay: calc(var(--mascot-part) * -0.46s);
+            }
+
+            .mascot-eye {
+                animation: g-aikit-mascot-blink 3.6s ease-in-out infinite;
+            }
+
+            .mascot-pupil {
+                animation: g-aikit-mascot-look 7.2s ease-in-out infinite;
+            }
+        }
+
+        [data-state='reading'] {
+            .mascot-eye {
+                animation: g-aikit-mascot-blink 2.6s ease-in-out infinite;
+            }
+
+            .mascot-pupil {
+                animation: g-aikit-mascot-read 2.6s ease-in-out infinite;
+            }
+        }
+
+        [data-state='reveal'] .mascot-part {
+            animation: g-aikit-mascot-reveal 0.34s ease-out both;
+            animation-delay: calc(var(--mascot-part) * 0.045s);
+        }
+
+        [data-state='thinking'] {
+            &[data-shape='pair'] .mascot-part {
+                animation: g-aikit-mascot-swap 1.8s ease-in-out infinite;
+            }
+
+            &[data-shape='loader'] .mascot-body-motion {
+                animation: g-aikit-mascot-wave 1.2s ease-in-out infinite;
+                animation-delay: calc(var(--mascot-part) * -0.18s);
+            }
+
+            &[data-shape='loader'] .mascot-eye {
+                animation: g-aikit-mascot-wave-eye 1.2s ease-in-out infinite;
+                animation-delay: calc(var(--mascot-part) * -0.18s);
+            }
+
+            &[data-shape='tiles'] .mascot-part {
+                animation: g-aikit-mascot-tile-shift 2.4s ease-in-out infinite;
+            }
+
+            &[data-shape='tiles'] > g:last-child .mascot-part {
+                animation-name: g-aikit-mascot-tile-hop;
+            }
+
+            &[data-shape='fan'] .mascot-part {
+                animation: g-aikit-mascot-fan 1.2s ease-in-out infinite;
+            }
+
+            &[data-shape='brackets'] {
+                .mascot-part_body {
+                    animation: g-aikit-mascot-brackets 1s ease-in-out infinite;
+                }
+
+                .mascot-pupil {
+                    animation: g-aikit-mascot-look 1s ease-in-out infinite;
+                }
+            }
+
+            &[data-shape='segments'] .mascot-part {
+                animation: g-aikit-mascot-segments 1.6s ease-in-out infinite;
+                animation-delay: calc(var(--mascot-part) * 0.16s);
+            }
+        }
+
+        [data-state='done'] .mascot-part {
+            animation: g-aikit-mascot-jump 0.48s ease-in-out both;
+            animation-delay: calc(var(--mascot-part) * 0.035s);
+        }
+
+        [data-state='listening'] .mascot-part {
+            animation: g-aikit-mascot-listen 1s ease-in-out infinite;
+            animation-delay: calc(var(--mascot-part) * -0.35s);
+        }
+
+        [data-state='speaking'] {
+            .mascot-part {
+                animation: g-aikit-mascot-speak 0.32s ease-in-out infinite;
+                animation-delay: calc(var(--mascot-part) * -0.11s);
+            }
+
+            .mascot-pupil {
+                animation: g-aikit-mascot-look 2.2s ease-in-out infinite;
+            }
+        }
+
+        [data-state='error'] {
+            .mascot-part {
+                animation: g-aikit-mascot-shake 0.82s ease-out both;
+            }
+
+            .mascot-error {
+                animation: g-aikit-mascot-flash 0.82s ease-out both;
+            }
+
+            .mascot-pupil {
+                animation: g-aikit-mascot-error-look 0.82s ease-out both;
+            }
+        }
+
+        [data-state='stopped'] {
+            .mascot-part {
+                animation: g-aikit-mascot-stop 0.32s ease-out both;
+            }
+
+            .mascot-part_wink .mascot-eye {
+                animation: g-aikit-mascot-wink 0.32s ease-out both;
+            }
+        }
+
+        [data-state='sleeping'] .mascot-part {
+            animation: g-aikit-mascot-sleep 4.2s ease-in-out infinite;
+            animation-delay: calc(var(--mascot-part) * -0.4s);
+        }
+    }
+}
+
+@keyframes g-aikit-mascot-breathe {
+    50% {
+        transform: scale(0.975, 1.025);
+    }
+}
+
+@keyframes g-aikit-mascot-blink {
+    0%,
+    74%,
+    79%,
+    100% {
+        transform: scaleY(1);
+    }
+    76.5% {
+        transform: scaleY(0.1);
+    }
+}
+
+@keyframes g-aikit-mascot-look {
+    25% {
+        transform: translate(4px, 1px);
+    }
+    75% {
+        transform: translate(-4px, -1px);
+    }
+}
+
+@keyframes g-aikit-mascot-read {
+    0%,
+    50%,
+    100% {
+        transform: translate(0, 3.5px);
+    }
+    25% {
+        transform: translate(3.75px, 3.5px);
+    }
+    75% {
+        transform: translate(-3.75px, 3.5px);
+    }
+}
+
+@keyframes g-aikit-mascot-reveal {
+    0% {
+        transform: scale(0);
+    }
+    72% {
+        transform: scale(1.09);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes g-aikit-mascot-swap {
+    0%,
+    100% {
+        transform: translate(0);
+    }
+    25% {
+        transform: translate(
+            calc(var(--mascot-direction) * -32px),
+            calc(27px * (var(--mascot-direction) - 1))
+        );
+    }
+    50% {
+        transform: translateX(calc(var(--mascot-direction) * -64px));
+    }
+    75% {
+        transform: translate(
+            calc(var(--mascot-direction) * -32px),
+            calc(-27px * (var(--mascot-direction) + 1))
+        );
+    }
+}
+
+@keyframes g-aikit-mascot-wave {
+    45% {
+        transform: scaleY(1.36);
+    }
+}
+
+@keyframes g-aikit-mascot-wave-eye {
+    45% {
+        transform: translateY(-18px);
+    }
+}
+
+@keyframes g-aikit-mascot-tile-shift {
+    33% {
+        transform: translateX(14.5px);
+    }
+    67% {
+        transform: translateX(29px);
+    }
+}
+
+@keyframes g-aikit-mascot-tile-hop {
+    16% {
+        transform: translate(-36px, -55px);
+    }
+    33% {
+        transform: translateX(-72.5px);
+    }
+    50% {
+        transform: translate(-101px, -55px);
+    }
+    67% {
+        transform: translateX(-116px);
+    }
+    83% {
+        transform: translate(-58px, -70px);
+    }
+}
+
+@keyframes g-aikit-mascot-fan {
+    50% {
+        transform: translateX(calc(var(--mascot-direction) * 5px))
+            rotate(calc(var(--mascot-direction) * 11deg));
+    }
+}
+
+@keyframes g-aikit-mascot-brackets {
+    50% {
+        transform: translateX(calc(var(--mascot-direction) * 7px)) scaleY(1.06);
+    }
+}
+
+@keyframes g-aikit-mascot-segments {
+    36% {
+        transform: translateY(-4px);
+    }
+}
+
+@keyframes g-aikit-mascot-jump {
+    15%,
+    79% {
+        transform: scale(1.1, 0.85);
+    }
+    46% {
+        transform: translateY(-38px) scale(0.95, 1.06);
+    }
+}
+
+@keyframes g-aikit-mascot-listen {
+    50% {
+        transform: scale(1.09);
+    }
+}
+
+@keyframes g-aikit-mascot-speak {
+    45% {
+        transform: scale(0.965, 1.07);
+    }
+}
+
+@keyframes g-aikit-mascot-shake {
+    14%,
+    39% {
+        transform: translateX(calc(var(--mascot-direction) * 5px));
+    }
+    26%,
+    56% {
+        transform: translateX(calc(var(--mascot-direction) * -4px));
+    }
+    73% {
+        transform: translateX(calc(var(--mascot-direction) * 2px));
+    }
+}
+
+@keyframes g-aikit-mascot-flash {
+    12% {
+        opacity: 0.8;
+    }
+}
+
+@keyframes g-aikit-mascot-error-look {
+    22% {
+        transform: translate(3px, 2px);
+    }
+    44% {
+        transform: translate(-3px, 2px);
+    }
+    66% {
+        transform: translate(0, -2px);
+    }
+}
+
+@keyframes g-aikit-mascot-stop {
+    45% {
+        transform: translateX(2.5px) rotate(4deg);
+    }
+}
+
+@keyframes g-aikit-mascot-wink {
+    20%,
+    63% {
+        transform: scaleY(0.1);
+    }
+}
+
+@keyframes g-aikit-mascot-sleep {
+    0%,
+    100% {
+        transform: rotate(calc(var(--mascot-direction) * -6deg)) scaleY(0.94);
+    }
+    50% {
+        transform: rotate(calc(var(--mascot-direction) * -6deg)) scaleY(0.98);
     }
 }

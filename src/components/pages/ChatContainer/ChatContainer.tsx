@@ -32,7 +32,7 @@ import {History} from '../../templates/History';
 
 import {ChatExportDialog} from './ChatExportDialog';
 import {ChatLayout} from './ChatLayout';
-import {defaultGravityMascots} from './GravityMascot';
+import {createGravityMascots} from './GravityMascot';
 import {
     normalizeChatContainerQa,
     resolveChatContainerQa,
@@ -395,12 +395,12 @@ export function ChatContainer(props: ChatContainerProps) {
         () =>
             resolveMascotCollection(
                 resolveMascotCollection(
-                    showMascot ? defaultGravityMascots : undefined,
+                    showMascot ? createGravityMascots(mascotConfig?.builtIn) : undefined,
                     mascotConfig?.defaultMascots,
                 ),
                 mascotConfig?.mascots,
             ),
-        [showMascot, mascotConfig?.defaultMascots, mascotConfig?.mascots],
+        [showMascot, mascotConfig?.builtIn, mascotConfig?.defaultMascots, mascotConfig?.mascots],
     );
     const mascotView = hookState.chatContentView === 'empty' ? 'hero' : 'chat';
     const mascotNode = useMemo(() => {

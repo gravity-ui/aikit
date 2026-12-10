@@ -828,6 +828,63 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expectScreenshot({nameSuffix: 'chat'});
     });
 
+    test('should distinguish listening from idle with reduced motion', async ({mount, page}) => {
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        const chat = await mount(
+            <ChatContainerStories.WithMascot mascotConfig={{stateOverride: 'listening'}} />,
+        );
+
+        await page.locator('textarea').fill('Start a conversation');
+        await page.locator('textarea').press('Enter');
+
+        const listening = page.locator('svg[data-state="listening"]');
+        const rings = listening.locator('.mascot-listening-ring');
+        await expect(rings).toHaveCount(2);
+        await expect(rings.first()).toBeVisible();
+        await expect(rings.first()).toHaveCSS('stroke', 'rgb(0, 0, 0)');
+        await expect(listening.locator('.mascot-part').first()).toHaveCSS('animation-name', 'none');
+
+        await chat.update(
+            <ChatContainerStories.WithMascot mascotConfig={{stateOverride: 'idle'}} />,
+        );
+        await expect(page.locator('svg[data-state="idle"]')).toBeVisible();
+        await expect(page.locator('.mascot-listening-ring')).toHaveCount(0);
+    });
+
+    test('should apply mascot appearance per chat', async ({mount, page, expectScreenshot}) => {
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        await mount(
+            <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', height: '70vh'}}>
+                <ChatContainerStories.MascotColors />
+                <ChatContainerStories.MascotColors
+                    role="analyst"
+                    shape="fan"
+                    blur="none"
+                    bodyCenterColor="#F7BD8A"
+                />
+            </div>,
+        );
+
+        const developer = page.locator('svg[data-shape="brackets"]');
+        const custom = page.locator('svg[data-shape="fan"]');
+        await expect(developer).toBeVisible();
+        await expect(custom).toBeVisible();
+        await expect(developer.locator('stop').first()).toHaveCSS(
+            'stop-color',
+            'rgb(217, 110, 255)',
+        );
+        await expect(custom.locator('stop').first()).toHaveCSS('stop-color', 'rgb(247, 189, 138)');
+        await expect(developer.locator('mask')).toHaveCount(5);
+        await expect(custom.locator('filter')).toHaveCount(0);
+
+        const gradientIds = await page
+            .locator('svg[data-shape] radialGradient')
+            .evaluateAll((gradients) => gradients.map((gradient) => gradient.id));
+        expect(new Set(gradientIds).size).toBe(2);
+
+        await expectScreenshot();
+    });
+
     test('should align a chat mascot with the left edge of assistant messages', async ({
         mount,
         page,
@@ -836,6 +893,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
             <ChatContainer
                 messages={[{id: 'assistant', role: 'assistant', content: 'Message'}]}
                 onSendMessage={async () => {}}
+                showMascot
                 mascotConfig={{
                     stateOverride: 'idle',
                     mascots: {chat: {idle: <div aria-label="Chat mascot">Mascot</div>}},

@@ -25,3 +25,11 @@ export type {
     ChatScreenLeaveIntent,
     ChatScreenNavigationProps,
 } from './screenTypes';
+
+export type {
+    BuiltInMascotBlur,
+    BuiltInMascotColors,
+    BuiltInMascotConfig,
+    BuiltInMascotRole,
+    BuiltInMascotShape,
+} from './builtInMascot';
