@@ -363,7 +363,17 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(history.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
         await expect(history.getByRole('img', {name: 'New responses available'})).toBeVisible();
         await expect(history.getByRole('img', {name: 'Generating a response'})).toBeVisible();
+        const historyButtonSpinner = historyButton.locator('.g-aikit-header__activity-spinner');
+        await expect(historyButton).toHaveAccessibleName('Hide chat history');
+        await expect(historyButtonSpinner).toHaveCount(0);
         await expectScreenshot({component: example.locator('.g-aikit-chat-container')});
+
+        await historyButton.click();
+        await expect(history).toBeHidden();
+        await expect(historyButton).toHaveAccessibleName('Show chat history');
+        await expect(historyButtonSpinner).toHaveCount(0);
+        await historyButton.click();
+        await expect(history.getByRole('img', {name: 'Generating a response'})).toBeVisible();
 
         await history.getByText('That was a beautiful poem about autumn.').click();
         await expect(example.getByText(/opening stanza/)).toBeVisible();
