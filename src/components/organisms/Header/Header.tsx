@@ -253,14 +253,17 @@ export function Header(props: HeaderProps) {
                     : 'action-tooltip-show-history';
             }
 
+            const showHistorySpinner =
+                sidebarExpanded === undefined && historyActivity?.isGenerating;
+            const showHistoryUnread = !historyActivity?.isGenerating && historyActivity?.hasUnread;
             let activityText: string | undefined;
             if (isHistory && historyActivity) {
-                if (historyActivity.isGenerating) {
+                if (showHistorySpinner) {
                     activityText = i18n('activity-generating');
                     if (historyActivity.hasUnread) {
                         activityText = i18n('activity-generating-unread');
                     }
-                } else if (historyActivity.hasUnread) {
+                } else if (showHistoryUnread) {
                     activityText = i18n('activity-unread');
                 }
             }
@@ -290,12 +293,10 @@ export function Header(props: HeaderProps) {
                             <Icon data={IconComponent} size={iconSize} />
                             {isHistory && historyActivity && (
                                 <span className={b('activity')} aria-hidden>
-                                    {historyActivity.isGenerating && (
+                                    {showHistorySpinner && (
                                         <Spin size="xs" className={b('activity-spinner')} />
                                     )}
-                                    {!historyActivity.isGenerating && historyActivity.hasUnread && (
-                                        <span className={b('unread-dot')} />
-                                    )}
+                                    {showHistoryUnread && <span className={b('unread-dot')} />}
                                 </span>
                             )}
                         </span>
