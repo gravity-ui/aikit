@@ -312,13 +312,30 @@ import type {ChatType, TMessage, TSubmitData} from '@gravity-ui/aikit';
 
 ## Mascot support
 
-Enable the built-in Gravity mascot with
-`showMascot`. The animated SVGs ship with AIKit and need no asset URLs or custom renderer.
+Enable the built-in Gravity UI mascot with `showMascot`. Its animated SVG renders on the welcome screen and in the conversation.
 The mascot is disabled by default. Its SVG renderer loads on demand when a built-in
 mascot first appears; a placeholder preserves the mascot's size while it loads.
 
 ```tsx
 <ChatContainer messages={messages} onSendMessage={handleSend} showMascot />
+```
+
+Choose a preset with `mascotConfig.builtIn.role`. The available roles are
+`assistant` (pair, default), `developer` (brackets), `analyst` (tiles),
+`monitoring` (loader), `researcher` (fan), and `orchestrator` (segments).
+Each chat can select its own preset. Use `shape` to replace the preset's shape,
+`colors` to override individual palette entries, and `blur` to choose between
+`none` (default), `uniform`, and `progressive`.
+
+```tsx
+<ChatContainer
+  messages={messages}
+  onSendMessage={handleSend}
+  showMascot
+  mascotConfig={{
+    builtIn: {role: 'developer', shape: 'fan', blur: 'uniform', colors: {bodyCenter: '#D6FFF4'}},
+  }}
+/>
 ```
 
 The existing `mascotConfig` API continues to work without `showMascot`. When both are supplied,
@@ -1142,17 +1159,16 @@ function App() {
 The SVGs render inline, so these variables can be set on `ChatContainer` or any ancestor.
 The built-in mascot is decorative and respects `prefers-reduced-motion`.
 
-Try **pages/ChatContainer → MascotColors** in Storybook: the four color controls
-update the CSS variables live. Send a message to see the same colors in chat.
+Try **pages/ChatContainer → MascotColors** to select a role, shape, palette, and blur. Explicit `builtIn.colors` override the inherited CSS variables. Send a message to see the same colors in chat.
 
-| Variable                             | Default   | Description                            |
-| ------------------------------------ | --------- | -------------------------------------- |
-| `--g-aikit-mascot-body-center-color` | `#FFFF00` | Center color of the body gradient      |
-| `--g-aikit-mascot-body-edge-color`   | `#FF3377` | Edge color of the body gradient        |
-| `--g-aikit-mascot-eye-color`         | `#FFFFFF` | Eye color                              |
-| `--g-aikit-mascot-pupil-color`       | `#000000` | Pupil and listening ring color         |
-| `--g-aikit-mascot-hero-size`         | `8rem`    | Width and height of the welcome mascot |
-| `--g-aikit-mascot-chat-size`         | `4rem`    | Width and height of the chat mascot    |
+| Variable                             | Default      | Description                            |
+| ------------------------------------ | ------------ | -------------------------------------- |
+| `--g-aikit-mascot-body-center-color` | Role palette | Center color of the body gradient      |
+| `--g-aikit-mascot-body-edge-color`   | Role palette | Edge color of the body gradient        |
+| `--g-aikit-mascot-eye-color`         | `#FFFFFF`    | Eye color                              |
+| `--g-aikit-mascot-pupil-color`       | `#000000`    | Pupil color                            |
+| `--g-aikit-mascot-hero-size`         | `8rem`       | Width and height of the welcome mascot |
+| `--g-aikit-mascot-chat-size`         | `4rem`       | Width and height of the chat mascot    |
 
 ```css
 .custom-chat {
@@ -1392,15 +1408,11 @@ prompt input and scrolls inside itself instead of pushing the input out of the c
 
 ## Implementation Details
 
-The built-in mascot source files live in `ChatContainer/assets/*.svg`. Run
-`npm run generate:mascot` after editing an SVG. SVGR generates React components in
-`assets/generated/`; commit those files together with their SVG sources and do not
-edit them by hand. `npm run generate:mascot:check` verifies that the generated files
-are current without rewriting them, and CI runs this check. Published builds contain
-the generated JavaScript, so consumers do not need an SVG loader.
-The renderer and SVG components are imported dynamically, allowing browser bundlers
-to keep them in a separate chunk. Disabled mascots and custom renderers do not load
-that module.
+The bundled SVG renderer loads dynamically when a built-in mascot appears.
+The Gravity UI prototype SVGs are generated as React components and split by shape.
+Gradient IDs are scoped to each rendered instance. Regenerate the assets with
+`node scripts/generate-gravity-mascot-assets.cjs <prototype-html>` using the pinned
+prototype HTML. Add `--check` to verify the generated files.
 
 The component uses the `useChatContainer` hook for state management:
 
