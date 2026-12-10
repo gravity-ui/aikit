@@ -69,7 +69,7 @@ export function useMarkdownTransform(
 
             for (const block of blocks) {
                 let html = cache.get(block);
-                if (!html) {
+                if (html === undefined) {
                     try {
                         const result = transform(block, transformOptions);
                         html = result.result.html;
