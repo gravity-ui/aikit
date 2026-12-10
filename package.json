@@ -849,6 +849,7 @@
     "rimraf": "^6.0.1",
     "sass": "^1.71.1",
     "sass-loader": "^14.1.1",
+    "saxes": "^6.0.0",
     "storybook": "^9.0.5",
     "storybook-addon-mock-date": "^1.0.2",
     "style-loader": "^3.3.4",

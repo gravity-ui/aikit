@@ -58,9 +58,9 @@ function MascotSvg({
                 data-state={state}
                 viewBox={asset.viewBox}
                 focusable="false"
-                // The SVG markup comes from bundled, generated assets. Props only set CSS colors.
-                dangerouslySetInnerHTML={{__html: artwork.replace(/__MASCOT_ID__/g, id)}}
-            />
+            >
+                {artwork(id)}
+            </svg>
         </div>
     );
 }

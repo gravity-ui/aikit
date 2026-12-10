@@ -828,6 +828,36 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expectScreenshot({nameSuffix: 'chat'});
     });
 
+    test('should render a lazy mascot with strict Trusted Types', async ({mount, page}) => {
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        const chat = await mount(<ChatContainerStories.WithMascot showMascot={false} />);
+
+        const blocksStringHtml = await page.evaluate(() => {
+            const policy = document.createElement('meta');
+            policy.httpEquiv = 'Content-Security-Policy';
+            policy.content = "require-trusted-types-for 'script'; trusted-types 'none'";
+            document.head.append(policy);
+
+            try {
+                document.createElement('div').innerHTML = '<span></span>';
+                return false;
+            } catch (error) {
+                return error instanceof TypeError;
+            }
+        });
+        expect(blocksStringHtml).toBe(true);
+
+        await chat.update(<ChatContainerStories.WithMascot showMascot />);
+        await expect(
+            page.locator('svg.g-aikit-mascot-heroIdle .mascot-body').first(),
+        ).toBeVisible();
+
+        await page.emulateMedia({reducedMotion: 'no-preference'});
+        await expect(
+            page.locator('svg.g-aikit-mascot-heroIdle animateTransform').first(),
+        ).toBeAttached();
+    });
+
     test('should distinguish listening from idle with reduced motion', async ({mount, page}) => {
         await page.emulateMedia({reducedMotion: 'reduce'});
         const chat = await mount(
