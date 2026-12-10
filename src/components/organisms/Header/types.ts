@@ -61,6 +61,8 @@ export type HeaderProps = {
     actionsDisabled?: boolean;
     handleNewChat?: () => void;
     handleHistoryToggle?: () => void;
+    /** Expanded state when the history button controls a sidebar. */
+    historySidebarExpanded?: boolean;
     /** Shared activity summary; the history button remains available during generation. */
     historyActivity?: Pick<ChatActivitySnapshot, 'isGenerating' | 'hasUnread'>;
     handleFolding?: (value: 'collapsed' | 'opened') => void;
@@ -91,9 +93,8 @@ export type HeaderProps = {
     showSheetTitle?: boolean;
 
     /**
-     * Notification callback fired by ChatContainer when the history popup is toggled
-     * via the Header action button. Receives the next open state (the value the chat
-     * will be in after the toggle).
+     * Called by ChatContainer when the header button toggles the history popup, sheet, or sidebar.
+     * Receives the next open state.
      */
     onHistoryToggle?: (open: boolean) => void;
 
