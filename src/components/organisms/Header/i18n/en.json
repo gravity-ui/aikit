@@ -1,6 +1,8 @@
 {
   "action-tooltip-newChat": "New chat",
   "action-tooltip-history": "History",
+  "action-tooltip-hide-history": "Hide chat history",
+  "action-tooltip-show-history": "Show chat history",
   "action-tooltip-folding-collapsed": "Expand",
   "action-tooltip-folding-opened": "Collapse",
   "action-tooltip-close": "Close",
