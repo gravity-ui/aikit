@@ -1,198 +1,111 @@
-import {type CSSProperties, useId} from 'react';
+import {type CSSProperties, lazy, useId, useSyncExternalStore} from 'react';
 
 import {block} from '../../../utils/cn';
 
 import type {GravityMascotProps} from './GravityMascot';
-import {gravityMascotPresets, gravityMascotShapes} from './gravityMascotShapes';
+import type {BuiltInMascotBlur, BuiltInMascotShape} from './builtInMascot';
+import type {GravityMascotAsset} from './gravityMascotAsset';
+import {gravityMascotPresets} from './gravityMascotPresets';
 
 const b = block('chat-container');
-const blurSteps = [0, 1.5, 3, 4.5, 6];
+const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 
-export function GravityMascotRenderer({state, view, appearance}: GravityMascotProps) {
+function subscribeToReducedMotion(callback: () => void) {
+    const media = window.matchMedia(reducedMotionQuery);
+    media.addEventListener('change', callback);
+    return () => media.removeEventListener('change', callback);
+}
+
+function getReducedMotion() {
+    return window.matchMedia(reducedMotionQuery).matches;
+}
+
+function getServerReducedMotion() {
+    return true;
+}
+
+type MascotSvgProps = Pick<GravityMascotProps, 'state' | 'view'> & {
+    shape: BuiltInMascotShape;
+    blur: BuiltInMascotBlur;
+    style: CSSProperties;
+};
+
+function MascotSvg({
+    asset,
+    state,
+    view,
+    shape,
+    blur,
+    style,
+}: MascotSvgProps & {asset: GravityMascotAsset}) {
     const id = `gravity-mascot-${useId().replace(/:/g, '')}`;
-    const role = appearance?.role ?? 'assistant';
-    const preset = gravityMascotPresets[role];
-    const shape = appearance?.shape ?? preset.shape;
-    const blur = appearance?.blur ?? 'progressive';
-    const parts = gravityMascotShapes[shape];
-    const colors = appearance?.colors;
-    const lastEye = parts.map((part) => Boolean(part.eye)).lastIndexOf(true);
-    const bodyCenter =
-        colors?.bodyCenter ?? `var(--g-aikit-mascot-body-center-color, ${preset.bodyCenter})`;
-    const bodyEdge =
-        colors?.bodyEdge ?? `var(--g-aikit-mascot-body-edge-color, ${preset.bodyEdge})`;
-    const eyeColor = colors?.eye ?? 'var(--g-aikit-mascot-eye-color, #fff)';
-    const pupilColor = colors?.pupil ?? 'var(--g-aikit-mascot-pupil-color, #000)';
+    const reducedMotion = useSyncExternalStore(
+        subscribeToReducedMotion,
+        getReducedMotion,
+        getServerReducedMotion,
+    );
+    const stillState =
+        state === 'reading' || state === 'sleeping' || state === 'listening' ? state : 'idle';
+    const artwork = reducedMotion ? asset.still[stillState] : asset.motion[state];
     const stateClass = `${view}${state[0].toUpperCase()}${state.slice(1)}`;
 
     return (
-        <div className={b('default-mascot', {view})} aria-hidden="true">
+        <div className={b('default-mascot', {view, blur})} style={style} aria-hidden="true">
             <svg
+                key={`${state}-${reducedMotion}`}
                 className={`g-aikit-mascot-${stateClass}`}
                 data-shape={shape}
                 data-state={state}
-                viewBox="-80 -72 160 76"
+                viewBox={asset.viewBox}
                 focusable="false"
-            >
-                <defs>
-                    <radialGradient
-                        id={`${id}-body`}
-                        cx="0"
-                        cy="0"
-                        r="1"
-                        gradientUnits="userSpaceOnUse"
-                        gradientTransform="translate(-35 -53) rotate(33.6363) scale(91 74)"
-                    >
-                        <stop offset="2.87%" stopColor={bodyCenter} />
-                        <stop offset="100%" stopColor={bodyEdge} />
-                    </radialGradient>
-                    {blur === 'uniform' && (
-                        <filter id={`${id}-uniform`} x="-50%" y="-50%" width="200%" height="200%">
-                            <feGaussianBlur stdDeviation={2.5} />
-                        </filter>
-                    )}
-                    {blur === 'progressive' &&
-                        blurSteps.map((deviation, index) => (
-                            <g key={deviation}>
-                                {deviation > 0 && (
-                                    <filter
-                                        id={`${id}-blur-${index}`}
-                                        filterUnits="userSpaceOnUse"
-                                        x="-108"
-                                        y="-102"
-                                        width="216"
-                                        height="130"
-                                    >
-                                        <feGaussianBlur stdDeviation={deviation} />
-                                    </filter>
-                                )}
-                                <linearGradient
-                                    id={`${id}-fade-${index}`}
-                                    gradientUnits="userSpaceOnUse"
-                                    x1="-72"
-                                    x2="72"
-                                >
-                                    {blurSteps.map((stopDeviation, stop) => (
-                                        <stop
-                                            key={stopDeviation}
-                                            offset={stop / 4}
-                                            stopColor={stop === 4 - index ? '#fff' : '#000'}
-                                        />
-                                    ))}
-                                </linearGradient>
-                                <mask
-                                    id={`${id}-mask-${index}`}
-                                    maskUnits="userSpaceOnUse"
-                                    x="-108"
-                                    y="-102"
-                                    width="216"
-                                    height="130"
-                                >
-                                    <rect
-                                        x="-108"
-                                        y="-102"
-                                        width="216"
-                                        height="130"
-                                        fill={`url(#${id}-fade-${index})`}
-                                    />
-                                </mask>
-                            </g>
-                        ))}
-                </defs>
-                {parts.map(({x, y, path, stroke, eye}, index) => {
-                    const pathId = `${id}-part-${index}`;
-                    const style = {
-                        '--mascot-part': index,
-                        '--mascot-direction': index < (parts.length - 1) / 2 ? -1 : 1,
-                    } as CSSProperties;
-                    return (
-                        <g key={x} transform={`translate(${x} ${y})`}>
-                            <g
-                                className={`mascot-part${path ? ' mascot-part_body' : ''}${index === lastEye ? ' mascot-part_wink' : ''}`}
-                                style={style}
-                            >
-                                {path && (
-                                    <g className="mascot-body-motion">
-                                        <g transform={`translate(${-x} ${-y})`}>
-                                            <defs>
-                                                <path
-                                                    id={pathId}
-                                                    d={path}
-                                                    transform={`translate(${x} ${y})`}
-                                                />
-                                            </defs>
-                                            <g
-                                                fill={stroke ? 'none' : `url(#${id}-body)`}
-                                                stroke={stroke ? `url(#${id}-body)` : undefined}
-                                                strokeWidth={stroke ? 9 : undefined}
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                            >
-                                                {blur === 'progressive' ? (
-                                                    blurSteps.map((deviation, step) => (
-                                                        <g
-                                                            key={deviation}
-                                                            mask={`url(#${id}-mask-${step})`}
-                                                        >
-                                                            <use
-                                                                href={`#${pathId}`}
-                                                                filter={
-                                                                    step
-                                                                        ? `url(#${id}-blur-${step})`
-                                                                        : undefined
-                                                                }
-                                                            />
-                                                        </g>
-                                                    ))
-                                                ) : (
-                                                    <use
-                                                        href={`#${pathId}`}
-                                                        filter={
-                                                            blur === 'uniform'
-                                                                ? `url(#${id}-uniform)`
-                                                                : undefined
-                                                        }
-                                                    />
-                                                )}
-                                            </g>
-                                            <use
-                                                href={`#${pathId}`}
-                                                className="mascot-error"
-                                                fill={stroke ? 'none' : '#E5325D'}
-                                                stroke={stroke ? '#E5325D' : undefined}
-                                                strokeWidth={stroke ? 9 : undefined}
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                            />
-                                        </g>
-                                    </g>
-                                )}
-                                {eye && (
-                                    <g transform={`translate(${eye.x} ${eye.y})`}>
-                                        <g className="mascot-eye">
-                                            <circle r="13" fill={eyeColor} />
-                                            {state === 'listening' && (
-                                                <circle
-                                                    className="mascot-listening-ring"
-                                                    r="11"
-                                                    fill="none"
-                                                    stroke={pupilColor}
-                                                    strokeWidth="2"
-                                                />
-                                            )}
-                                            <circle
-                                                className="mascot-pupil"
-                                                r="6.5"
-                                                fill={pupilColor}
-                                            />
-                                        </g>
-                                    </g>
-                                )}
-                            </g>
-                        </g>
-                    );
-                })}
-            </svg>
+                // The SVG markup comes from bundled, generated assets. Props only set CSS colors.
+                dangerouslySetInnerHTML={{__html: artwork.replace(/__MASCOT_ID__/g, id)}}
+            />
         </div>
+    );
+}
+
+function lazyShape(load: () => Promise<{asset: GravityMascotAsset}>) {
+    return lazy(async () => {
+        const {asset} = await load();
+        return {
+            default: function LoadedMascotShape(props: MascotSvgProps) {
+                return <MascotSvg asset={asset} {...props} />;
+            },
+        };
+    });
+}
+
+const shapes = {
+    pair: lazyShape(() => import('./gravityMascotAssets/pair.js')),
+    brackets: lazyShape(() => import('./gravityMascotAssets/brackets.js')),
+    tiles: lazyShape(() => import('./gravityMascotAssets/tiles.js')),
+    loader: lazyShape(() => import('./gravityMascotAssets/loader.js')),
+    fan: lazyShape(() => import('./gravityMascotAssets/fan.js')),
+    segments: lazyShape(() => import('./gravityMascotAssets/segments.js')),
+};
+
+export function GravityMascotRenderer({state, view, appearance}: GravityMascotProps) {
+    const preset = gravityMascotPresets[appearance?.role ?? 'assistant'];
+    const shape = appearance?.shape ?? preset.shape;
+    const Shape = shapes[shape];
+    const colors = appearance?.colors;
+    const style = {
+        '--mascot-body-center':
+            colors?.bodyCenter ?? `var(--g-aikit-mascot-body-center-color, ${preset.bodyCenter})`,
+        '--mascot-body-edge':
+            colors?.bodyEdge ?? `var(--g-aikit-mascot-body-edge-color, ${preset.bodyEdge})`,
+        '--mascot-eye': colors?.eye ?? 'var(--g-aikit-mascot-eye-color, #fff)',
+        '--mascot-pupil': colors?.pupil ?? 'var(--g-aikit-mascot-pupil-color, #000)',
+    } as CSSProperties;
+
+    return (
+        <Shape
+            state={state}
+            view={view}
+            shape={shape}
+            blur={appearance?.blur ?? 'none'}
+            style={style}
+        />
     );
 }

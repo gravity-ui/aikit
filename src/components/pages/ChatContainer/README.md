@@ -325,7 +325,7 @@ Choose a preset with `mascotConfig.builtIn.role`. The available roles are
 `monitoring` (loader), `researcher` (fan), and `orchestrator` (segments).
 Each chat can select its own preset. Use `shape` to replace the preset's shape,
 `colors` to override individual palette entries, and `blur` to choose between
-`progressive` (default), `uniform`, and `none`.
+`none` (default), `uniform`, and `progressive`.
 
 ```tsx
 <ChatContainer
@@ -1407,7 +1407,10 @@ prompt input and scrolls inside itself instead of pushing the input out of the c
 ## Implementation Details
 
 The bundled SVG renderer loads dynamically when a built-in mascot appears.
-Its gradient, mask, and shape IDs are scoped to each rendered instance.
+Its SVG assets come from the Gravity UI prototype exporter and are split by shape.
+Gradient IDs are scoped to each rendered instance. Regenerate the assets with
+`node scripts/generate-gravity-mascot-assets.cjs <prototype-html>` using the pinned
+prototype HTML. Add `--check` to verify the generated files.
 
 The component uses the `useChatContainer` hook for state management:
 

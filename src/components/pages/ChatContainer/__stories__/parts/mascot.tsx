@@ -68,7 +68,7 @@ export const MascotColors: StoryObj<ChatContainerProps & MascotAppearanceArgs> =
         },
         role: 'developer',
         shape: 'preset',
-        blur: 'progressive',
+        blur: 'none',
     },
     argTypes: {
         role: {

@@ -842,7 +842,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(rings).toHaveCount(2);
         await expect(rings.first()).toBeVisible();
         await expect(rings.first()).toHaveCSS('stroke', 'rgb(0, 0, 0)');
-        await expect(listening.locator('.mascot-part').first()).toHaveCSS('animation-name', 'none');
+        await expect(listening.locator('animateTransform')).toHaveCount(0);
 
         await chat.update(
             <ChatContainerStories.WithMascot mascotConfig={{stateOverride: 'idle'}} />,
@@ -874,15 +874,41 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
             'rgb(217, 110, 255)',
         );
         await expect(custom.locator('stop').first()).toHaveCSS('stop-color', 'rgb(247, 189, 138)');
-        await expect(developer.locator('mask')).toHaveCount(5);
+        await expect(developer.locator('.mascot-body').first()).toHaveCSS('filter', 'none');
         await expect(custom.locator('filter')).toHaveCount(0);
 
         const gradientIds = await page
             .locator('svg[data-shape] radialGradient')
             .evaluateAll((gradients) => gradients.map((gradient) => gradient.id));
-        expect(new Set(gradientIds).size).toBe(2);
+        expect(new Set(gradientIds).size).toBe(gradientIds.length);
 
         await expectScreenshot();
+    });
+
+    test('should render all mascot presets without blur by default', async ({mount, page}) => {
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        const chat = await mount(<ChatContainerStories.MascotColors role="assistant" />);
+        const presets = [
+            {role: 'assistant', shape: 'pair'},
+            {role: 'developer', shape: 'brackets'},
+            {role: 'analyst', shape: 'tiles'},
+            {role: 'monitoring', shape: 'loader'},
+            {role: 'researcher', shape: 'fan'},
+            {role: 'orchestrator', shape: 'segments'},
+        ] as const;
+
+        for (const {role, shape} of presets) {
+            await chat.update(<ChatContainerStories.MascotColors role={role} />);
+            const body = page.locator(`svg[data-shape="${shape}"] .mascot-body`).first();
+            await expect(body).toBeVisible();
+            await expect(body).toHaveCSS('filter', 'none');
+        }
+
+        await chat.update(<ChatContainerStories.MascotColors role="developer" blur="uniform" />);
+        await expect(page.locator('svg[data-shape="brackets"] .mascot-body').first()).toHaveCSS(
+            'filter',
+            'blur(2px)',
+        );
     });
 
     test('should align a chat mascot with the left edge of assistant messages', async ({

@@ -24,6 +24,6 @@ export interface BuiltInMascotConfig {
     shape?: BuiltInMascotShape;
     /** Overrides individual colors in the selected palette. */
     colors?: BuiltInMascotColors;
-    /** Body blur. Defaults to progressive. */
+    /** Body blur. Defaults to none. */
     blur?: BuiltInMascotBlur;
 }
