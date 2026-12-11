@@ -134,6 +134,22 @@ test.describe('MarkdownRenderer', {tag: '@MarkdownRenderer'}, () => {
         await expect.poll(() => fontWeight('[data-qa="standalone-yfm"] strong')).toBe('700');
     });
 
+    test('should preserve unchanged DOM nodes during streaming', async ({mount, page}) => {
+        const component = await mount(<MarkdownRenderer content={'Hello markdown\n\nTes'} />);
+        const paragraphs = page.locator('p');
+        const first = await paragraphs.first().elementHandle();
+
+        await component.update(<MarkdownRenderer content={'Hello markdown\n\nTesting blocks'} />);
+
+        await expect(paragraphs).toHaveCount(2);
+        await expect(paragraphs.last()).toHaveText('Testing blocks');
+
+        const isSameNode = await paragraphs
+            .first()
+            .evaluate((element, previous) => element === previous, first);
+        expect(isSameNode).toBe(true);
+    });
+
     test('should render with mdx compoentns', async ({mount, expectScreenshot}) => {
         await mount(<MarkdownRendererStories.WithMdxComponents />);
 
