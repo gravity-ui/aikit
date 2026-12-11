@@ -21,6 +21,7 @@ export type {
     MermaidOptions,
 } from '../../../markdown/types';
 
+import {MarkdownBlock} from './MarkdownBlock';
 import {MdxPortals} from './MdxPortals';
 
 import './MarkdownRenderer.scss';
@@ -91,14 +92,14 @@ function MarkdownRendererComponent({
     }, [openLinksInNewTab, transformOptions, enableMdx, mdxTagNames]);
 
     const containerRef = useRef<HTMLDivElement | null>(null);
-    const {html, mdxArtifacts} = useMarkdownTransform(
+    const {htmlParts, mdxArtifacts} = useMarkdownTransform(
         closedContent,
         finalTransformOptions,
         enableMdx,
         Boolean(mermaidOptions),
     );
 
-    useMermaid(containerRef, html, openLinksInNewTab, mermaidOptions);
+    useMermaid(containerRef, htmlParts, openLinksInNewTab, mermaidOptions);
 
     return (
         <Fragment>
@@ -106,13 +107,16 @@ function MarkdownRendererComponent({
                 ref={containerRef}
                 className={b(null, [className, 'yfm'])}
                 data-qa={qa}
-                dangerouslySetInnerHTML={{__html: html}}
                 {...extraProps}
-            />
+            >
+                {htmlParts.map((html, index) =>
+                    html ? <MarkdownBlock key={index} html={html} /> : null,
+                )}
+            </div>
             {enableMdx ? (
                 <MdxPortals
                     refCtr={containerRef}
-                    html={html}
+                    html={htmlParts[0] ?? ''}
                     components={mdxComponents}
                     mdxArtifacts={mdxArtifacts}
                     nonce={mdxNonce}
