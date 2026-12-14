@@ -4,7 +4,6 @@
   "empty-state-description": "Начните разговор, введя сообщение ниже или выбрав подсказку.",
   "empty-state-show-more": "Показать больше примеров",
   "prompt-placeholder": "Введите ваше сообщение...",
-  "history-new-chat": "Новый чат",
   "history-empty": "История чатов пока пуста",
   "history-empty-filtered": "Ничего не найдено по вашему запросу",
   "disclaimer-text": "ИИ может ошибаться. Проверяйте важную информацию.",

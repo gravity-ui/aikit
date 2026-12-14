@@ -4,7 +4,6 @@
   "empty-state-description": "Start a conversation by typing a message below or selecting a suggestion.",
   "empty-state-show-more": "Show more examples",
   "prompt-placeholder": "Type your message...",
-  "history-new-chat": "New chat",
   "history-empty": "No chat history yet",
   "history-empty-filtered": "No chats match your search",
   "disclaimer-text": "AI can make mistakes. Check important info.",

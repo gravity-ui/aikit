@@ -482,11 +482,11 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
     }) => {
         await page.setViewportSize({width: 1250, height: 800});
         const example = await mount(<ChatContainerStories.AdaptiveHistory />);
+        const container = example.locator('.g-aikit-chat-container');
         const history = example.getByRole('complementary', {name: 'Chat history'});
         const sidebarNewChat = history.getByRole('button', {name: 'New chat'});
         const newChat = example.locator('[data-qa="header-action-newChat"]');
         const historyButton = example.locator('[data-qa="header-action-history"]');
-        const wide = example.getByRole('switch', {name: 'Wide chat container'});
 
         await expect(sidebarNewChat).toBeVisible();
         await expect(newChat).toHaveCount(1);
@@ -503,17 +503,54 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
 
         await historyButton.click();
         await expect(sidebarNewChat).toBeVisible();
-        await wide.press('Space');
+        await sidebarNewChat.focus();
+        await container.evaluate((element) => {
+            element.style.setProperty('width', '719px');
+        });
         await expect(history).toBeHidden();
-        await expect(newChat).toBeVisible();
+        await expect(newChat).toBeFocused();
 
-        await wide.press('Space');
+        await container.evaluate((element) => {
+            element.style.setProperty('width', '720px');
+        });
+        await expect(sidebarNewChat).toBeFocused();
+
+        const composer = example.locator('textarea');
+        await composer.focus();
+        await container.evaluate((element) => {
+            element.style.setProperty('width', '719px');
+        });
+        await expect(history).toBeHidden();
+        await expect(composer).toBeFocused();
+        await container.evaluate((element) => {
+            element.style.setProperty('width', '720px');
+        });
         await expect(sidebarNewChat).toBeVisible();
+        await expect(composer).toBeFocused();
+
         await sidebarNewChat.press('Enter');
         await expect(example.getByText('Welcome to AI Chat')).toBeVisible();
         await expect(example.locator('textarea')).toBeFocused();
         await expect(history).toBeVisible();
         await expect(newChat).toHaveCount(0);
+    });
+
+    test('should use the custom new chat name in both history layouts', async ({mount, page}) => {
+        await page.setViewportSize({width: 1250, height: 800});
+        const label = 'Start a conversation';
+        const example = await mount(
+            <ChatContainerStories.AdaptiveHistory texts={{headerNewChatTooltip: label}} />,
+        );
+        const container = example.locator('.g-aikit-chat-container');
+        const history = example.getByRole('complementary', {name: 'Chat history'});
+        const newChat = example.locator('[data-qa="header-action-newChat"]');
+
+        await expect(history.getByRole('button', {name: label})).toBeVisible();
+        await container.evaluate((element) => {
+            element.style.setProperty('width', '719px');
+        });
+        await expect(history).toBeHidden();
+        await expect(newChat).toHaveAccessibleName(label);
     });
 
     test('should leave room for a pinned unread title in narrow history search', async ({

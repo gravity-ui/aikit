@@ -31,6 +31,7 @@ import {getMascotNode, resolveMascotAssets, resolveMascotCollection} from '../..
 import {ActionButton} from '../../atoms/ActionButton';
 import {Disclaimer} from '../../atoms/Disclaimer';
 import {Header, HeaderAction, type HeaderProps} from '../../organisms/Header';
+import {i18n as headerI18n} from '../../organisms/Header/i18n';
 import {
     PromptInput,
     type PromptInputHandle,
@@ -227,6 +228,7 @@ function buildFinalPromptInputProps(args: {
  */
 export function ChatContainer(props: ChatContainerProps) {
     const {t} = i18n.useTranslation();
+    const {t: headerT} = headerI18n.useTranslation();
     const {
         chats = [],
         messages = [],
@@ -477,6 +479,33 @@ export function ChatContainer(props: ChatContainerProps) {
 
     const moveNewChatToHistory =
         showHistorySidebar && hookState.baseActions.includes(HeaderAction.NewChat);
+    const newChatLabel =
+        texts.headerNewChatTooltip ??
+        headerProps.actionTooltipTexts?.[HeaderAction.NewChat] ??
+        headerT('action-tooltip-newChat');
+    const newChatButton = useRef<HTMLButtonElement | null>(null);
+    const restoreNewChatFocus = useRef(false);
+    const trackNewChatButton = useCallback((button: HTMLButtonElement | null) => {
+        const previous = newChatButton.current;
+        if (!button && previous) {
+            restoreNewChatFocus.current = previous.ownerDocument.activeElement === previous;
+        }
+        newChatButton.current = button;
+    }, []);
+    const newChatButtonRef = useForkRef(trackNewChatButton, headerProps.newChatButtonRef);
+
+    useLayoutEffect(() => {
+        const button = newChatButton.current;
+        // Focus may already have moved to another control during the same commit.
+        if (
+            restoreNewChatFocus.current &&
+            button &&
+            button.ownerDocument.activeElement === button.ownerDocument.body
+        ) {
+            button.focus({preventScroll: true});
+        }
+        restoreNewChatFocus.current = false;
+    });
 
     // Build props for Header
     const finalHeaderProps = useMemo<HeaderProps>(() => {
@@ -499,9 +528,7 @@ export function ChatContainer(props: ChatContainerProps) {
         setHeaderActionQa(HeaderAction.Close, 'headerClose', 'header-action-close');
 
         const actionTooltipTexts: NonNullable<HeaderProps['actionTooltipTexts']> = {
-            [HeaderAction.NewChat]:
-                texts.headerNewChatTooltip ??
-                headerProps.actionTooltipTexts?.[HeaderAction.NewChat],
+            [HeaderAction.NewChat]: newChatLabel,
             [HeaderAction.History]:
                 texts.headerHistoryTooltip ??
                 headerProps.actionTooltipTexts?.[HeaderAction.History],
@@ -539,6 +566,7 @@ export function ChatContainer(props: ChatContainerProps) {
             handleFolding: hookState.handleFolding,
             handleClose: hookState.handleClose,
             historyButtonRef: hookState.historyButtonRef,
+            newChatButtonRef,
             qa: resolveChatContainerQa(qaMap, 'header', 'header') ?? headerProps.qa,
             actionQa,
             actionTooltipTexts,
@@ -570,7 +598,8 @@ export function ChatContainer(props: ChatContainerProps) {
         hookState.historyButtonRef,
         headerProps,
         qaMap,
-        texts.headerNewChatTooltip,
+        newChatButtonRef,
+        newChatLabel,
         texts.headerHistoryTooltip,
         texts.headerCloseTooltip,
         texts.headerFoldingCollapsedTooltip,
@@ -930,18 +959,15 @@ export function ChatContainer(props: ChatContainerProps) {
                                 <ActionButton
                                     view="outlined"
                                     size={historyProps.size ?? 'm'}
-                                    aria-label={t('history-new-chat')}
+                                    ref={newChatButtonRef}
+                                    aria-label={newChatLabel}
                                     disabled={navigation.context.pending}
                                     onClick={hookState.handleNewChat}
                                     qa={
                                         finalHeaderProps.actionQa?.[HeaderAction.NewChat] ??
                                         'header-action-newChat'
                                     }
-                                    tooltipTitle={
-                                        finalHeaderProps.actionTooltipTexts?.[
-                                            HeaderAction.NewChat
-                                        ] ?? t('history-new-chat')
-                                    }
+                                    tooltipTitle={newChatLabel}
                                 >
                                     <Button.Icon>
                                         <Icon

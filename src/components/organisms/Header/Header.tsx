@@ -92,7 +92,7 @@ export function Header(props: HeaderProps) {
         actionTooltipTexts,
     } = useHeader(props);
 
-    const {historyActivity, historySidebarExpanded} = props;
+    const {historyActivity, historySidebarExpanded, newChatButtonRef} = props;
     const [isMenuSheetVisible, setIsMenuSheetVisible] = useState(false);
     const menuSheetId = useUniqId();
     const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -136,7 +136,7 @@ export function Header(props: HeaderProps) {
 
     // Render base action
     const renderBaseAction = useCallback(
-        (action: ActionItem, ref?: React.RefObject<HTMLElement>) => {
+        (action: ActionItem, buttonRef?: React.Ref<HTMLButtonElement>) => {
             const actionId = action.id as HeaderAction;
             const isHistory = actionId === HeaderAction.History;
             const sidebarExpanded = isHistory ? historySidebarExpanded : undefined;
@@ -162,9 +162,6 @@ export function Header(props: HeaderProps) {
                 tooltipOverride =
                     actionTooltipTexts?.[action.id as Exclude<HeaderAction, HeaderAction.Folding>];
             }
-
-            // Determine ref for history button
-            const buttonRef = action.id === HeaderAction.History ? ref : undefined;
 
             if (sidebarExpanded !== undefined) {
                 tooltipKey = sidebarExpanded
@@ -194,7 +191,7 @@ export function Header(props: HeaderProps) {
             return (
                 <ActionButton
                     key={action.id}
-                    ref={buttonRef as React.Ref<HTMLButtonElement>}
+                    ref={buttonRef}
                     tooltipTitle={label}
                     aria-label={label}
                     aria-expanded={sidebarExpanded}
@@ -395,6 +392,10 @@ export function Header(props: HeaderProps) {
         return [left, right];
     }, [actionsPlacement.base, baseActions]);
 
+    const actionRefs: Partial<Record<HeaderAction, React.Ref<HTMLButtonElement>>> = {
+        [HeaderAction.History]: historyButtonRef as React.Ref<HTMLButtonElement>,
+        [HeaderAction.NewChat]: newChatButtonRef,
+    };
     const renderActions = (side: 'left' | 'right') => {
         const sideAdditionalActions =
             (actionsPlacement.additional ?? 'right') === side ? additionalActions : [];
@@ -424,7 +425,7 @@ export function Header(props: HeaderProps) {
                 return <React.Fragment key="menu">{sideMenu}</React.Fragment>;
             }
             const action = sideBaseActions.find((candidate) => candidate.id === item);
-            return action ? renderBaseAction(action, historyButtonRef) : null;
+            return action ? renderBaseAction(action, actionRefs[item]) : null;
         };
 
         return <ButtonGroup>{ordered.map(renderOrderedAction)}</ButtonGroup>;
