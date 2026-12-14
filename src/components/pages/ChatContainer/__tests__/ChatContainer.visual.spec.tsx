@@ -387,25 +387,37 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(history.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
         await expect(history.getByRole('img', {name: 'New responses available'})).toHaveCount(2);
         await expect(history.getByRole('img', {name: 'Generating a response'})).toBeVisible();
-        const historyButtonSpinner = historyButton.locator('.g-aikit-header__activity-spinner');
-        await expect(historyButton).toHaveAccessibleName('Hide chat history');
-        await expect(historyButtonSpinner).toHaveCount(0);
+        const activityDot = historyButton.locator('.g-aikit-header__activity-dot');
+        await expect(historyButton).toHaveAccessibleName(
+            'Hide chat history. Generating responses. New responses available',
+        );
+        await expect(activityDot).toBeVisible();
         await expectScreenshot({component: example.locator('.g-aikit-chat-container')});
 
         await historyButton.click();
         await expect(history).toBeHidden();
-        await expect(historyButton).toHaveAccessibleName('Show chat history');
-        await expect(historyButtonSpinner).toHaveCount(0);
+        await expect(historyButton).toHaveAccessibleName(
+            'Show chat history. Generating responses. New responses available',
+        );
+        await expect(activityDot).toBeVisible();
         await historyButton.click();
         await expect(history.getByRole('img', {name: 'Generating a response'})).toBeVisible();
 
         await history.getByText(unreadTitle).first().click();
         await expect(example.getByText(/opening stanza/)).toBeVisible();
         await expect(history.getByRole('img', {name: 'New responses available'})).toBeHidden();
+        await expect(historyButton).toHaveAccessibleName(
+            'Hide chat history. Generating a response',
+        );
+        await expect(activityDot).toBeVisible();
 
         await example.getByRole('button', {name: 'Finish background response'}).click();
         await expect(history.getByRole('img', {name: 'Generating a response'})).toBeHidden();
         await expect(history.getByRole('img', {name: 'New responses available'})).toBeVisible();
+        await expect(historyButton).toHaveAccessibleName(
+            'Hide chat history. New responses available',
+        );
+        await expect(activityDot).toBeVisible();
         const unreadChatBox = await backgroundChat.boundingBox();
 
         if (!unreadChatBox?.width) {
@@ -457,6 +469,51 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(history).toBeHidden();
         await historyButton.click();
         await expect(page.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
+        await page.getByText('The bug was in the async function.', {exact: true}).click();
+        await expect(
+            example.getByText('The application logs show a missing environment variable.'),
+        ).toBeVisible();
+        await expect(activityDot).toHaveCount(0);
+    });
+
+    test('should move the new chat action into the expanded history sidebar', async ({
+        mount,
+        page,
+    }) => {
+        await page.setViewportSize({width: 1250, height: 800});
+        const example = await mount(<ChatContainerStories.AdaptiveHistory />);
+        const history = example.getByRole('complementary', {name: 'Chat history'});
+        const sidebarNewChat = history.getByRole('button', {name: 'New chat'});
+        const newChat = example.locator('[data-qa="header-action-newChat"]');
+        const historyButton = example.locator('[data-qa="header-action-history"]');
+        const wide = example.getByRole('switch', {name: 'Wide chat container'});
+
+        await expect(sidebarNewChat).toBeVisible();
+        await expect(newChat).toHaveCount(1);
+        const searchBox = await history.getByPlaceholder('Search your chats').boundingBox();
+        const buttonBox = await sidebarNewChat.boundingBox();
+        if (!searchBox?.width || !buttonBox?.width) {
+            throw new Error('Expected the search field and New chat button to have layout boxes');
+        }
+        expect(buttonBox.x).toBeGreaterThanOrEqual(searchBox.x + searchBox.width);
+        expect(buttonBox.y + buttonBox.height / 2).toBeCloseTo(searchBox.y + searchBox.height / 2);
+        await historyButton.click();
+        await expect(history).toBeHidden();
+        await expect(newChat).toBeVisible();
+
+        await historyButton.click();
+        await expect(sidebarNewChat).toBeVisible();
+        await wide.press('Space');
+        await expect(history).toBeHidden();
+        await expect(newChat).toBeVisible();
+
+        await wide.press('Space');
+        await expect(sidebarNewChat).toBeVisible();
+        await sidebarNewChat.press('Enter');
+        await expect(example.getByText('Welcome to AI Chat')).toBeVisible();
+        await expect(example.locator('textarea')).toBeFocused();
+        await expect(history).toBeVisible();
+        await expect(newChat).toHaveCount(0);
     });
 
     test('should leave room for a pinned unread title in narrow history search', async ({

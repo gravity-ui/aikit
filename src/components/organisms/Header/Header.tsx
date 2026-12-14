@@ -10,7 +10,7 @@ import {
     Sparkles,
     Xmark,
 } from '@gravity-ui/icons';
-import {Button, Icon, Menu, MenuItem, Sheet, Spin, Text, useUniqId} from '@gravity-ui/uikit';
+import {Button, Icon, Menu, MenuItem, Sheet, Text, useUniqId} from '@gravity-ui/uikit';
 
 import {Action} from 'src/types';
 
@@ -172,17 +172,15 @@ export function Header(props: HeaderProps) {
                     : 'action-tooltip-show-history';
             }
 
-            const showHistorySpinner =
-                sidebarExpanded === undefined && historyActivity?.isGenerating;
-            const showHistoryUnread = !historyActivity?.isGenerating && historyActivity?.hasUnread;
             let activityText: string | undefined;
             if (isHistory && historyActivity) {
-                if (showHistorySpinner) {
-                    activityText = t('activity-generating');
-                    if (historyActivity.hasUnread) {
-                        activityText = t('activity-generating-unread');
-                    }
-                } else if (showHistoryUnread) {
+                if (historyActivity.isGenerating) {
+                    activityText = t(
+                        historyActivity.hasUnread
+                            ? 'activity-generating-unread'
+                            : 'activity-generating',
+                    );
+                } else if (historyActivity.hasUnread) {
                     activityText = t('activity-unread');
                 }
             }
@@ -210,12 +208,9 @@ export function Header(props: HeaderProps) {
                     <Button.Icon>
                         <span className={b('action-icon')}>
                             <Icon data={IconComponent} size={iconSize} />
-                            {isHistory && historyActivity && (
+                            {activityText && (
                                 <span className={b('activity')} aria-hidden>
-                                    {showHistorySpinner && (
-                                        <Spin size="xs" className={b('activity-spinner')} />
-                                    )}
-                                    {showHistoryUnread && <span className={b('unread-dot')} />}
+                                    <span className={b('activity-dot')} />
                                 </span>
                             )}
                         </span>
