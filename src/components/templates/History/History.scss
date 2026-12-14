@@ -111,6 +111,15 @@ $block: '.#{variables.$ns}history';
         &_with-delete #{$block}__actions-trigger {
             margin-left: spacing(2);
         }
+
+        &_with-delete#{$block}__chat-item_with-inline-pin {
+            gap: spacing(1);
+            padding-inline: spacing(2);
+
+            #{$block}__actions-trigger {
+                margin-left: 0;
+            }
+        }
     }
 
     &__activity-slot {

@@ -166,6 +166,7 @@ export function HistoryChatItem({
                 active: isActive,
                 mobile: isMobile,
                 ['with-delete']: hasDeleteAction,
+                ['with-inline-pin']: Boolean(inlinePin),
                 ['is-delete-processing']: isDeleteProcessing,
             })}
             onClick={handleClick}
