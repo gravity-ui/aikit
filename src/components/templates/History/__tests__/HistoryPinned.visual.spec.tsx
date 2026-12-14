@@ -251,11 +251,11 @@ test.describe('Quick access keyboard navigation', {tag: '@History'}, () => {
         const row = page.getByRole('listitem').filter({hasText: 'Chat item 29'}).first();
         await expect(row.getByRole('button', {name: 'Unpin chat'})).toHaveAttribute(
             'tabindex',
-            '-1',
+            '0',
         );
         await expect(row.getByRole('button', {name: 'Chat actions'})).toHaveAttribute(
             'tabindex',
-            '-1',
+            '0',
         );
     });
 });
