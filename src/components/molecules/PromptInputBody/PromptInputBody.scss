@@ -28,6 +28,8 @@ $block: '.#{variables.$ns}prompt-input-body';
     &__inline-context {
         color: inherit;
         background: var(--g-color-base-info-light);
+        // Extend the background without shifting text away from the native textarea.
+        box-shadow: 0 0 0 2px var(--g-color-base-info-light);
         border-radius: var(--g-border-radius-xs);
         box-decoration-break: clone;
     }
