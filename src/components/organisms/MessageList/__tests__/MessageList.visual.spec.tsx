@@ -6,7 +6,11 @@ import {MessageList} from '..';
 import type {TAssistantMessage, TUserMessage} from '../../../../types/messages';
 import {BaseMessageActionType} from '../../../../types/messages';
 
-import {MessageListStories, VirtualizedPopupReplacement} from './helpersPlaywright';
+import {
+    HistoryDuringStreaming,
+    MessageListStories,
+    VirtualizedPopupReplacement,
+} from './helpersPlaywright';
 
 /** Reveal action buttons hidden by showActionsOnHover before interacting with them. */
 async function hoverAssistantMessage(page: Page) {
@@ -14,6 +18,105 @@ async function hoverAssistantMessage(page: Page) {
 }
 
 test.describe('MessageList', {tag: '@MessageList'}, () => {
+    for (const virtualized of [false, true]) {
+        test(
+            'keeps the reading position with auto-scroll disabled (virtualized=' +
+                virtualized +
+                ')',
+            async ({mount}) => {
+                const messages: TAssistantMessage[] = Array.from({length: 41}, (_, index) => ({
+                    id: String(index),
+                    role: 'assistant',
+                    content: 'Review message ' + index,
+                }));
+                const renderList = (start: number, end: number) => (
+                    <div
+                        style={{display: 'flex', flexDirection: 'column', height: 300, width: 650}}
+                    >
+                        <MessageList
+                            messages={messages.slice(start, end)}
+                            autoScroll={false}
+                            virtualized={virtualized}
+                            showScrollToBottomButton
+                        />
+                    </div>
+                );
+                const view = await mount(renderList(20, 40));
+                const viewport = view.locator(
+                    virtualized ? '.g-aikit-message-list__list' : '.g-aikit-message-list',
+                );
+                const first = view.getByText('Review message 20', {exact: true});
+                const scrollTop = () => viewport.evaluate((element) => element.scrollTop);
+
+                await expect(first).toBeInViewport();
+                await expect.poll(scrollTop).toBe(0);
+                await view.update(renderList(20, 41));
+                await expect(first).toBeInViewport();
+                await expect.poll(scrollTop).toBe(0);
+
+                await view.update(renderList(0, 41));
+                await expect(first).toBeVisible();
+                await expect(first).toBeInViewport();
+                await expect.poll(scrollTop).toBeGreaterThan(0);
+
+                await view.getByRole('button', {name: 'Scroll to bottom'}).press('Enter');
+                await expect
+                    .poll(() =>
+                        viewport.evaluate(
+                            (element) =>
+                                element.scrollHeight - element.clientHeight - element.scrollTop,
+                        ),
+                    )
+                    .toBeLessThanOrEqual(10);
+                await expect(viewport).toBeFocused();
+            },
+        );
+    }
+
+    test('should anchor a visible message when older history loads during streaming', async ({
+        mount,
+    }) => {
+        const view = await mount(<HistoryDuringStreaming />);
+        const viewport = view.locator('.g-aikit-message-list');
+        const anchor = viewport.locator('[data-message-id="8"]');
+        const reply = viewport.locator('[data-message-id="reply"]');
+        const anchorOffset = () =>
+            anchor.evaluate((row) => {
+                const container = row.closest('.g-aikit-message-list');
+                return (
+                    row.getBoundingClientRect().top - (container?.getBoundingClientRect().top ?? 0)
+                );
+            });
+
+        await viewport.evaluate(async (element) => {
+            const row = element.querySelector('[data-message-id="8"]');
+            if (!row) {
+                throw new Error('Expected the message to anchor');
+            }
+            const scrolled = new Promise((resolve) =>
+                element.addEventListener('scroll', resolve, {once: true}),
+            );
+            element.scrollTo({
+                top: row.getBoundingClientRect().top - element.getBoundingClientRect().top + 8,
+                behavior: 'instant',
+            });
+            await scrolled;
+        });
+        const before = await anchorOffset();
+        const replyHeight = await reply.evaluate((row) => row.getBoundingClientRect().height);
+        expect(before).toBeCloseTo(-8, 0);
+
+        await view
+            .getByRole('button', {name: 'Load history and extend reply'})
+            .evaluate((button: HTMLButtonElement) => button.click());
+        await expect(viewport.locator('[data-message-id="0"]')).toBeAttached();
+        await expect(reply.getByText('Another new paragraph.')).toBeAttached();
+        expect(await reply.evaluate((row) => row.getBoundingClientRect().height)).toBeGreaterThan(
+            replyHeight + 20,
+        );
+        expect(await anchorOffset()).toBeCloseTo(before, 0);
+    });
+
     test('should render default state', async ({mount, expectScreenshot}) => {
         await mount(<MessageListStories.Playground />);
 

@@ -1287,27 +1287,36 @@ function useToolMessage(options: ToolMessageProps): ToolMessageState;
 Keeps the scroll container pinned to the bottom while messages stream in, but yields to the user as soon as they scroll up. Used by `MessageList`.
 
 ```typescript
-function useSmartScroll<T extends HTMLElement>(options?: {
-  threshold?: number; // px from bottom to be "at bottom" — default 50
-  enabled?: boolean;
+function useSmartScroll<T extends HTMLElement>(options: {
+  messagesCount: number;
+  isStreaming?: boolean;
+  status?: ChatStatus;
+  scrollPositionRef?: MessageListScrollPositionRef;
+  autoScroll?: boolean;
 }): {
-  ref: React.RefObject<T>;
-  isAtBottom: boolean;
-  scrollToBottom: () => void;
+  containerRef: React.RefObject<T>;
+  scrollToBottom: (behavior?: ScrollBehavior) => void;
+  scrollToLatest: () => void;
 };
 ```
 
+Set `autoScroll: false` to stop automatic following. Calling `scrollToLatest`
+explicitly still moves to the newest message.
+
 ## `useScrollPreservation`
 
-Preserves a container's visual scroll position when items are prepended (typical for infinite-scroll-up message history).
+Preserves a container's visual scroll position when older messages are prepended.
 
 ```typescript
 function useScrollPreservation<T extends HTMLElement>(
-  deps: React.DependencyList,
-): React.RefObject<T>;
+  containerRef: React.RefObject<T>,
+  messagesCount: number,
+  messages?: readonly {id?: string}[],
+): void;
 ```
 
-Attach the returned ref to the scrollable container. When `deps` change (e.g. messages array grows at the top), the hook captures pre-update scroll metrics and restores them post-update.
+Pass the ordered messages so the hook can identify prepends by stable IDs and
+ignore appends. Calls that supply only the count retain the count-based behavior.
 
 ## `useAutoCollapseOnSuccess`
 

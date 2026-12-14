@@ -1062,6 +1062,12 @@ alignment: {
 }
 ```
 
+## Automatic message scrolling
+
+Set `autoScroll={false}` on `ChatContainer` to turn off automatic following in its message
+list. A fresh history opens at the top, and a saved reading position is restored. The Scroll to
+bottom button continues to work.
+
 ## Internationalization
 
 Default copy comes from the ChatContainer locale JSON (`i18n('…')`). Override any visible string with the **`texts`** prop (`ChatContainerTexts`); see **Texts (copy overrides)** above.
