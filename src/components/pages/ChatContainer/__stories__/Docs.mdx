@@ -38,16 +38,23 @@ sources in different messages. Open the badges to browse sources and quoted exce
 
 <Canvas of={Stories.WithInlineCitations} />
 
-## Mascot colors
+## Built-in mascot
 
-Set `--g-aikit-mascot-body-center-color`, `--g-aikit-mascot-body-edge-color`, `--g-aikit-mascot-eye-color`, and `--g-aikit-mascot-pupil-color` on the chat container or an ancestor.
-The controls below update those variables live. Send a message to see the same palette
-on the chat mascot.
+Enable the built-in mascot with `showMascot`. Choose a role and optionally override its
+shape, colors, and body blur. Send a message to see the same mascot in chat.
 
 <Canvas of={Stories.MascotColors} />
 <Controls
     of={Stories.MascotColors}
-    include={['bodyCenterColor', 'bodyEdgeColor', 'eyeColor', 'pupilColor']}
+    include={[
+        'role',
+        'shape',
+        'blur',
+        'bodyCenterColor',
+        'bodyEdgeColor',
+        'eyeColor',
+        'pupilColor',
+    ]}
 />
 
 ## Screen navigation

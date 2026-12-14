@@ -858,6 +858,119 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expectScreenshot({nameSuffix: 'chat'});
     });
 
+    test('should render a lazy mascot with strict Trusted Types', async ({mount, page}) => {
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        const chat = await mount(<ChatContainerStories.WithMascot showMascot={false} />);
+
+        const blocksStringHtml = await page.evaluate(() => {
+            const policy = document.createElement('meta');
+            policy.httpEquiv = 'Content-Security-Policy';
+            policy.content = "require-trusted-types-for 'script'; trusted-types 'none'";
+            document.head.append(policy);
+
+            try {
+                document.createElement('div').innerHTML = '<span></span>';
+                return false;
+            } catch (error) {
+                return error instanceof TypeError;
+            }
+        });
+        expect(blocksStringHtml).toBe(true);
+
+        await chat.update(<ChatContainerStories.WithMascot showMascot />);
+        await expect(
+            page.locator('svg.g-aikit-mascot-heroIdle .mascot-body').first(),
+        ).toBeVisible();
+
+        await page.emulateMedia({reducedMotion: 'no-preference'});
+        await expect(
+            page.locator('svg.g-aikit-mascot-heroIdle animateTransform').first(),
+        ).toBeAttached();
+    });
+
+    test('should distinguish listening from idle with reduced motion', async ({mount, page}) => {
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        const chat = await mount(
+            <ChatContainerStories.WithMascot mascotConfig={{stateOverride: 'listening'}} />,
+        );
+
+        await page.locator('textarea').fill('Start a conversation');
+        await page.locator('textarea').press('Enter');
+
+        const listening = page.locator('svg[data-state="listening"]');
+        const rings = listening.locator('.mascot-listening-ring');
+        await expect(rings).toHaveCount(2);
+        await expect(rings.first()).toBeVisible();
+        await expect(rings.first()).toHaveCSS('stroke', 'rgb(0, 0, 0)');
+        await expect(listening.locator('animateTransform')).toHaveCount(0);
+
+        await chat.update(
+            <ChatContainerStories.WithMascot mascotConfig={{stateOverride: 'idle'}} />,
+        );
+        await expect(page.locator('svg[data-state="idle"]')).toBeVisible();
+        await expect(page.locator('.mascot-listening-ring')).toHaveCount(0);
+    });
+
+    test('should apply mascot appearance per chat', async ({mount, page, expectScreenshot}) => {
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        await mount(
+            <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', height: '70vh'}}>
+                <ChatContainerStories.MascotColors />
+                <ChatContainerStories.MascotColors
+                    role="analyst"
+                    shape="fan"
+                    blur="none"
+                    bodyCenterColor="#F7BD8A"
+                />
+            </div>,
+        );
+
+        const developer = page.locator('svg[data-shape="brackets"]');
+        const custom = page.locator('svg[data-shape="fan"]');
+        await expect(developer).toBeVisible();
+        await expect(custom).toBeVisible();
+        await expect(developer.locator('stop').first()).toHaveCSS(
+            'stop-color',
+            'rgb(217, 110, 255)',
+        );
+        await expect(custom.locator('stop').first()).toHaveCSS('stop-color', 'rgb(247, 189, 138)');
+        await expect(developer.locator('.mascot-body').first()).toHaveCSS('filter', 'none');
+        await expect(custom.locator('filter')).toHaveCount(0);
+
+        const gradientIds = await page
+            .locator('svg[data-shape] radialGradient')
+            .evaluateAll((gradients) => gradients.map((gradient) => gradient.id));
+        expect(new Set(gradientIds).size).toBe(gradientIds.length);
+
+        await expectScreenshot();
+    });
+
+    test('should render all mascot presets without blur by default', async ({mount, page}) => {
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        const chat = await mount(<ChatContainerStories.MascotColors role="assistant" />);
+        const presets = [
+            {role: 'assistant', shape: 'pair'},
+            {role: 'developer', shape: 'brackets'},
+            {role: 'analyst', shape: 'tiles'},
+            {role: 'monitoring', shape: 'loader'},
+            {role: 'researcher', shape: 'fan'},
+            {role: 'orchestrator', shape: 'segments'},
+        ] as const;
+
+        for (const {role, shape} of presets) {
+            await chat.update(<ChatContainerStories.MascotColors role={role} />);
+            const body = page.locator(`svg[data-shape="${shape}"] .mascot-body`).first();
+            await expect(body).toBeVisible();
+            await expect(body).toHaveCSS('filter', 'none');
+        }
+
+        await chat.update(<ChatContainerStories.MascotColors role="developer" blur="uniform" />);
+        await expect(page.locator('svg[data-shape="brackets"] .mascot-body').first()).toHaveCSS(
+            'filter',
+            'blur(2px)',
+        );
+    });
+
     test('should align a chat mascot with the left edge of assistant messages', async ({
         mount,
         page,
@@ -866,6 +979,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
             <ChatContainer
                 messages={[{id: 'assistant', role: 'assistant', content: 'Message'}]}
                 onSendMessage={async () => {}}
+                showMascot
                 mascotConfig={{
                     stateOverride: 'idle',
                     mascots: {chat: {idle: <div aria-label="Chat mascot">Mascot</div>}},
