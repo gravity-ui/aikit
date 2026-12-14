@@ -357,6 +357,7 @@ export function ChatContainer(props: ChatContainerProps) {
     const mascotConfig = customMascotConfig ?? (showMascot ? DEFAULT_MASCOT_CONFIG : undefined);
     const mascotState = useChatContainerMascot({
         config: mascotConfig,
+        showMascot,
         view: hookState.chatContentView === 'empty' ? 'hero' : 'chat',
         status,
         messagesCount: messages.length,

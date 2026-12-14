@@ -1410,9 +1410,10 @@ prompt input and scrolls inside itself instead of pushing the input out of the c
 
 The bundled SVG renderer loads dynamically when a built-in mascot appears.
 The Gravity UI prototype SVGs are generated as React components and split by shape.
-Gradient IDs are scoped to each rendered instance. Regenerate the assets with
-`node scripts/generate-gravity-mascot-assets.cjs <prototype-html>` using the pinned
-prototype HTML. Add `--check` to verify the generated files.
+Gradient IDs are scoped to each rendered instance. Run
+`npm run generate:mascot` to regenerate the SVG components and their playback durations
+from the prototype engine bundled with the generator. Run `npm run generate:mascot:check`
+to verify the generated files, as CI does.
 
 The component uses the `useChatContainer` hook for state management:
 
