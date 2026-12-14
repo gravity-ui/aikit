@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.45.0](https://github.com/gravity-ui/aikit/compare/v2.44.1...v2.45.0) (2026-12-14)
+
+
+### Features
+
+* **chat-container:** add mascot presets ([#409](https://github.com/gravity-ui/aikit/issues/409)) ([#413](https://github.com/gravity-ui/aikit/issues/413)) ([1eff1a1](https://github.com/gravity-ui/aikit/commit/1eff1a10df32825a2373e78b775c0f7657e24b3e))
+* **history:** add a toggle for the adaptive sidebar (2.x) ([#407](https://github.com/gravity-ui/aikit/issues/407)) ([c488ac1](https://github.com/gravity-ui/aikit/commit/c488ac1136aabaae65676231821690f617b8aa9c))
+* **history:** add quick access to the chat sidebar ([#412](https://github.com/gravity-ui/aikit/issues/412)) ([#414](https://github.com/gravity-ui/aikit/issues/414)) ([6d0731b](https://github.com/gravity-ui/aikit/commit/6d0731b509c4c1140a8e9e20526f4f5f0e692ef2))
+* **MessageList,ChatContainer:** allow disabling auto-scroll ([#239](https://github.com/gravity-ui/aikit/issues/239)) ([#418](https://github.com/gravity-ui/aikit/issues/418)) ([34e5178](https://github.com/gravity-ui/aikit/commit/34e517864f952b8f24047694398c68399d634fe4))
+
+
+### Bug Fixes
+
+* **chat:** backport mascot playback and history focus fixes to 2.x ([#416](https://github.com/gravity-ui/aikit/issues/416)) ([3d9adcf](https://github.com/gravity-ui/aikit/commit/3d9adcf602f5edd8406c74c558f8775e159d05db))
+* prevent transforming empty strings already in cache ([#417](https://github.com/gravity-ui/aikit/issues/417)) ([#419](https://github.com/gravity-ui/aikit/issues/419)) ([ed6224a](https://github.com/gravity-ui/aikit/commit/ed6224aeb737c2d7c191e0e3fb5fedb732a8f0c5))
+
 ## [2.44.1](https://github.com/gravity-ui/aikit/compare/v2.44.0...v2.44.1) (2026-12-09)
 
 
