@@ -1,14 +1,65 @@
-import {type RefObject, useEffect, useLayoutEffect, useRef} from 'react';
+import {type RefObject, useCallback, useEffect, useLayoutEffect, useRef} from 'react';
+
+import {observeScrollContent} from '../utils/observeScrollContent';
 
 import {useChatViewActivity} from './ChatViewActivity';
 
+interface MessageAnchor {
+    id: string;
+    offset: number;
+}
+
+const messageSelector = '[data-message-id]';
+
+function getVisibleMessageAnchor(container: HTMLElement): MessageAnchor | undefined {
+    const viewport = container.getBoundingClientRect();
+    const rows = container.querySelectorAll<HTMLElement>(messageSelector);
+
+    // In a normal-flow message list the rows' bottom edges are ordered.
+    let start = 0;
+    let end = rows.length;
+    while (start < end) {
+        const middle = Math.floor((start + end) / 2);
+        if (rows[middle].getBoundingClientRect().bottom <= viewport.top) {
+            start = middle + 1;
+        } else {
+            end = middle;
+        }
+    }
+
+    const row = rows[start];
+    const id = row?.dataset.messageId;
+    if (id === undefined) {
+        return undefined;
+    }
+
+    const top = row.getBoundingClientRect().top;
+    if (top >= viewport.bottom) {
+        return undefined;
+    }
+
+    const scale = container.offsetHeight ? viewport.height / container.offsetHeight : 1;
+    return {id, offset: (top - viewport.top) / (scale || 1)};
+}
+
+function restoreMessageAnchor(container: HTMLElement, anchor: MessageAnchor) {
+    const row = container.querySelector<HTMLElement>(
+        '[data-message-id="' + CSS.escape(anchor.id) + '"]',
+    );
+    if (!row) {
+        return;
+    }
+    const viewport = container.getBoundingClientRect();
+    const scale = container.offsetHeight ? viewport.height / container.offsetHeight : 1;
+    const offset = (row.getBoundingClientRect().top - viewport.top) / (scale || 1);
+    container.scrollTo({top: container.scrollTop + offset - anchor.offset, behavior: 'instant'});
+}
+
 /**
- * Hook to preserve scroll position when older messages are loaded at the top
- * This prevents the chat from jumping when new content is prepended
- * @param {RefObject<T>} containerRef - Reference to the scrollable container element
- * @param {number} messagesCount - Current count of messages in the list
- * @param messages - Ordered message identities, when available, to distinguish a prepend from an append
- * @returns {void}
+ * Preserves the reading position when older messages are prepended.
+ * @param containerRef - Scroll viewport
+ * @param messagesCount - Current number of messages
+ * @param messages - Ordered messages for prepend detection and anchoring to data-message-id rows
  */
 export function useScrollPreservation<T extends HTMLElement>(
     containerRef: RefObject<T>,
@@ -19,12 +70,20 @@ export function useScrollPreservation<T extends HTMLElement>(
     const wasActive = useRef(active);
     const prevMessagesCount = useRef(messagesCount);
     const prevFirstMessage = useRef(messages?.[0]);
-    // Distance from the top of the viewport to the bottom of the content (`scrollHeight - scrollTop`).
-    // It is invariant when content is prepended above the viewport, so restoring it after a prepend
-    // keeps the visible content anchored. We capture it continuously (on scroll) rather than from a
-    // height snapshot taken on the previous message-count change: a stale snapshot - e.g. taken
-    // before fonts/markdown reflow settle - makes the delta over-correct and the list jump.
+    const anchorRef = useRef<MessageAnchor>();
     const bottomGapRef = useRef<number | null>(null);
+    const trackMessages = messages !== undefined;
+
+    const capturePosition = useCallback(
+        (container: HTMLElement) => {
+            if (trackMessages) {
+                anchorRef.current = getVisibleMessageAnchor(container);
+            } else {
+                bottomGapRef.current = container.scrollHeight - container.scrollTop;
+            }
+        },
+        [trackMessages],
+    );
 
     useEffect(() => {
         const container = containerRef.current;
@@ -32,16 +91,18 @@ export function useScrollPreservation<T extends HTMLElement>(
             return undefined;
         }
 
-        const captureGap = () => {
-            bottomGapRef.current = container.scrollHeight - container.scrollTop;
-        };
-
-        captureGap();
-        container.addEventListener('scroll', captureGap, {passive: true});
+        const capture = () => capturePosition(container);
+        capture();
+        container.addEventListener('scroll', capture, {passive: true});
+        const stopObserving =
+            trackMessages && typeof ResizeObserver !== 'undefined'
+                ? observeScrollContent(container, capture)
+                : undefined;
         return () => {
-            container.removeEventListener('scroll', captureGap);
+            container.removeEventListener('scroll', capture);
+            stopObserving?.();
         };
-    }, [containerRef, active]);
+    }, [containerRef, active, capturePosition, trackMessages]);
 
     useLayoutEffect(() => {
         const container = containerRef.current;
@@ -49,31 +110,32 @@ export function useScrollPreservation<T extends HTMLElement>(
         prevFirstMessage.current = messages?.[0];
         const resumed = active && !wasActive.current;
         wasActive.current = active;
+        const grew = messagesCount > prevMessagesCount.current && prevMessagesCount.current > 0;
+        prevMessagesCount.current = messagesCount;
         if (!container || !active || resumed) {
-            prevMessagesCount.current = messagesCount;
+            anchorRef.current = undefined;
             bottomGapRef.current = null;
             return;
         }
 
-        // Only adjust scroll if messages were added at the top (older messages loaded). Restore the
-        // captured distance from the bottom so the previously-visible content stays in place. Native
-        // scroll anchoring (`overflow-anchor`) is disabled on the container so it doesn't also shift.
-        if (
-            bottomGapRef.current !== null &&
-            messagesCount > prevMessagesCount.current &&
-            prevMessagesCount.current > 0 &&
-            (!messages ||
-                (previousFirst !== undefined &&
-                    messages.findIndex((message) =>
-                        previousFirst.id === undefined
-                            ? message === previousFirst
-                            : message.id === previousFirst.id,
-                    ) > 0))
-        ) {
+        if (grew && messages) {
+            const anchor = anchorRef.current;
+            if (
+                anchor &&
+                previousFirst !== undefined &&
+                messages.findIndex((message) =>
+                    previousFirst.id === undefined
+                        ? message === previousFirst
+                        : message.id === previousFirst.id,
+                ) > 0
+            ) {
+                restoreMessageAnchor(container, anchor);
+            }
+        } else if (grew && bottomGapRef.current !== null) {
+            // Preserve the count-only behavior for callers without message identities.
             container.scrollTop = container.scrollHeight - bottomGapRef.current;
         }
 
-        prevMessagesCount.current = messagesCount;
-        bottomGapRef.current = container.scrollHeight - container.scrollTop;
-    }, [containerRef, messages, messagesCount, active]);
+        capturePosition(container);
+    }, [containerRef, messages, messagesCount, active, capturePosition]);
 }

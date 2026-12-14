@@ -6,7 +6,11 @@ import {MessageList} from '..';
 import type {TAssistantMessage, TUserMessage} from '../../../../types/messages';
 import {BaseMessageActionType} from '../../../../types/messages';
 
-import {MessageListStories, VirtualizedPopupReplacement} from './helpersPlaywright';
+import {
+    HistoryDuringStreaming,
+    MessageListStories,
+    VirtualizedPopupReplacement,
+} from './helpersPlaywright';
 
 /** Reveal action buttons hidden by showActionsOnHover before interacting with them. */
 async function hoverAssistantMessage(page: Page) {
@@ -68,6 +72,50 @@ test.describe('MessageList', {tag: '@MessageList'}, () => {
             },
         );
     }
+
+    test('should anchor a visible message when older history loads during streaming', async ({
+        mount,
+    }) => {
+        const view = await mount(<HistoryDuringStreaming />);
+        const viewport = view.locator('.g-aikit-message-list');
+        const anchor = viewport.locator('[data-message-id="8"]');
+        const reply = viewport.locator('[data-message-id="reply"]');
+        const anchorOffset = () =>
+            anchor.evaluate((row) => {
+                const container = row.closest('.g-aikit-message-list');
+                return (
+                    row.getBoundingClientRect().top - (container?.getBoundingClientRect().top ?? 0)
+                );
+            });
+
+        await viewport.evaluate(async (element) => {
+            const row = element.querySelector('[data-message-id="8"]');
+            if (!row) {
+                throw new Error('Expected the message to anchor');
+            }
+            const scrolled = new Promise((resolve) =>
+                element.addEventListener('scroll', resolve, {once: true}),
+            );
+            element.scrollTo({
+                top: row.getBoundingClientRect().top - element.getBoundingClientRect().top + 8,
+                behavior: 'instant',
+            });
+            await scrolled;
+        });
+        const before = await anchorOffset();
+        const replyHeight = await reply.evaluate((row) => row.getBoundingClientRect().height);
+        expect(before).toBeCloseTo(-8, 0);
+
+        await view
+            .getByRole('button', {name: 'Load history and extend reply'})
+            .evaluate((button: HTMLButtonElement) => button.click());
+        await expect(viewport.locator('[data-message-id="0"]')).toBeAttached();
+        await expect(reply.getByText('Another new paragraph.')).toBeAttached();
+        expect(await reply.evaluate((row) => row.getBoundingClientRect().height)).toBeGreaterThan(
+            replyHeight + 20,
+        );
+        expect(await anchorOffset()).toBeCloseTo(before, 0);
+    });
 
     test('should render default state', async ({mount, expectScreenshot}) => {
         await mount(<MessageListStories.Playground />);
