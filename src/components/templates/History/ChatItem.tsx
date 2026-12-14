@@ -212,6 +212,7 @@ export function HistoryChatItem({
             {inlinePin && togglePin && (
                 <Button
                     ref={inlinePin.buttonRef}
+                    tabIndex={actionTabIndex}
                     view="flat"
                     size={actionSize}
                     className={b('actions-trigger')}

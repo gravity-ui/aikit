@@ -214,6 +214,7 @@ export function HistoryList(props: HistoryListProps) {
         const pinButton = mainPinButtons.current.get(chatId);
         if (pinButton && pinButton.ownerDocument.activeElement === pinButton.ownerDocument.body) {
             pinButton.focus({preventScroll: true});
+            pinButton.scrollIntoView({block: 'nearest', inline: 'nearest'});
         }
     }, [pinnedChatIds, pinningDisabled]);
 
