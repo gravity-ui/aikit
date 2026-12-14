@@ -302,6 +302,14 @@ actionPopupProps?: {
 }
 ```
 
+### Automatic scrolling
+
+Set `autoScroll={false}` to open an internally scrolling list at the top and stop automatic
+following on message updates and viewport changes. A previously saved reading position is restored,
+and prepending older messages keeps the visible content anchored. The Scroll to bottom button
+continues to work when enabled. Re-enabling takes effect on the next scroll trigger and respects
+reader intent. In `scrollMode="external"`, the surrounding layout controls scrolling.
+
 ### Virtualization for Large Histories
 
 For chats with hundreds or thousands of messages, enable `virtualized` so only the rows near the

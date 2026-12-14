@@ -237,6 +237,7 @@ export function ChatContainer(props: ChatContainerProps) {
         openMarkdownLinksInNewTab,
         mdxProps,
         messageListConfig,
+        autoScroll,
         showMascot = false,
         mascotConfig: customMascotConfig,
         headerProps = {},
@@ -638,6 +639,7 @@ export function ChatContainer(props: ChatContainerProps) {
     const messageListProps = useMemo(
         () => ({
             ...messageListConfig,
+            autoScroll,
             showScrollToBottomButton: messageListConfig?.showScrollToBottomButton ?? true,
             messages,
             status,
@@ -682,6 +684,7 @@ export function ChatContainer(props: ChatContainerProps) {
             openMarkdownLinksInNewTab,
             mdxProps,
             messageListConfig,
+            autoScroll,
             qaMap,
             texts.errorText,
             mascotNode,

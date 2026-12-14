@@ -33,11 +33,13 @@ export function useSmartScroll<T extends HTMLElement>({
     messagesCount,
     status,
     scrollPositionRef,
+    autoScroll = true,
 }: {
     isStreaming?: boolean;
     messagesCount: number;
     status?: ChatStatus;
     scrollPositionRef?: MessageListScrollPositionRef;
+    autoScroll?: boolean;
 }): UseSmartScrollReturn<T> & {scrollToLatest: () => void} {
     const positionRef = scrollPositionRef;
     const containerRef = useRef<T>(null);
@@ -47,30 +49,50 @@ export function useSmartScroll<T extends HTMLElement>({
     activeRef.current = active;
 
     const pendingRestoreTopRef = useRef<number>();
+    const autoScrollRef = useRef(autoScroll);
+    const automaticSmoothScrollRef = useRef(false);
 
-    const scrollToBottom = useCallback((behavior: ScrollBehavior = 'instant') => {
-        if (!activeRef.current) {
-            return;
+    useLayoutEffect(() => {
+        autoScrollRef.current = autoScroll;
+        const container = containerRef.current;
+        if (!autoScroll && automaticSmoothScrollRef.current && container) {
+            automaticSmoothScrollRef.current = false;
+            container.scrollTo({top: container.scrollTop, behavior: 'instant'});
         }
-        const pendingTop = pendingRestoreTopRef.current;
-        const currentContainer = containerRef.current;
-        if (pendingTop !== undefined && currentContainer) {
-            currentContainer.scrollTop = pendingTop;
-            if (currentContainer.scrollTop >= pendingTop) {
-                pendingRestoreTopRef.current = undefined;
+    }, [autoScroll]);
+
+    const scrollToBottom = useCallback(
+        (behavior: ScrollBehavior = 'instant', automatic = false) => {
+            if (!activeRef.current) {
+                return;
             }
-            return;
-        }
-        if (!userScrolledUpRef.current) {
-            const container = containerRef.current;
-            if (container) {
-                container.scrollTo({
-                    top: container.scrollHeight,
-                    behavior,
-                });
+            const pendingTop = pendingRestoreTopRef.current;
+            const currentContainer = containerRef.current;
+            if (pendingTop !== undefined && currentContainer) {
+                currentContainer.scrollTop = pendingTop;
+                if (currentContainer.scrollTop >= pendingTop) {
+                    pendingRestoreTopRef.current = undefined;
+                }
+                return;
             }
-        }
-    }, []);
+            if ((!automatic || autoScrollRef.current) && !userScrolledUpRef.current) {
+                const container = containerRef.current;
+                if (container) {
+                    automaticSmoothScrollRef.current = automatic && behavior === 'smooth';
+                    container.scrollTo({
+                        top: container.scrollHeight,
+                        behavior,
+                    });
+                }
+            }
+        },
+        [],
+    );
+
+    const followToBottom = useCallback(
+        (behavior?: ScrollBehavior) => scrollToBottom(behavior, true),
+        [scrollToBottom],
+    );
 
     const scrollToLatest = useCallback(() => {
         pendingRestoreTopRef.current = undefined;
@@ -87,9 +109,14 @@ export function useSmartScroll<T extends HTMLElement>({
         const position = positionRef?.current;
         userScrolledUpRef.current = position ? !position.isAtBottom : false;
         pendingRestoreTopRef.current =
-            position && !position.isAtBottom ? position.scrollTop : undefined;
-        container.scrollTop =
-            position && !position.isAtBottom ? position.scrollTop : container.scrollHeight;
+            position && (!position.isAtBottom || !autoScrollRef.current)
+                ? position.scrollTop
+                : undefined;
+        if (pendingRestoreTopRef.current !== undefined) {
+            container.scrollTop = pendingRestoreTopRef.current;
+        } else if (autoScrollRef.current) {
+            container.scrollTop = container.scrollHeight;
+        }
         return () => {
             if (positionRef && activeRef.current) {
                 positionRef.current = {
@@ -101,8 +128,8 @@ export function useSmartScroll<T extends HTMLElement>({
     }, [positionRef]);
     // Initial scroll to bottom
     useEffect(() => {
-        scrollToBottom();
-    }, [active]);
+        followToBottom();
+    }, [active, followToBottom]);
 
     // Handle user scroll events
     useEffect(() => {
@@ -135,9 +162,14 @@ export function useSmartScroll<T extends HTMLElement>({
             }
         };
 
+        const handleScrollEnd = () => {
+            automaticSmoothScrollRef.current = false;
+        };
         container.addEventListener('scroll', handleScroll, {passive: true});
+        container.addEventListener('scrollend', handleScrollEnd);
         return () => {
             container.removeEventListener('scroll', handleScroll);
+            container.removeEventListener('scrollend', handleScrollEnd);
         };
     }, [positionRef, active]);
 
@@ -149,8 +181,8 @@ export function useSmartScroll<T extends HTMLElement>({
             return undefined;
         }
 
-        return observeScrollContent(container, () => scrollToBottom('instant'));
-    }, [scrollToBottom, active]);
+        return observeScrollContent(container, () => followToBottom('instant'));
+    }, [followToBottom, active]);
 
     // Handle DOM mutations during streaming
     useEffect(() => {
@@ -160,7 +192,7 @@ export function useSmartScroll<T extends HTMLElement>({
         }
 
         const observer = new MutationObserver(() => {
-            scrollToBottom('instant');
+            followToBottom('instant');
         });
 
         observer.observe(container, {
@@ -173,18 +205,18 @@ export function useSmartScroll<T extends HTMLElement>({
         return () => {
             observer.disconnect();
         };
-    }, [isStreaming, active]);
+    }, [isStreaming, active, followToBottom]);
 
     // Handle status changes
     useEffect(() => {
-        scrollToBottom('smooth');
-    }, [status]);
+        followToBottom('smooth');
+    }, [status, followToBottom]);
 
     useEffect(() => {
         if (messagesCount) {
-            scrollToBottom('smooth');
+            followToBottom('smooth');
         }
-    }, [messagesCount]);
+    }, [messagesCount, followToBottom]);
 
     return {
         containerRef,

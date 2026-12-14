@@ -89,6 +89,8 @@ export type MessageListProps<TContent extends TMessageContent = never> = {
     renderAssistantFooter?: (message: TAssistantMessage<TContent, TMessageMetadata>) => ReactNode;
     /** Delegate scrolling to a surrounding layout such as ChatContentV2. */
     scrollMode?: 'internal' | 'external';
+    /** Follow new content automatically in an internally scrolling list. Defaults to true. */
+    autoScroll?: boolean;
     /** Show a button that returns to the latest messages in an internally scrolling list. */
     showScrollToBottomButton?: boolean;
     status?: ChatStatus;
@@ -151,6 +153,7 @@ function PlainMessageList<TContent extends TMessageContent = never>({
     messages,
     scrollPositionRef,
     scrollMode = 'internal',
+    autoScroll,
     showScrollToBottomButton,
     messageRendererRegistry,
     thinkingMessageView,
@@ -196,10 +199,11 @@ function PlainMessageList<TContent extends TMessageContent = never>({
         messagesCount: messages.length,
         status,
         scrollPositionRef,
+        autoScroll,
     });
 
     // Preserve scroll position when older messages are loaded
-    useScrollPreservation(containerRef, messages.length);
+    useScrollPreservation(containerRef, messages.length, messages);
 
     const isNotCompleted = isSubmitted || isStreaming;
 
