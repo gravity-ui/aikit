@@ -211,6 +211,7 @@ export function useVirtualStickToBottom({
                     prependingRef.current ||
                     !api
                 ) {
+                    cancelPendingScroll();
                     return;
                 }
                 api.scrollToRow({
@@ -223,7 +224,11 @@ export function useVirtualStickToBottom({
                 lastScrollTopRef.current = api.element?.scrollTop ?? lastScrollTopRef.current;
                 frame += 1;
                 if (frame < REANCHOR_FRAMES) {
+                    automaticPinRef.current = automatic;
                     rafRef.current = requestAnimationFrame(step);
+                } else {
+                    rafRef.current = 0;
+                    automaticPinRef.current = false;
                 }
             };
             step();

@@ -310,7 +310,7 @@ and prepending older messages keeps the visible content anchored. The Scroll to 
 continues to work when enabled. Re-enabling takes effect on the next scroll trigger and respects
 reader intent. In `scrollMode="external"`, the surrounding layout controls scrolling.
 
-## Virtualization for Large Histories
+### Virtualization for Large Histories
 
 For chats with hundreds or thousands of messages, enable `virtualized` so only the rows near the
 viewport are mounted. Row heights are measured dynamically, the list stays pinned to the bottom

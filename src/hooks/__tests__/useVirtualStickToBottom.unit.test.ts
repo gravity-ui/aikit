@@ -180,6 +180,7 @@ it('stops only automatic animation frames when following is disabled', () => {
 
     options.autoScroll = false;
     view.rerender(20);
+    expect(frames.size).toBe(0);
     scrollToRow.mockClear();
     advanceFrames(10);
     expect(scrollToRow).not.toHaveBeenCalled();
