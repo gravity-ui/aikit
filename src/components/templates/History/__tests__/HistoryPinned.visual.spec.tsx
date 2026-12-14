@@ -144,6 +144,38 @@ test.describe('History pinned chats', {tag: '@History'}, () => {
         });
     }
 
+    test('should keep inline pin focused while saving and ignore repeat activation', async ({
+        mount,
+        page,
+    }) => {
+        await mount(<PendingPinnedHistory quickAccess />);
+        const row = page.getByRole('row').filter({hasText: 'Second chat'});
+        const pin = row.getByRole('button', {name: 'Pin chat', exact: true});
+        const saveCount = page.locator('[data-qa="save-count"]');
+        const requestCount = page.locator('[data-qa="pin-request-count"]');
+
+        await pin.focus();
+        await page.keyboard.press('Enter');
+        await expect(saveCount).toHaveText('1');
+        await expect(pin).toBeFocused();
+        await expect(pin).toBeDisabled();
+
+        await page.keyboard.press('Enter');
+        await pin.evaluate((button: HTMLButtonElement) => button.click());
+        await expect(requestCount).toHaveText('1');
+        await expect(saveCount).toHaveText('1');
+        await expect(pin).toBeFocused();
+
+        await page
+            .getByRole('button', {name: 'Resolve save'})
+            .evaluate((button: HTMLButtonElement) => button.click());
+        const unpin = row
+            .filter({has: page.getByRole('img', {name: 'Pinned chat'})})
+            .getByRole('button', {name: 'Unpin chat', exact: true});
+        await expect(unpin).toBeEnabled();
+        await expect(unpin).toBeFocused();
+    });
+
     test('should not steal focus after a pending save completes', async ({mount, page}) => {
         await mount(<PendingPinnedHistory />);
         const row = page.getByRole('row').filter({hasText: 'Second chat'});

@@ -216,9 +216,13 @@ export function HistoryChatItem({
                     className={b('actions-trigger')}
                     aria-label={pinTitle}
                     title={pinTitle}
-                    disabled={pinningDisabled || isDeleteProcessing}
+                    disabled={isDeleteProcessing}
+                    aria-disabled={pinningDisabled || undefined}
                     onClick={(event) => {
                         event.stopPropagation();
+                        if (pinningDisabled) {
+                            return;
+                        }
                         inlinePin.beforeChange?.(event.detail === 0);
                         togglePin();
                     }}
