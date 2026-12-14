@@ -247,15 +247,18 @@ test.describe('Quick access keyboard navigation', {tag: '@History'}, () => {
     });
 
     test('should keep both actions keyboard reachable without search', async ({mount, page}) => {
-        await mount(<LongQuickAccessHistory searchable={false} />);
+        await mount(
+            <div>
+                <button type="button">Before history</button>
+                <LongQuickAccessHistory searchable={false} />
+            </div>,
+        );
         const row = page.getByRole('listitem').filter({hasText: 'Chat item 29'}).first();
-        await expect(row.getByRole('button', {name: 'Unpin chat'})).toHaveAttribute(
-            'tabindex',
-            '0',
-        );
-        await expect(row.getByRole('button', {name: 'Chat actions'})).toHaveAttribute(
-            'tabindex',
-            '0',
-        );
+        await page.getByRole('button', {name: 'Before history'}).focus();
+
+        await page.keyboard.press('Tab');
+        await expect(row.getByRole('button', {name: 'Unpin chat'})).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(row.getByRole('button', {name: 'Chat actions'})).toBeFocused();
     });
 });
