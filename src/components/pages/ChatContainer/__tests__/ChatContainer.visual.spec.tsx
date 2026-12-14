@@ -58,6 +58,25 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         }
     });
 
+    test('should keep the reading position while streaming with auto-scroll disabled', async ({
+        mount,
+    }) => {
+        const chat = await mount(<ChatContainerStories.WithAutoScrollDisabled />);
+        const viewport = chat.locator('.g-aikit-message-list');
+        const scrollTop = () => viewport.evaluate((element) => element.scrollTop);
+        await expect
+            .poll(() => viewport.evaluate((element) => element.scrollHeight - element.clientHeight))
+            .toBeGreaterThan(0);
+        await expect.poll(scrollTop).toBe(0);
+
+        const prompt = chat.locator('textarea').first();
+        await prompt.fill('Check the reading position');
+        await prompt.press('Enter');
+        await expect(viewport.getByText('Check the reading position')).toBeVisible();
+        await expect(viewport.getByText(/This response is long/)).toBeAttached();
+        await expect.poll(scrollTop).toBe(0);
+    });
+
     test('should render with streaming', async ({mount, expectScreenshot}) => {
         await mount(<ChatContainerStories.WithStreaming />);
 

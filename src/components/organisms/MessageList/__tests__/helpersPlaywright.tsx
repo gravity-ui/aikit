@@ -1,7 +1,9 @@
+import {useState} from 'react';
+
 import {composeStories} from '@storybook/react';
 
 import {MessageList} from '..';
-import {BaseMessageActionType} from '../../../../types/messages';
+import {BaseMessageActionType, type TAssistantMessage} from '../../../../types/messages';
 import * as DefaultMessageListStories from '../__stories__/MessageList.stories';
 
 export const MessageListStories = composeStories(DefaultMessageListStories);
@@ -23,6 +25,37 @@ export function VirtualizedPopupReplacement({messageId}: {messageId: string}) {
                     },
                 ]}
             />
+        </div>
+    );
+}
+
+const history: TAssistantMessage[] = Array.from({length: 24}, (_, index) => ({
+    id: String(index),
+    role: 'assistant',
+    content: 'Message ' + index,
+}));
+
+export function HistoryDuringStreaming() {
+    const [expanded, setExpanded] = useState(false);
+    const reply = expanded
+        ? 'Streaming reply\n\nA new paragraph.\n\nAnother new paragraph.'
+        : 'Streaming reply';
+
+    return (
+        <div>
+            <button type="button" onClick={() => setExpanded(true)}>
+                Load history and extend reply
+            </button>
+            <div style={{display: 'flex', flexDirection: 'column', height: 300, width: 650}}>
+                <MessageList
+                    autoScroll={false}
+                    status="streaming"
+                    messages={[
+                        ...history.slice(expanded ? 0 : 4),
+                        {id: 'reply', role: 'assistant', content: reply},
+                    ]}
+                />
+            </div>
         </div>
     );
 }

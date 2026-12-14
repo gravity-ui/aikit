@@ -87,6 +87,7 @@ export type MessageListConfig = Omit<
     | 'status'
     | 'onRetry'
     | 'showActionsOnHover'
+    | 'autoScroll'
     | 'transformOptions'
     | 'openMarkdownLinksInNewTab'
     | 'mermaidOptions'
@@ -312,6 +313,8 @@ export interface ChatContainerProps extends ChatScreenNavigationProps {
     // Configuration
     /** MessageList configuration for actions and loader behavior */
     messageListConfig?: MessageListConfig;
+    /** Follow new content automatically in the message list. Defaults to true. */
+    autoScroll?: boolean;
     /** Enable the built-in Gravity mascot. Custom mascot configuration takes precedence. */
     showMascot?: boolean;
     /** Mascot renderer, assets and lifecycle configuration. Enables custom mascots independently of `showMascot`. */
