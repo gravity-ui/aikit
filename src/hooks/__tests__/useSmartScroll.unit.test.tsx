@@ -17,16 +17,19 @@ function Transcript({
     position,
     count = 10,
     streaming = false,
+    autoScroll,
 }: {
     position?: MessageListScrollPositionRef;
     count?: number;
     streaming?: boolean;
+    autoScroll?: boolean;
 }) {
     const {containerRef} = useSmartScroll<HTMLDivElement>({
         messagesCount: count,
         isStreaming: streaming,
         status: streaming ? 'streaming' : 'ready',
         scrollPositionRef: position,
+        autoScroll,
     });
     return <div ref={containerRef} data-testid="transcript" />;
 }
@@ -149,4 +152,40 @@ it('captures the last offset at unmount even before a scroll event is delivered'
     view.getByTestId('transcript').scrollTop = 500;
     view.unmount();
     expect(position.current).toEqual({scrollTop: 500, isAtBottom: false});
+});
+
+it('restores a saved offset with automatic following disabled', () => {
+    const position: MessageListScrollPositionRef = {current: undefined};
+    const first = render(<Transcript position={position} autoScroll={false} />);
+    const element = first.getByTestId('transcript');
+    expect(element.scrollTop).toBe(0);
+    element.scrollTop = 350;
+    fireEvent.scroll(element);
+    first.unmount();
+
+    height = 800;
+    const next = render(<Transcript position={position} autoScroll={false} />);
+    const restored = next.getByTestId('transcript');
+    expect(restored.scrollTop).toBe(350);
+    height = 2000;
+    act(() => notifyResize());
+    expect(restored.scrollTop).toBe(350);
+});
+
+it('cancels the native smooth following and waits for the next trigger when re-enabled', () => {
+    const view = render(<Transcript />);
+    const element = view.getByTestId('transcript');
+    const scrollTo = jest.fn();
+    Object.defineProperty(element, 'scrollTo', {value: scrollTo});
+    height = 2400;
+    view.rerender(<Transcript count={11} />);
+    expect(scrollTo).toHaveBeenLastCalledWith({top: 2400, behavior: 'smooth'});
+
+    view.rerender(<Transcript count={11} autoScroll={false} />);
+    expect(scrollTo).toHaveBeenLastCalledWith({top: 1600, behavior: 'instant'});
+    scrollTo.mockClear();
+    view.rerender(<Transcript count={11} autoScroll />);
+    expect(scrollTo).not.toHaveBeenCalled();
+    view.rerender(<Transcript count={12} autoScroll />);
+    expect(scrollTo).toHaveBeenCalledWith({top: 2400, behavior: 'smooth'});
 });

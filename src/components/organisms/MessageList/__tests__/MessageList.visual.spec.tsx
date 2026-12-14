@@ -14,6 +14,61 @@ async function hoverAssistantMessage(page: Page) {
 }
 
 test.describe('MessageList', {tag: '@MessageList'}, () => {
+    for (const virtualized of [false, true]) {
+        test(
+            'keeps the reading position with auto-scroll disabled (virtualized=' +
+                virtualized +
+                ')',
+            async ({mount}) => {
+                const messages: TAssistantMessage[] = Array.from({length: 41}, (_, index) => ({
+                    id: String(index),
+                    role: 'assistant',
+                    content: 'Review message ' + index,
+                }));
+                const renderList = (start: number, end: number) => (
+                    <div
+                        style={{display: 'flex', flexDirection: 'column', height: 300, width: 650}}
+                    >
+                        <MessageList
+                            messages={messages.slice(start, end)}
+                            autoScroll={false}
+                            virtualized={virtualized}
+                            showScrollToBottomButton
+                        />
+                    </div>
+                );
+                const view = await mount(renderList(20, 40));
+                const viewport = view.locator(
+                    virtualized ? '.g-aikit-message-list__list' : '.g-aikit-message-list',
+                );
+                const first = view.getByText('Review message 20', {exact: true});
+                const scrollTop = () => viewport.evaluate((element) => element.scrollTop);
+
+                await expect(first).toBeInViewport();
+                await expect.poll(scrollTop).toBe(0);
+                await view.update(renderList(20, 41));
+                await expect(first).toBeInViewport();
+                await expect.poll(scrollTop).toBe(0);
+
+                await view.update(renderList(0, 41));
+                await expect(first).toBeVisible();
+                await expect(first).toBeInViewport();
+                await expect.poll(scrollTop).toBeGreaterThan(0);
+
+                await view.getByRole('button', {name: 'Scroll to bottom'}).press('Enter');
+                await expect
+                    .poll(() =>
+                        viewport.evaluate(
+                            (element) =>
+                                element.scrollHeight - element.clientHeight - element.scrollTop,
+                        ),
+                    )
+                    .toBeLessThanOrEqual(10);
+                await expect(viewport).toBeFocused();
+            },
+        );
+    }
+
     test('should render default state', async ({mount, expectScreenshot}) => {
         await mount(<MessageListStories.Playground />);
 

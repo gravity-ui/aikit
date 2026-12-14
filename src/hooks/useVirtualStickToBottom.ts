@@ -35,6 +35,7 @@ export interface UseVirtualStickToBottomParams {
     /** Message IDs in their current order, used to reveal a hidden scroll anchor after prepends. */
     messageIds?: readonly (string | undefined)[];
     scrollPositionRef?: MessageListScrollPositionRef;
+    autoScroll?: boolean;
     /** Whether a response is currently streaming (keep pinned to the growing last row). */
     isStreaming?: boolean;
     status?: ChatStatus;
@@ -80,6 +81,7 @@ export function useVirtualStickToBottom({
     headerOffset = 0,
     streamingSignal,
     trailingContentSignal,
+    autoScroll = true,
 }: UseVirtualStickToBottomParams) {
     const positionRef = scrollPositionRef;
     const [listApi, listRef] = useState<VirtualMessageListApi | null>(null);
@@ -101,6 +103,8 @@ export function useVirtualStickToBottom({
     const activeRef = useRef(active);
     activeRef.current = active;
     const prependingRef = useRef(false);
+    const autoScrollRef = useRef(autoScroll);
+    const messageIdsRef = useRef(messageIds);
     const hostRestore = useRef<{element: HTMLElement; positionRef: MessageListScrollPositionRef}>();
     const pendingRestoreRef = useRef<{
         scrollTop: number;
@@ -118,6 +122,7 @@ export function useVirtualStickToBottom({
     const lastScrollTopRef = useRef(0);
     // Handle of the in-flight multi-frame correction so a new one cancels the previous.
     const rafRef = useRef(0);
+    const automaticPinRef = useRef(false);
     // Handle of the debounced first-message-offset capture. Measured only after scrolling settles,
     // so we read the first message at its resting position (and skip the transient mid-jump frames
     // of a programmatic pin, where react-window has not yet unmounted the old rows).
@@ -137,7 +142,16 @@ export function useVirtualStickToBottom({
             cancelAnimationFrame(rafRef.current);
             rafRef.current = 0;
         }
+        automaticPinRef.current = false;
     }, []);
+
+    useLayoutEffect(() => {
+        autoScrollRef.current = autoScroll;
+        messageIdsRef.current = messageIds;
+        if (!autoScroll && automaticPinRef.current) {
+            cancelPendingScroll();
+        }
+    }, [autoScroll, messageIds, cancelPendingScroll]);
 
     // Keep the target until it is reachable. Exhausting the measurement-frame budget only
     // pauses the animation; new messages or a content resize resume the pending restore.
@@ -169,40 +183,58 @@ export function useVirtualStickToBottom({
     // Pin to the true bottom, re-applying across frames: react-window's `scrollToRow` targets a
     // position computed from (partly estimated) row heights, so a single call lands short; once the
     // bottom rows render and are measured, the next frame re-targets the now-lower bottom.
-    const pinToBottom = useCallback(() => {
-        if (!activeRef.current) {
-            return;
-        }
-        if (pendingRestoreRef.current) {
-            restorePosition();
-            return;
-        }
-        if (userScrolledUpRef.current || prependingRef.current || rowCountRef.current <= 0) {
-            return;
-        }
-        cancelPendingScroll();
-        let frame = 0;
-        const step = () => {
-            const api = listApiRef.current;
-            if (!activeRef.current || userScrolledUpRef.current || prependingRef.current || !api) {
+    const pinToBottom = useCallback(
+        (automatic = true) => {
+            if (!activeRef.current) {
                 return;
             }
-            api.scrollToRow({index: rowCountRef.current - 1, align: 'end', behavior: 'instant'});
-            // Remeasuring virtual rows can move a programmatic pin upward. Do not mistake
-            // that correction for a reader scrolling away from the response.
-            lastScrollTopRef.current = api.element?.scrollTop ?? lastScrollTopRef.current;
-            frame += 1;
-            if (frame < REANCHOR_FRAMES) {
-                rafRef.current = requestAnimationFrame(step);
+            if (pendingRestoreRef.current) {
+                restorePosition();
+                return;
             }
-        };
-        step();
-    }, [cancelPendingScroll, restorePosition]);
+            if (
+                (automatic && !autoScrollRef.current) ||
+                userScrolledUpRef.current ||
+                prependingRef.current ||
+                rowCountRef.current <= 0
+            ) {
+                return;
+            }
+            cancelPendingScroll();
+            let frame = 0;
+            const step = () => {
+                const api = listApiRef.current;
+                if (
+                    !activeRef.current ||
+                    (automatic && !autoScrollRef.current) ||
+                    userScrolledUpRef.current ||
+                    prependingRef.current ||
+                    !api
+                ) {
+                    return;
+                }
+                api.scrollToRow({
+                    index: rowCountRef.current - 1,
+                    align: 'end',
+                    behavior: 'instant',
+                });
+                // Remeasuring virtual rows can move a programmatic pin upward. Do not mistake
+                // that correction for a reader scrolling away from the response.
+                lastScrollTopRef.current = api.element?.scrollTop ?? lastScrollTopRef.current;
+                frame += 1;
+                if (frame < REANCHOR_FRAMES) {
+                    rafRef.current = requestAnimationFrame(step);
+                }
+            };
+            step();
+        },
+        [cancelPendingScroll, restorePosition],
+    );
 
     const scrollToLatest = useCallback(() => {
         pendingRestoreRef.current = undefined;
         userScrolledUpRef.current = false;
-        pinToBottom();
+        pinToBottom(false);
     }, [pinToBottom]);
 
     // Record the first message row's top offset (relative to the scroll container) so a prepend can
@@ -229,6 +261,9 @@ export function useVirtualStickToBottom({
         }
 
         lastScrollTopRef.current = element.scrollTop;
+        if (!autoScrollRef.current) {
+            captureFirstOffset(element);
+        }
 
         const handleScroll = () => {
             const {scrollTop, scrollHeight, clientHeight} = element;
@@ -256,7 +291,8 @@ export function useVirtualStickToBottom({
                 // A reader can interrupt restoration in either direction.
                 userScrolledUpRef.current = distanceFromBottom > SCROLL_THRESHOLD;
             } else if (
-                scrollTop < prevTop - 1 &&
+                (scrollTop < prevTop - 1 ||
+                    (!autoScrollRef.current && Math.abs(scrollTop - prevTop) >= 1)) &&
                 (listApi.programmaticScrollTop === undefined ||
                     Math.abs(scrollTop - listApi.programmaticScrollTop) >= 1)
             ) {
@@ -324,7 +360,9 @@ export function useVirtualStickToBottom({
         const position = positionRef.current;
         userScrolledUpRef.current = position ? !position.isAtBottom : false;
         pendingRestoreRef.current =
-            position && !position.isAtBottom ? {scrollTop: position.scrollTop} : undefined;
+            position && (!position.isAtBottom || !autoScrollRef.current)
+                ? {scrollTop: position.scrollTop}
+                : undefined;
         pinToBottom();
         return cancelPendingScroll;
     }, [listApi, pinToBottom, cancelPendingScroll, positionRef, active]);
@@ -342,7 +380,7 @@ export function useVirtualStickToBottom({
             return undefined;
         }
 
-        return observeScrollContent(element, pinToBottom);
+        return observeScrollContent(element, () => pinToBottom());
     }, [listApi, pinToBottom, active]);
 
     // Preserve the viewport when older messages are prepended (load previous) so the list doesn't
@@ -369,9 +407,14 @@ export function useVirtualStickToBottom({
             return undefined;
         }
 
+        const previousFirstIndex =
+            prevFirstId === undefined
+                ? -1
+                : (messageIdsRef.current?.indexOf(prevFirstId) ?? messagesCount - prevCount);
         const isPrepend =
             !pendingRestoreRef.current &&
-            userScrolledUpRef.current &&
+            (userScrolledUpRef.current || !autoScrollRef.current) &&
+            previousFirstIndex > 0 &&
             messagesCount > prevCount &&
             prevCount > 0 &&
             firstMessageId !== undefined &&
@@ -407,8 +450,7 @@ export function useVirtualStickToBottom({
 
         const anchorId = prevFirstId;
         const savedOffset = firstMsgOffsetRef.current ?? 0;
-        // The previous first message shifted down by the number of prepended messages.
-        const anchorIndex = messagesCount - prevCount + headerOffset;
+        const anchorIndex = previousFirstIndex + headerOffset;
 
         let frame = 0;
         let stableFrames = 0;

@@ -96,6 +96,7 @@ function MessageRow({
 export function VirtualizedMessageList<TContent extends TMessageContent = never>({
     messages,
     scrollPositionRef,
+    autoScroll,
     showScrollToBottomButton,
     messageRendererRegistry,
     thinkingMessageView,
@@ -210,6 +211,7 @@ export function VirtualizedMessageList<TContent extends TMessageContent = never>
         messageIds: messages.map(getMessageAnchor),
         rowCount,
         scrollPositionRef,
+        autoScroll,
         isStreaming: isNotCompleted,
         status,
         messagesCount: messages.length,

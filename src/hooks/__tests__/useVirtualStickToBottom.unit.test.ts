@@ -25,7 +25,16 @@ function advanceFrames(count = 1) {
     }
 }
 
-function setup({savedTop = 1200, initialHeight = 400, count = 0, atBottom = false} = {}) {
+function setup(
+    options: {
+        savedTop?: number;
+        initialHeight?: number;
+        count?: number;
+        atBottom?: boolean;
+        autoScroll?: boolean;
+    } = {},
+) {
+    const {savedTop = 1200, initialHeight = 400, count = 0, atBottom = false} = options;
     height = initialHeight;
     const element = document.createElement('div');
     Object.defineProperties(element, {
@@ -50,6 +59,7 @@ function setup({savedTop = 1200, initialHeight = 400, count = 0, atBottom = fals
                 rowCount: messagesCount,
                 messagesCount,
                 scrollPositionRef: position,
+                autoScroll: options.autoScroll,
             }),
         {initialProps: count},
     );
@@ -161,4 +171,24 @@ it('keeps following new replies for a reader restored at the bottom', () => {
     advanceFrames(10);
     expect(element.scrollTop).toBe(2200);
     expect(scrollToRow).toHaveBeenCalled();
+});
+
+it('stops only automatic animation frames when following is disabled', () => {
+    const options = {count: 20, initialHeight: 1800, atBottom: true, autoScroll: true};
+    const {view, scrollToRow} = setup(options);
+    expect(frames.size).toBeGreaterThan(0);
+
+    options.autoScroll = false;
+    view.rerender(20);
+    scrollToRow.mockClear();
+    advanceFrames(10);
+    expect(scrollToRow).not.toHaveBeenCalled();
+
+    act(() => view.result.current.scrollToLatest());
+    advanceFrames(10);
+    expect(scrollToRow).toHaveBeenLastCalledWith({
+        index: 19,
+        align: 'end',
+        behavior: 'instant',
+    });
 });

@@ -7,15 +7,18 @@ import {useChatViewActivity} from './ChatViewActivity';
  * This prevents the chat from jumping when new content is prepended
  * @param {RefObject<T>} containerRef - Reference to the scrollable container element
  * @param {number} messagesCount - Current count of messages in the list
+ * @param messages - Ordered message identities, when available, to distinguish a prepend from an append
  * @returns {void}
  */
 export function useScrollPreservation<T extends HTMLElement>(
     containerRef: RefObject<T>,
     messagesCount: number,
+    messages?: readonly {id?: string}[],
 ) {
     const {active} = useChatViewActivity();
     const wasActive = useRef(active);
     const prevMessagesCount = useRef(messagesCount);
+    const prevFirstMessage = useRef(messages?.[0]);
     // Distance from the top of the viewport to the bottom of the content (`scrollHeight - scrollTop`).
     // It is invariant when content is prepended above the viewport, so restoring it after a prepend
     // keeps the visible content anchored. We capture it continuously (on scroll) rather than from a
@@ -42,6 +45,8 @@ export function useScrollPreservation<T extends HTMLElement>(
 
     useLayoutEffect(() => {
         const container = containerRef.current;
+        const previousFirst = prevFirstMessage.current;
+        prevFirstMessage.current = messages?.[0];
         const resumed = active && !wasActive.current;
         wasActive.current = active;
         if (!container || !active || resumed) {
@@ -56,12 +61,19 @@ export function useScrollPreservation<T extends HTMLElement>(
         if (
             bottomGapRef.current !== null &&
             messagesCount > prevMessagesCount.current &&
-            prevMessagesCount.current > 0
+            prevMessagesCount.current > 0 &&
+            (!messages ||
+                (previousFirst !== undefined &&
+                    messages.findIndex((message) =>
+                        previousFirst.id === undefined
+                            ? message === previousFirst
+                            : message.id === previousFirst.id,
+                    ) > 0))
         ) {
             container.scrollTop = container.scrollHeight - bottomGapRef.current;
         }
 
         prevMessagesCount.current = messagesCount;
         bottomGapRef.current = container.scrollHeight - container.scrollTop;
-    }, [containerRef, messagesCount, active]);
+    }, [containerRef, messages, messagesCount, active]);
 }
