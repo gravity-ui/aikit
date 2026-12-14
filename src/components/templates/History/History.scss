@@ -230,6 +230,10 @@ $block: '.#{variables.$ns}history';
         @include mixins.sheet-hidden-title;
     }
 
+    &__delete-sheet-content_keyboard-open {
+        @include mixins.sheet-keyboard-fit-content;
+    }
+
     &__sheet-content {
         @include mixins.sheet-content-padding(
             var(--g-aikit-history-sheet-inline-padding),

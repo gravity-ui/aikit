@@ -18,7 +18,7 @@ import {
 import {DateLocaleConfig} from '../../../hooks';
 import {useChatActivity} from '../../../hooks/useChatActivity';
 import {useMobileControlSize} from '../../../hooks/useMobileControlSize';
-import {ChatType, ListItemChatData} from '../../../types';
+import {type ChatRenameConfig, ChatType, ListItemChatData} from '../../../types';
 import type {ChatActivityStore} from '../../../utils/chatActivity';
 import {ChatFilterFunction, defaultChatFilter, groupChatsByDate} from '../../../utils/chatUtils';
 import {block} from '../../../utils/cn';
@@ -27,6 +27,7 @@ import {Loader} from '../../atoms/Loader';
 
 import {HistoryChatItem} from './ChatItem';
 import {DateHeaderItem} from './DateHeaderItem';
+import {RenameChatDialog} from './RenameChatDialog';
 import {orderHistoryChats} from './historyOrdering';
 import {i18n} from './i18n';
 import {useHistoryMobileActions} from './useHistoryMobileActions';
@@ -75,6 +76,8 @@ export interface HistoryListProps extends QAProps, DOMProps {
     /** Callback when a chat is deleted */
     onDeleteChat?: (chat: ChatType) => Promise<void>;
     confirmDeleteOnMobile?: boolean;
+    /** Enables the Rename chat action and shows chat titles in the list. */
+    rename?: ChatRenameConfig;
     /**
      * Callback to load more chats.
      * - Full mode: () => void - triggers load, parent updates chats prop
@@ -139,6 +142,7 @@ export function HistoryList(props: HistoryListProps) {
         pinningDisabled,
         onSelectChat,
         onDeleteChat,
+        rename,
         confirmDeleteOnMobile = false,
         onLoadMore,
         hasMore = false,
@@ -162,6 +166,11 @@ export function HistoryList(props: HistoryListProps) {
         size: sizeProp,
     } = props;
 
+    const [renameTarget, setRenameTarget] = useState<{chat: ChatType; scope?: string}>();
+    const openRename = rename
+        ? (chat: ChatType) => setRenameTarget({chat, scope: rename.scope})
+        : undefined;
+    const names = rename?.names;
     const activity = useChatActivity(activityStore);
     const orderRef = useRef<string[]>([]);
     const size = useMobileControlSize(sizeProp, 'm', 'xl');
@@ -192,14 +201,39 @@ export function HistoryList(props: HistoryListProps) {
     const displayChats = useMemo(() => {
         const totalChats = loadMode === 'lazy' ? [...chats, ...loadedChats] : chats;
 
-        const filteredChats = totalChats.filter((chat) => !deletedChats.has(chat.id));
+        const filteredChats = totalChats
+            .filter((chat) => !deletedChats.has(chat.id))
+            .map((chat) => {
+                const name = names?.get(chat.id);
+                return name === undefined || name === chat.name ? chat : {...chat, name};
+            });
 
         return orderHistoryChats(filteredChats, orderRef.current, {
             preserveOrder,
             groupBy,
             pinnedChatIds: orderedPinnedIds,
         });
-    }, [loadMode, chats, loadedChats, deletedChats, preserveOrder, groupBy, orderedPinnedIds]);
+    }, [
+        loadMode,
+        chats,
+        loadedChats,
+        deletedChats,
+        preserveOrder,
+        groupBy,
+        orderedPinnedIds,
+        names,
+    ]);
+
+    const showRename =
+        rename &&
+        renameTarget &&
+        renameTarget.scope === rename.scope &&
+        displayChats.some((chat) => chat.id === renameTarget.chat.id);
+    useEffect(() => {
+        if (renameTarget && !showRename) {
+            setRenameTarget(undefined);
+        }
+    }, [renameTarget, showRename]);
 
     useEffect(() => {
         orderRef.current = displayChats.map((chat) => chat.id);
@@ -418,6 +452,7 @@ export function HistoryList(props: HistoryListProps) {
         pinnedChatIds,
         pinningDisabled,
         onPinnedChange,
+        rename,
         deleteChat: onDeleteChat ? deleteChat : undefined,
         deletingChatIds,
         focusFallback: listRef,
@@ -484,6 +519,8 @@ export function HistoryList(props: HistoryListProps) {
                           }
                         : undefined
                 }
+                onRenameClick={openRename}
+                preferChatName={Boolean(rename)}
                 onDeleteClick={onDeleteChat ? (_, chat) => deleteChat(chat) : undefined}
                 deleting={deletingChatIds.has(item.id)}
                 mobileActions={getRowActions(item.id)}
@@ -566,7 +603,9 @@ export function HistoryList(props: HistoryListProps) {
                                     getItemId={(item) => item.rowKey}
                                     getItemTextValue={(item) => {
                                         if (item.type === 'chat') {
-                                            return item.lastMessage || item.name;
+                                            return rename
+                                                ? item.name || item.lastMessage || ''
+                                                : item.lastMessage || item.name;
                                         }
                                         return item.type === 'date-header'
                                             ? item.date
@@ -610,6 +649,18 @@ export function HistoryList(props: HistoryListProps) {
                 <Button view="flat-action" size="m" width="max" onClick={handleLoadMore}>
                     {t('action-load-more')}
                 </Button>
+            )}
+            {showRename && rename && renameTarget && (
+                <RenameChatDialog
+                    chatId={renameTarget.chat.id}
+                    name={renameTarget.chat.name}
+                    config={rename}
+                    onClose={() =>
+                        setRenameTarget((current) =>
+                            current === renameTarget ? undefined : current,
+                        )
+                    }
+                />
             )}
             {actionSheet}
         </div>

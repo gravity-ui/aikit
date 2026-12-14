@@ -441,13 +441,18 @@ export function ChatContainer(props: ChatContainerProps) {
     const qaMap = useMemo(() => normalizeChatContainerQa(qa), [qa]);
 
     // Collect i18n texts with overrides
+    const activeChat = hookState.activeChat;
+    const rename = historyProps.rename;
+    const activeChatName =
+        rename && activeChat
+            ? (rename.names?.get(activeChat.id) ??
+              chats.find((chat) => chat.id === activeChat.id)?.name ??
+              activeChat.name)
+            : activeChat?.name;
+
     const headerTitle = useMemo(
-        () =>
-            texts.headerTitle ||
-            headerProps.title ||
-            hookState.activeChat?.name ||
-            t('header-default-title'),
-        [texts.headerTitle, headerProps.title, hookState.activeChat?.name, t],
+        () => texts.headerTitle || headerProps.title || activeChatName || t('header-default-title'),
+        [texts.headerTitle, headerProps.title, activeChatName, t],
     );
 
     // Determine if chat is empty

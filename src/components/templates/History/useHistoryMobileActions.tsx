@@ -1,19 +1,28 @@
 import {type RefObject, createContext, useCallback, useContext, useRef, useState} from 'react';
 
-import {type InputControlSize, Menu, useLayoutEffect, useUniqId} from '@gravity-ui/uikit';
+import {
+    Flex,
+    type InputControlSize,
+    Menu,
+    Text,
+    useLayoutEffect,
+    useUniqId,
+} from '@gravity-ui/uikit';
 
-import type {ChatType} from '../../../types';
+import type {ChatRenameConfig, ChatType} from '../../../types';
 import {block} from '../../../utils/cn';
 
 import {type MobileChatActions, renderChatActions, useChatActions} from './ChatActionsMenu';
 import {DeleteChatConfirmation} from './DeleteChatConfirmation';
 import {HistoryActionSheet} from './HistoryActionSheet';
+import {RenameChatForm} from './RenameChatDialog';
 import {i18n} from './i18n';
 
 const b = block('history');
 
 export const HistorySheetContext = createContext<{
     open: boolean;
+    isKeyboardOpen?: boolean;
     setActionSheetMounted?: (mounted: boolean) => void;
 }>({open: true});
 
@@ -22,7 +31,8 @@ interface MobileActionSheetState {
     trigger: HTMLButtonElement;
     keyboard: boolean;
     open: boolean;
-    view: 'actions' | 'confirm';
+    view: 'actions' | 'confirm' | 'rename';
+    renameScope?: string;
 }
 
 interface HistoryMobileActionsProps {
@@ -33,6 +43,7 @@ interface HistoryMobileActionsProps {
     pinnedChatIds?: readonly string[];
     pinningDisabled?: boolean;
     onPinnedChange?: (chatId: string, pinned: boolean) => void;
+    rename?: ChatRenameConfig;
     deleteChat?: (chat: ChatType) => Promise<void>;
     deletingChatIds: ReadonlySet<string>;
     focusFallback: RefObject<HTMLDivElement>;
@@ -46,22 +57,37 @@ export function useHistoryMobileActions({
     pinnedChatIds,
     pinningDisabled,
     onPinnedChange,
+    rename,
     deleteChat,
     deletingChatIds,
     focusFallback,
 }: HistoryMobileActionsProps) {
     const {t} = i18n.useTranslation();
     const sheetId = useUniqId();
-    const {open: historyOpen, setActionSheetMounted} = useContext(HistorySheetContext);
+    const {
+        open: historyOpen,
+        isKeyboardOpen,
+        setActionSheetMounted,
+    } = useContext(HistorySheetContext);
     const [sheet, setSheet] = useState<MobileActionSheetState | null>(null);
     const sheetRef = useRef<MobileActionSheetState | null>(null);
     const sheetMounted = useRef(false);
+    const [savingName, setSavingName] = useState<MobileActionSheetState>();
     const chat = sheet && getChat(sheet.chatId);
     const showingActions = sheet?.view === 'actions';
+    const renaming = sheet?.view === 'rename';
     const deleting = Boolean(sheet && deletingChatIds.has(sheet.chatId));
     const pinned = Boolean(chat && pinnedChatIds?.includes(chat.id));
     const pinChat = pinnedChatIds && onPinnedChange;
-    const canShowView = showingActions ? pinChat || deleteChat : confirmDelete && deleteChat;
+    const canRename = rename && rename.scope === sheet?.renameScope;
+    const canShowView = renaming
+        ? canRename
+        : showingActions
+          ? pinChat || rename || deleteChat
+          : confirmDelete && deleteChat;
+    const pending =
+        deleting ||
+        Boolean(renaming && (savingName === sheet || (chat && rename?.isSaving?.(chat.id))));
     const open = Boolean(sheet?.open && enabled && historyOpen && chat && canShowView);
 
     const updateSheet = useCallback((next: MobileActionSheetState | null) => {
@@ -105,6 +131,14 @@ export function useHistoryMobileActions({
                       }
                   }
                 : undefined,
+        onRename:
+            chat && rename
+                ? () => {
+                      if (sheet && isCurrentSheetOpen()) {
+                          updateSheet({...sheet, view: 'rename', renameScope: rename.scope});
+                      }
+                  }
+                : undefined,
         onDelete:
             deleteChat &&
             (async (event) => {
@@ -143,16 +177,22 @@ export function useHistoryMobileActions({
         <HistoryActionSheet
             id={sheetId}
             open={open}
-            title={t(showingActions ? 'chat-actions' : 'delete-sheet-title')}
-            contentClassName={b(showingActions ? 'actions-sheet-content' : 'delete-sheet-content')}
-            qa={showingActions ? undefined : 'history-delete-sheet'}
+            title={t(
+                renaming ? 'action-rename' : showingActions ? 'chat-actions' : 'delete-sheet-title',
+            )}
+            className={renaming ? b('sheet') : undefined}
+            contentClassName={b(showingActions ? 'actions-sheet-content' : 'delete-sheet-content', {
+                'keyboard-open': renaming && isKeyboardOpen,
+            })}
+            qa={sheet.view === 'confirm' ? 'history-delete-sheet' : undefined}
+            focusTextInput={renaming}
             menu={showingActions}
             keyboard={sheet.keyboard}
-            disableEscapeKeyDown={deleting}
-            disableOutsideClick={deleting}
+            disableEscapeKeyDown={pending}
+            disableOutsideClick={pending}
             onContentMountedChange={handleContentMountedChange}
             onOpenChange={(nextOpen) => {
-                if (!nextOpen && !deleting) {
+                if (!nextOpen && !pending) {
                     close();
                 }
             }}
@@ -170,6 +210,34 @@ export function useHistoryMobileActions({
                 <Menu aria-label={t('chat-actions')} inline size={size}>
                     {renderChatActions(actions)}
                 </Menu>
+            ) : renaming ? (
+                chat &&
+                canRename && (
+                    <Flex direction="column" gap="spacing-4">
+                        <Text as="div" variant="header-2">
+                            {t('action-rename')}
+                        </Text>
+                        <RenameChatForm
+                            chatId={chat.id}
+                            name={chat.name}
+                            config={rename}
+                            size="xl"
+                            onClose={() => {
+                                if (sheetRef.current === sheet) {
+                                    close();
+                                }
+                            }}
+                            onPendingChange={(saving) => {
+                                setSavingName((current) => {
+                                    if (saving && sheetRef.current === sheet) {
+                                        return sheet;
+                                    }
+                                    return current === sheet ? undefined : current;
+                                });
+                            }}
+                        />
+                    </Flex>
+                )
             ) : (
                 <DeleteChatConfirmation
                     disabled={!open}

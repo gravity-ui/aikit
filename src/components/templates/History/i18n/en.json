@@ -1,4 +1,8 @@
 {
+  "action-rename": "Rename chat",
+  "chat-name": "Chat name",
+  "action-save": "Save",
+  "rename-error": "Could not save the chat name. Try again.",
   "action-load-more": "Load earlier conversations",
   "action-start-chat": "Create a chat",
   "search-placeholder": "Search your chats",
