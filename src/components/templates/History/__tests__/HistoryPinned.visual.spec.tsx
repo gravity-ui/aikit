@@ -1,6 +1,6 @@
 import {expect, test} from '~playwright/core';
 
-import {HistoryStories, PendingPinnedHistory} from './helpersPlaywright';
+import {HistoryStories, LongQuickAccessHistory, PendingPinnedHistory} from './helpersPlaywright';
 
 test.describe('History pinned chats', {tag: '@History'}, () => {
     test('should render controlled pins and reveal actions with keyboard focus', async ({
@@ -225,5 +225,40 @@ test.describe('History pinned mobile', {tag: '@History'}, () => {
         await expect(actionsSheet).toBeHidden();
         await expect(row.getByRole('img', {name: 'Pinned chat'})).toHaveCount(0);
         await expect(page.getByRole('dialog', {name: 'Chat history'})).toBeVisible();
+    });
+});
+
+test.describe('Quick access keyboard navigation', {tag: '@History'}, () => {
+    test('should reveal the original row after unpinning from Quick access', async ({
+        mount,
+        page,
+    }) => {
+        await mount(<LongQuickAccessHistory />);
+        const rows = page.getByRole('listitem').filter({hasText: 'Chat item 29'});
+        await expect(rows).toHaveCount(2);
+        const unpin = rows.first().getByRole('button', {name: 'Unpin chat'});
+        await unpin.focus();
+        await page.keyboard.press('Enter');
+
+        await expect(rows).toHaveCount(1);
+        const pin = rows.getByRole('button', {name: 'Pin chat', exact: true});
+        await expect(pin).toBeFocused();
+        await expect(pin).toBeInViewport();
+    });
+
+    test('should keep both actions keyboard reachable without search', async ({mount, page}) => {
+        await mount(
+            <div>
+                <button type="button">Before history</button>
+                <LongQuickAccessHistory searchable={false} />
+            </div>,
+        );
+        const row = page.getByRole('listitem').filter({hasText: 'Chat item 29'}).first();
+        await page.getByRole('button', {name: 'Before history'}).focus();
+
+        await page.keyboard.press('Tab');
+        await expect(row.getByRole('button', {name: 'Unpin chat'})).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(row.getByRole('button', {name: 'Chat actions'})).toBeFocused();
     });
 });

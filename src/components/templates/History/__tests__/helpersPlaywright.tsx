@@ -4,6 +4,7 @@ import {composeStories} from '@storybook/react';
 
 import {usePinnedChatsStore} from '../../../../hooks';
 import {createPinnedChatsStore} from '../../../../utils';
+import {History} from '../History';
 import {HistoryList} from '../HistoryList';
 import * as DefaultHistoryStories from '../__stories__/History.stories';
 
@@ -45,5 +46,27 @@ export function PendingPinnedHistory({quickAccess = false}: {quickAccess?: boole
                 quickAccess={quickAccess}
             />
         </>
+    );
+}
+
+export function LongQuickAccessHistory({searchable = true}: {searchable?: boolean}) {
+    const [pinnedChatIds, setPinnedChatIds] = useState<readonly string[]>(['29']);
+    return (
+        <div style={{display: 'flex', height: 240, width: 800}}>
+            <History
+                inline
+                anchorElement={null}
+                searchable={searchable}
+                groupBy="none"
+                chats={Array.from({length: 30}, (_, index) => ({
+                    id: String(index),
+                    name: 'Chat item ' + index,
+                    createTime: null,
+                }))}
+                pinnedChatIds={pinnedChatIds}
+                onPinnedChange={() => setPinnedChatIds([])}
+                onDeleteChat={async () => {}}
+            />
+        </div>
     );
 }

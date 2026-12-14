@@ -218,6 +218,7 @@ export function HistoryList(props: HistoryListProps) {
                 pinButton.ownerDocument.activeElement === pinButton.ownerDocument.body
             ) {
                 pinButton.focus({preventScroll: true});
+                pinButton.scrollIntoView({block: 'nearest', inline: 'nearest'});
             }
         });
         return () => cancelAnimationFrame(frame);

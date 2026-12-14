@@ -1,21 +1,23 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {useMascotState} from '../../../hooks';
 import type {ChatStatus, MascotState, MascotView} from '../../../types';
 
+import {builtInMascotOnceDurations} from './gravityMascotAssets/onceDurations';
 import type {MascotConfig} from './types';
 
 const TYPING_IDLE_DELAY_MS = 1_500;
 
 export function useChatContainerMascot<TAsset>(args: {
     config?: MascotConfig<TAsset>;
+    showMascot: boolean;
     view: MascotView;
     status: ChatStatus;
     messagesCount: number;
     activeChatId?: string;
     promptInputKey: number;
 }) {
-    const {config, view, status, messagesCount, activeChatId, promptInputKey} = args;
+    const {config, showMascot, view, status, messagesCount, activeChatId, promptInputKey} = args;
     const enabled = Boolean(config);
     const [isTyping, setIsTyping] = useState(false);
     const [stopSignal, setStopSignal] = useState(0);
@@ -67,13 +69,35 @@ export function useChatContainerMascot<TAsset>(args: {
 
     useEffect(() => () => clearTimeout(typingTimerRef.current), []);
 
+    const {
+        renderMascot,
+        mascots,
+        defaultMascots,
+        onceDurations: configuredDurations,
+    } = config ?? {};
+    const onceDurations = useMemo(() => {
+        if (!showMascot || renderMascot) {
+            return configuredDurations;
+        }
+
+        const durations: NonNullable<MascotConfig['onceDurations']> = {
+            ...builtInMascotOnceDurations,
+        };
+        for (const state of Object.keys(durations) as (keyof typeof durations)[]) {
+            if (state in (mascots?.chat ?? {}) || state in (defaultMascots?.chat ?? {})) {
+                delete durations[state];
+            }
+        }
+        return {...durations, ...configuredDurations};
+    }, [showMascot, renderMascot, mascots, defaultMascots, configuredDurations]);
+
     const state = useMascotState({
         view,
         status,
         isTyping,
         stateOverride: config?.stateOverride,
         sleepDelayMs: enabled ? config?.sleepDelayMs : null,
-        onceDurations: config?.onceDurations,
+        onceDurations,
         stopSignal,
         activitySignal,
     });

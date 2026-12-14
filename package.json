@@ -772,6 +772,8 @@
     "lint:prettier:fix": "prettier --write '**/*.{js,jsx,ts,tsx,css,scss,json,yaml,yml,md,mdx}'",
     "test": "npm run test:unit && npm run test:server:unit",
     "generate:llms": "node scripts/generate-llms-full.js",
+    "generate:mascot": "node scripts/generate-gravity-mascot-assets.cjs",
+    "generate:mascot:check": "node scripts/generate-gravity-mascot-assets.cjs --check",
     "generate:exports": "node scripts/generate-exports.js",
     "generate:exports:check": "node scripts/generate-exports.js --check && npm run check:experimental",
     "clean": "gulp clean",

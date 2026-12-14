@@ -49,6 +49,8 @@ jobs:
         run: npm ci
       - name: Check public API boundaries
         run: npm run generate:exports:check
+      - name: Check generated mascot assets
+        run: npm run generate:mascot:check
       - name: Check release script formatting
         run: npx --no-install prettier --check scripts/release/*.cjs
       - name: Lint Files
