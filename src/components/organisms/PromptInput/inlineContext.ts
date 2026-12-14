@@ -2,7 +2,27 @@ import type {PromptDraftSelection, PromptSelection} from '../../../types';
 
 type TextEdit = {start: number; end: number; delta: number};
 
-export function findTextEdit(previous: string, value: string, caret = value.length): TextEdit {
+export type TextRange = Pick<TextEdit, 'start' | 'end'>;
+
+export function findTextEdit(
+    previous: string,
+    value: string,
+    caret = value.length,
+    replacedRange?: TextRange,
+): TextEdit {
+    const delta = value.length - previous.length;
+    if (replacedRange) {
+        const {start, end} = replacedRange;
+        // A selection is authoritative only if the browser preserved the text outside it.
+        if (
+            end > start &&
+            end + delta >= start &&
+            value.slice(0, start) === previous.slice(0, start) &&
+            value.slice(end + delta) === previous.slice(end)
+        ) {
+            return {start, end, delta};
+        }
+    }
     let end = previous.length;
     let newEnd = value.length;
     // Prefer a suffix after the native edit's caret when repeated text makes the edit ambiguous.
@@ -18,7 +38,7 @@ export function findTextEdit(previous: string, value: string, caret = value.leng
         end--;
         newEnd--;
     }
-    return {start, end, delta: value.length - previous.length};
+    return {start, end, delta};
 }
 
 export function moveInlineSelections(selections: readonly PromptDraftSelection[], edit: TextEdit) {

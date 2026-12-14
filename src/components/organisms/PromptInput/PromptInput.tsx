@@ -1,4 +1,4 @@
-import {type Ref, useImperativeHandle, useRef} from 'react';
+import {type Ref, useImperativeHandle, useLayoutEffect, useRef} from 'react';
 
 import {useForkRef} from '@gravity-ui/uikit';
 
@@ -16,6 +16,7 @@ import {PromptInputSimple} from './PromptInputSimple';
 import {PromptInputWithPanels} from './PromptInputWithPanels';
 import {PromptInputWithSuggestions} from './PromptInputWithSuggestions';
 import {i18n} from './i18n';
+import type {TextRange} from './inlineContext';
 import {
     PromptInputBodyConfig,
     PromptInputFooterConfig,
@@ -152,6 +153,27 @@ export function PromptInput(props: PromptInputProps) {
         maxLength,
     });
     commandsRef.current = commands;
+    const replacedRange = useRef<TextRange>();
+    const hasInlineContext = commands.inlineRanges.length > 0;
+    useLayoutEffect(() => {
+        const input = inputRef.current;
+        if (!input || !hasInlineContext) {
+            return undefined;
+        }
+        // Native beforeinput exposes the selection before paste or typing replaces it.
+        const captureRange = (event: InputEvent) => {
+            const {selectionStart: start, selectionEnd: end} = input;
+            const replacesSelection =
+                event.inputType.startsWith('insert') || event.inputType.startsWith('delete');
+            replacedRange.current = replacesSelection && start !== end ? {start, end} : undefined;
+        };
+        input.addEventListener('beforeinput', captureRange);
+        return () => {
+            replacedRange.current = undefined;
+            input.removeEventListener('beforeinput', captureRange);
+        };
+    });
+
     const inputBodyProps = {
         ...bodyProps,
         autoFocus: active && bodyProps?.autoFocus,
@@ -167,6 +189,21 @@ export function PromptInput(props: PromptInputProps) {
                     commands.open && commands.items[commands.activeIndex]
                         ? `${commands.listId}-${commands.activeIndex}`
                         : undefined,
+                onInput: (event: React.FormEvent<HTMLTextAreaElement>) => {
+                    bodyProps?.controlProps?.onInput?.(event);
+                    const input = event.currentTarget;
+                    // React may skip onChange when a replacement inserts identical text.
+                    if (replacedRange.current && input.value === hookState.value) {
+                        commands.edit(input.value, input.selectionEnd, replacedRange.current);
+                        replacedRange.current = undefined;
+                        commands.detect(
+                            input.value,
+                            input.selectionStart,
+                            input.selectionEnd,
+                            true,
+                        );
+                    }
+                },
                 onSelect: (event: React.SyntheticEvent<HTMLTextAreaElement>) => {
                     bodyProps?.controlProps?.onSelect?.(event);
                     const input = event.currentTarget;
@@ -179,11 +216,13 @@ export function PromptInput(props: PromptInputProps) {
         ...hookState,
         isInputDisabled: commandsDisabled,
         handleChange: (value: string) => {
+            const editedRange = replacedRange.current;
+            replacedRange.current = undefined;
             if (maxLength !== undefined && value.length > maxLength) {
                 return;
             }
             const input = inputRef.current;
-            commands.edit(value, input?.selectionEnd);
+            commands.edit(value, input?.selectionEnd, editedRange);
             hookState.handleChange(value);
             if (input) {
                 commands.detect(value, input.selectionStart, input.selectionEnd, true);
@@ -219,7 +258,7 @@ export function PromptInput(props: PromptInputProps) {
             suggestionsProps.onSuggestionClick(content, id, data);
         } else {
             if (!maxLength || content.length <= maxLength) {
-                commands.edit(content);
+                commands.edit(content, undefined, {start: 0, end: hookState.value.length});
             }
             hookState.handleChange(content);
         }

@@ -10,6 +10,7 @@ import type {
 
 import {type CommandMatch, findCommandMatch, replaceCommand} from './commandUtils';
 import {
+    type TextRange,
     findTextEdit,
     matchesInlineContext,
     moveInlineSelections,
@@ -105,11 +106,17 @@ export function usePromptCommands({
             updateSelections([...next]);
         }
     };
-    const edit = (nextValue: string, caret?: number) => {
+    const edit = (nextValue: string, caret?: number, replacedRange?: TextRange) => {
         const draftSelections = latest.current.selections;
-        if (nextValue !== value && draftSelections.some((selection) => selection.inline)) {
+        if (
+            (nextValue !== value || replacedRange) &&
+            draftSelections.some((selection) => selection.inline)
+        ) {
             updateSelectionsIfChanged(
-                moveInlineSelections(draftSelections, findTextEdit(value, nextValue, caret)),
+                moveInlineSelections(
+                    draftSelections,
+                    findTextEdit(value, nextValue, caret, replacedRange),
+                ),
             );
         }
     };
@@ -129,7 +136,16 @@ export function usePromptCommands({
         }
         const match = findCommandMatch(text, start, end, config.sources);
         setSession((previous) => {
-            if (!match) {
+            if (
+                !match ||
+                latest.current.selections.some(
+                    ({inline}) =>
+                        inline &&
+                        match.start < inline.end &&
+                        match.end > inline.start &&
+                        matchesInlineContext(text, inline),
+                )
+            ) {
                 return undefined;
             }
             if (

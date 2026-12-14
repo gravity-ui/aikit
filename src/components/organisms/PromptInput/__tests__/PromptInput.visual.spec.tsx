@@ -279,6 +279,58 @@ test.describe('PromptInput inline context', {tag: '@PromptInputCommands'}, () =>
         await expect(chip).toHaveCount(0);
     });
 
+    test('should keep the picker closed when moving the caret inside an intact chip', async ({
+        mount,
+        page,
+    }) => {
+        const story = await mount(<PromptInputStories.InlineContext />);
+        const input = story.locator('textarea');
+        await input.pressSequentially('@ar');
+        await page.getByRole('option', {name: 'Architecture overview'}).click();
+        await expect(input).toHaveValue('@Architecture overview ');
+        await expect
+            .poll(() => input.evaluate((element: HTMLTextAreaElement) => element.selectionStart))
+            .toBe('@Architecture overview '.length);
+        await input.pressSequentially('old');
+        await input.press('Home');
+        await input.press('ArrowRight');
+        await expect
+            .poll(() => input.evaluate((element: HTMLTextAreaElement) => element.selectionStart))
+            .toBe(1);
+        await expect(page.getByRole('listbox')).toBeHidden();
+        await input.press('Enter');
+        await expect(story.locator('[data-qa="inline-context-submission"]')).toContainText(
+            'doc-101',
+        );
+    });
+
+    for (const suffix of ['old', 'new']) {
+        test(`should clear a chip when replacing the whole draft with a matching label (${suffix})`, async ({
+            mount,
+            page,
+        }) => {
+            const story = await mount(<PromptInputStories.InlineContext />);
+            const input = story.locator('textarea');
+            await input.pressSequentially('@ar');
+            await page.getByRole('option', {name: 'Architecture overview'}).click();
+            await expect
+                .poll(() =>
+                    input.evaluate((element: HTMLTextAreaElement) => element.selectionStart),
+                )
+                .toBe('@Architecture overview '.length);
+            await input.pressSequentially('old');
+            await input.press('ControlOrMeta+a');
+            const content = `@Architecture overview ${suffix}`;
+            await page.keyboard.insertText(content);
+            await expect(input).toHaveValue(content);
+            await expect(story.locator('mark')).toHaveCount(0);
+            await input.press('Enter');
+            const submission = story.locator('[data-qa="inline-context-submission"]');
+            await expect(submission).toBeVisible();
+            expect(JSON.parse((await submission.textContent()) ?? '{}')).toEqual({content});
+        });
+    }
+
     test('should drop context metadata when its inline label is edited', async ({mount, page}) => {
         const story = await mount(<PromptInputStories.InlineContext view="simple" />);
         const input = story.locator('textarea');
