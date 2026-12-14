@@ -1,10 +1,11 @@
 import {useState} from 'react';
 
 import {Xmark} from '@gravity-ui/icons';
-import {Icon} from '@gravity-ui/uikit';
+import {Icon, Switch} from '@gravity-ui/uikit';
 import type {Meta, StoryObj} from '@storybook/react-webpack5';
 
 import {ContentWrapper} from '../../../../demo/ContentWrapper';
+import {StoryPlayground} from '../../../../demo/StoryPlayground/StoryPlayground';
 import {SwapArea} from '../../../../demo/SwapArea';
 import type {ChatStatus} from '../../../../types/chat';
 import type {TSubmitData} from '../../../../types/messages';
@@ -485,4 +486,57 @@ export const CommandsSimple: Story = {
         },
     },
     decorators: defaultDecorators,
+};
+
+export const InlineContext: Story = {
+    parameters: {layout: 'fullscreen'},
+    args: {
+        view: 'full',
+        bodyProps: {placeholder: 'Type @ to reference a document'},
+        commands: {
+            sources: [
+                {
+                    id: 'documents',
+                    title: 'Documents',
+                    trigger: '@',
+                    selectionPlacement: 'inline',
+                    items: [
+                        {
+                            id: 'architecture',
+                            title: 'Architecture overview',
+                            data: {documentId: 'doc-101'},
+                        },
+                        {id: 'release', title: 'Release checklist', data: {documentId: 'doc-102'}},
+                    ],
+                },
+            ],
+        },
+    },
+    render: (args) => {
+        const [cancelSend, setCancelSend] = useState(false);
+        const [submission, setSubmission] = useState<TSubmitData>();
+        return (
+            <StoryPlayground
+                previewStyle={{width: '480px'}}
+                controls={
+                    <Switch checked={cancelSend} onUpdate={setCancelSend}>
+                        Cancel sending
+                    </Switch>
+                }
+            >
+                <PromptInput
+                    {...args}
+                    onSend={async (message) => {
+                        setSubmission(message);
+                        return cancelSend ? false : undefined;
+                    }}
+                />
+                {submission && (
+                    <pre data-qa="inline-context-submission">
+                        {JSON.stringify(submission, null, 2)}
+                    </pre>
+                )}
+            </StoryPlayground>
+        );
+    },
 };

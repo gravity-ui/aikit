@@ -408,11 +408,11 @@ const sources: PromptCommandSource[] = [
 
 ### Configuration
 
-| Field                | Type                                 | Default        | Description                                    |
-| -------------------- | ------------------------------------ | -------------- | ---------------------------------------------- |
-| `sources`            | `readonly PromptCommandSource[]`     | Required       | Available command and context sources          |
-| `selections`         | `readonly PromptSelection[]`         | Internal state | Controlled draft selections                    |
-| `onSelectionsChange` | `(items: PromptSelection[]) => void` | —              | Selection, removal and successful-send updates |
+| Field                | Type                                      | Default        | Description                                    |
+| -------------------- | ----------------------------------------- | -------------- | ---------------------------------------------- |
+| `sources`            | `readonly PromptCommandSource[]`          | Required       | Available command and context sources          |
+| `selections`         | `readonly PromptDraftSelection[]`         | Internal state | Controlled draft selections                    |
+| `onSelectionsChange` | `(items: PromptDraftSelection[]) => void` | —              | Selection, removal and successful-send updates |
 
 Each source accepts `id`, `title`, optional `/` or `@` `trigger`, optional
 `buttonLabel`, `items`, `getItems(query, {signal})`, and synchronous
@@ -430,10 +430,23 @@ source/item replaces its previous selection. Different items may coexist.
 
 `insertText` replaces the active token, preserving surrounding text. With
 `keepSelected: false`, the item only inserts text and/or invokes `onSelect`.
-Choosing context via a button preserves the input text. Throwing from `onSelect`
+With header placement, a picker button preserves the input text when `insertText` is omitted. Throwing from `onSelect`
 keeps the picker open; asynchronous preparation belongs in `getItems` or the
 send handler. Trigger characters inside URLs and email addresses do not open
 the picker. The first matching source owns a trigger.
+
+### Inline contexts
+
+Set `selectionPlacement: 'inline'` on an `@` source to place selected context at
+the caret. For example, selecting **Architecture overview** in `Compare @ar with the baseline`
+produces `Compare @Architecture overview with the baseline`. Set `insertText` on the item to
+use a different label. The default placement shows selections above the input.
+
+Inline labels are part of the plain-text `content` and can be selected, copied and edited
+with the native textarea. Editing a label removes its context association. The same item can
+appear at several positions and is included once in `onSend.selections`. Controlled draft
+selections include `inline` offsets for drawing the chip. Preserve those offsets when handling
+`onSelectionsChange`. Submission omits draft-only offsets and sends the usual selection data.
 
 ### Programmatic submission
 

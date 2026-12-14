@@ -5,13 +5,19 @@ import type {
     PromptCommandItem,
     PromptCommandSource,
     PromptCommandsConfig,
-    PromptSelection,
+    PromptDraftSelection,
 } from '../../../types';
 
 import {type CommandMatch, findCommandMatch, replaceCommand} from './commandUtils';
+import {
+    findTextEdit,
+    matchesInlineContext,
+    moveInlineSelections,
+    serializeSelections,
+} from './inlineContext';
 
 type Session = CommandMatch & {origin: 'input' | 'button'};
-const EMPTY_SELECTIONS: readonly PromptSelection[] = [];
+const EMPTY_SELECTIONS: readonly PromptDraftSelection[] = [];
 
 export function usePromptCommands({
     config,
@@ -30,7 +36,7 @@ export function usePromptCommands({
     disabled: boolean;
     maxLength?: number;
 }) {
-    const [internalSelections, setInternalSelections] = useState<PromptSelection[]>([]);
+    const [internalSelections, setInternalSelections] = useState<PromptDraftSelection[]>([]);
     const selections = config ? (config.selections ?? internalSelections) : EMPTY_SELECTIONS;
     const [session, setSession] = useState<Session>();
     const [result, setResult] = useState<{
@@ -81,7 +87,7 @@ export function usePromptCommands({
     }
     latest.current = {selections, config};
 
-    const updateSelections = (next: PromptSelection[]) => {
+    const updateSelections = (next: PromptDraftSelection[]) => {
         if (!mounted.current) {
             return;
         }
@@ -90,7 +96,24 @@ export function usePromptCommands({
         setInternalSelections(next);
         latest.current.config?.onSelectionsChange?.(next);
     };
-    const clearSubmitted = (submitted: readonly PromptSelection[]) => {
+    const updateSelectionsIfChanged = (next: readonly PromptDraftSelection[]) => {
+        const previous = latest.current.selections;
+        if (
+            next.length !== previous.length ||
+            next.some((entry, index) => entry !== previous[index])
+        ) {
+            updateSelections([...next]);
+        }
+    };
+    const edit = (nextValue: string, caret?: number) => {
+        const draftSelections = latest.current.selections;
+        if (nextValue !== value && draftSelections.some((selection) => selection.inline)) {
+            updateSelectionsIfChanged(
+                moveInlineSelections(draftSelections, findTextEdit(value, nextValue, caret)),
+            );
+        }
+    };
+    const clearSubmitted = (submitted: readonly PromptDraftSelection[]) => {
         updateSelections(latest.current.selections.filter((item) => !submitted.includes(item)));
     };
     const close = () => {
@@ -165,10 +188,21 @@ export function usePromptCommands({
         if (!session || !source || item.disabled || disabled) {
             return;
         }
+        const inlineText =
+            source.trigger === '@' &&
+            source.selectionPlacement === 'inline' &&
+            item.keepSelected !== false
+                ? item.insertText?.trimEnd() || `@${item.title}`
+                : undefined;
         const replacement =
-            session.origin === 'button' && item.insertText === undefined
+            session.origin === 'button' && item.insertText === undefined && !inlineText
                 ? {value, caret: session.start}
-                : replaceCommand(value, session, item.insertText);
+                : replaceCommand(
+                      value,
+                      session,
+                      inlineText ?? item.insertText,
+                      Boolean(inlineText),
+                  );
         if (maxLength !== undefined && replacement.value.length > maxLength) {
             setSelectionError(true);
             return;
@@ -179,19 +213,37 @@ export function usePromptCommands({
             setSelectionError(true);
             return;
         }
-        if (item.keepSelected !== false) {
-            const selection: PromptSelection = {
+        const draftSelections = latest.current.selections;
+        const moved =
+            replacement.value === value
+                ? draftSelections
+                : moveInlineSelections(draftSelections, {
+                      start: session.start,
+                      end: session.end,
+                      delta: replacement.value.length - value.length,
+                  });
+        if (item.keepSelected === false) {
+            updateSelectionsIfChanged(moved);
+        } else {
+            const selection: PromptDraftSelection = {
                 sourceId: source.id,
                 id: item.id,
                 title: item.title,
                 ...(item.data && {data: item.data}),
             };
-            updateSelections([
-                ...selections.filter(
-                    (entry) => entry.sourceId !== source.id || entry.id !== item.id,
-                ),
-                selection,
-            ]);
+            let retained = moved;
+            if (inlineText) {
+                selection.inline = {
+                    start: session.start,
+                    end: session.start + inlineText.length,
+                    text: inlineText,
+                };
+            } else {
+                retained = moved.filter(
+                    (entry) => entry.inline || entry.sourceId !== source.id || entry.id !== item.id,
+                );
+            }
+            updateSelections([...retained, selection]);
         }
         onChange(replacement.value);
         suppressed.current = replacement.value;
@@ -239,13 +291,17 @@ export function usePromptCommands({
     };
     return {
         selections,
+        inlineRanges: selections.flatMap(({inline}) =>
+            inline && matchesInlineContext(value, inline) ? [inline] : [],
+        ),
+        edit,
         clearSubmitted,
         captureSubmission: () => {
             const submitted = [...latest.current.selections];
             clearSubmitted(submitted);
             let expectedRevision = selectionRevision.current;
             return {
-                selections: submitted,
+                selections: serializeSelections(submitted, value),
                 hasChanged: () => selectionRevision.current !== expectedRevision,
                 restore: () => {
                     updateSelections(submitted);
@@ -266,7 +322,7 @@ export function usePromptCommands({
         close,
         handleKeyDown,
         detect,
-        remove: (selection: PromptSelection) =>
+        remove: (selection: PromptDraftSelection) =>
             updateSelections(selections.filter((item) => item !== selection)),
         openSource: (sourceId: string) => {
             if (disabled) {

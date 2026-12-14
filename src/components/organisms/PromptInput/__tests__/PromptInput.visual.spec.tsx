@@ -218,3 +218,93 @@ test.describe('PromptInput commands', {tag: '@PromptInputCommands'}, () => {
         await expectScreenshot({component: page, fullPage: true, nameSuffix: 'picker'});
     });
 });
+
+test.describe('PromptInput inline context', {tag: '@PromptInputCommands'}, () => {
+    test('should place context at the caret and restore it after a cancelled send', async ({
+        mount,
+        page,
+        expectScreenshot,
+    }) => {
+        const story = await mount(<PromptInputStories.InlineContext />);
+        const input = story.locator('textarea');
+        await input.fill('Compare  with the baseline\nKeep this line unchanged.');
+        await input.evaluate((element) => (element as HTMLTextAreaElement).setSelectionRange(8, 8));
+        await input.pressSequentially('@ar');
+        await expect(page.getByRole('option', {name: 'Architecture overview'})).toBeVisible();
+        await input.press('Enter');
+
+        const chip = story.locator('mark').filter({hasText: '@Architecture overview'});
+        const value = 'Compare @Architecture overview with the baseline\nKeep this line unchanged.';
+        await expect(input).toHaveValue(value);
+        await expect(chip).toBeVisible();
+        const chipBox = await chip.boundingBox();
+        const inputBox = await input.boundingBox();
+        if (!chipBox?.width || !inputBox?.width) {
+            throw new Error('Expected the inline chip and input to have layout boxes');
+        }
+        expect(chipBox.x).toBeGreaterThan(inputBox.x);
+        expect(chipBox.y).toBeGreaterThanOrEqual(inputBox.y);
+        expect(chipBox.y).toBeLessThan(inputBox.y + inputBox.height);
+        await expect(page.locator('.g-popup:visible')).toHaveCount(0);
+        await expectScreenshot({component: story.locator('.g-aikit-prompt-input')});
+
+        await input.press('Home');
+        await input.pressSequentially('Please ');
+        await expect(input).toHaveValue(`Please ${value}`);
+        await expect(chip).toBeVisible();
+
+        const cancel = story.getByRole('switch', {name: 'Cancel sending'});
+        await cancel.press('Space');
+        await input.press('Enter');
+        const submission = story.locator('[data-qa="inline-context-submission"]');
+        await expect(submission).toContainText('doc-101');
+        await expect(input).toHaveValue(`Please ${value}`);
+        await expect(chip).toBeVisible();
+        const payload = JSON.parse((await submission.textContent()) ?? '{}');
+        expect(payload).toEqual({
+            content: `Please ${value}`,
+            selections: [
+                {
+                    sourceId: 'documents',
+                    id: 'architecture',
+                    title: 'Architecture overview',
+                    data: {documentId: 'doc-101'},
+                },
+            ],
+        });
+
+        await cancel.press('Space');
+        await input.press('Enter');
+        await expect(input).toHaveValue('');
+        await expect(chip).toHaveCount(0);
+    });
+
+    test('should drop context metadata when its inline label is edited', async ({mount, page}) => {
+        const story = await mount(<PromptInputStories.InlineContext view="simple" />);
+        const input = story.locator('textarea');
+        await input.pressSequentially('Read @re');
+        await page.getByRole('option', {name: 'Release checklist'}).click();
+        await expect(input).toHaveValue('Read @Release checklist ');
+        const chip = story.locator('mark');
+        await expect(chip).toHaveText('@Release checklist');
+        await expect
+            .poll(() =>
+                input.evaluate((element) => (element as HTMLTextAreaElement).selectionStart),
+            )
+            .toBe(24);
+
+        await input.evaluate((element) =>
+            (element as HTMLTextAreaElement).setSelectionRange(6, 13),
+        );
+        await input.press('Backspace');
+        await expect(chip).toHaveCount(0);
+        await input.press('End');
+        await input.press('Escape');
+        await input.press('Enter');
+        const submission = story.locator('[data-qa="inline-context-submission"]');
+        await expect(submission).toContainText('Read @ checklist');
+        expect(JSON.parse((await submission.textContent()) ?? '{}')).toEqual({
+            content: 'Read @ checklist',
+        });
+    });
+});

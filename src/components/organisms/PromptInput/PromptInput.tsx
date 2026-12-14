@@ -3,7 +3,12 @@ import {type Ref, useImperativeHandle, useRef} from 'react';
 import {useForkRef} from '@gravity-ui/uikit';
 
 import {useChatViewActivity} from '../../../hooks/ChatViewActivity';
-import {ChatStatus, type PromptCommandsConfig, TSubmitData} from '../../../types';
+import {
+    ChatStatus,
+    type PromptCommandsConfig,
+    type PromptSelection,
+    TSubmitData,
+} from '../../../types';
 
 import {PromptInputCommands} from './PromptInputCommands';
 import {PromptInputFull} from './PromptInputFull';
@@ -107,7 +112,7 @@ export function PromptInput(props: PromptInputProps) {
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const mergedInputRef = useForkRef(inputRef, bodyProps?.inputRef);
     const commandsRef = useRef<ReturnType<typeof usePromptCommands> | null>(null);
-    const submittedSelections = useRef<ReturnType<typeof usePromptCommands>['selections']>([]);
+    const submittedSelections = useRef<PromptSelection[]>([]);
     const hookState = usePromptInput({
         resetKey: commandsResetKey,
         captureSubmission: () => {
@@ -177,8 +182,9 @@ export function PromptInput(props: PromptInputProps) {
             if (maxLength !== undefined && value.length > maxLength) {
                 return;
             }
-            hookState.handleChange(value);
             const input = inputRef.current;
+            commands.edit(value, input?.selectionEnd);
+            hookState.handleChange(value);
             if (input) {
                 commands.detect(value, input.selectionStart, input.selectionEnd, true);
             }
@@ -212,6 +218,9 @@ export function PromptInput(props: PromptInputProps) {
         if (suggestionsProps?.onSuggestionClick) {
             suggestionsProps.onSuggestionClick(content, id, data);
         } else {
+            if (!maxLength || content.length <= maxLength) {
+                commands.edit(content);
+            }
             hookState.handleChange(content);
         }
     };
@@ -233,6 +242,7 @@ export function PromptInput(props: PromptInputProps) {
                     <PromptInputFull
                         hookState={commandHookState}
                         commandsContent={commandsContent}
+                        inlineContextRanges={commands.inlineRanges}
                         headerProps={headerProps}
                         bodyProps={inputBodyProps}
                         footerProps={footerProps}
@@ -243,6 +253,7 @@ export function PromptInput(props: PromptInputProps) {
                     <PromptInputSimple
                         hookState={commandHookState}
                         commandsContent={commandsContent}
+                        inlineContextRanges={commands.inlineRanges}
                         bodyProps={inputBodyProps}
                         footerProps={footerProps}
                         className={className}

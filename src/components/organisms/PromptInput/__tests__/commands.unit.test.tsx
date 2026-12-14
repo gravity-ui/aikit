@@ -2,6 +2,7 @@ import {act, renderHook, waitFor} from '@testing-library/react';
 
 import type {PromptCommandItem, PromptCommandSource} from '../../../../types';
 import {findCommandMatch, replaceCommand} from '../commandUtils';
+import {findTextEdit, moveInlineSelections, serializeSelections} from '../inlineContext';
 import {usePromptCommands} from '../usePromptCommands';
 import {usePromptInput} from '../usePromptInput';
 
@@ -240,5 +241,22 @@ describe('draft submission lifecycle', () => {
             await pending;
         });
         expect(result.current.value).toBe('next draft');
+    });
+});
+
+describe('inline context edits', () => {
+    const selection = {sourceId: 'context', id: 'review', title: 'Review', data: {mode: 'review'}};
+    const first = {...selection, inline: {start: 0, end: 7, text: '@Review'}};
+    const second = {...selection, inline: {start: 8, end: 15, text: '@Review'}};
+
+    it('uses the edit caret to identify which identical reference was deleted', () => {
+        const edit = findTextEdit('@Review @Review', '@Review', 0);
+        const shifted = moveInlineSelections([first, second], edit);
+        expect(shifted).toEqual([first]);
+        expect(shifted[0]).not.toBe(first);
+    });
+
+    it('submits one context item without draft offsets when the label occurs twice', () => {
+        expect(serializeSelections([first, second], '@Review @Review')).toEqual([selection]);
     });
 });

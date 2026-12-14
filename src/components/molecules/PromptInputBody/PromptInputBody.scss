@@ -9,6 +9,29 @@ $block: '.#{variables.$ns}prompt-input-body';
     flex: 1;
     align-self: stretch;
 
+    &_with-highlights {
+        position: relative;
+
+        #{$block}__textarea {
+            position: relative;
+        }
+    }
+
+    &__highlights {
+        position: absolute;
+        box-sizing: border-box;
+        overflow: hidden;
+        pointer-events: none;
+        color: transparent;
+    }
+
+    &__inline-context {
+        color: inherit;
+        background: var(--g-color-base-info-light);
+        border-radius: var(--g-border-radius-xs);
+        box-decoration-break: clone;
+    }
+
     &__textarea {
         width: 100%;
     }
