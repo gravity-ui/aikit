@@ -12,6 +12,7 @@
   "delete-sheet-title": "Delete chat",
   "delete-sheet-message": "Are you sure you want to delete this chat?",
   "action-cancel": "Cancel",
+  "quick-access": "Quick access",
   "pinned": "Pinned chat",
   "action-pin": "Pin chat",
   "action-unpin": "Unpin chat",

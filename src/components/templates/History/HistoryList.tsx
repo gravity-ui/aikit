@@ -8,7 +8,9 @@ import {
     ListItemView,
     PlaceholderContainer,
     QAProps,
+    Text,
     TextInput,
+    useLayoutEffect,
     useListFocusOwner,
     useMobile,
 } from '@gravity-ui/uikit';
@@ -33,7 +35,11 @@ import './History.scss';
 
 const b = block('history');
 
-type HistoryListItem = ListItemChatData & {rowKey: string; disabled?: boolean};
+type HistoryListItem = (ListItemChatData | {type: 'quick-access-header'}) & {
+    rowKey: string;
+    disabled?: boolean;
+    quickAccess?: boolean;
+};
 
 /** Result of lazy load more callback - either array of new chats or object with chats and hasMore flag */
 export type LoadMoreLazyResult = ChatType[] | {chats: ChatType[]; hasMore?: boolean};
@@ -56,6 +62,8 @@ export interface HistoryListProps extends QAProps, DOMProps {
     preserveOrder?: boolean;
     /** Controlled pinned identifiers. Omit to disable pinning. */
     pinnedChatIds?: readonly string[];
+    /** Duplicate pinned chats in Quick access and show inline pin controls on desktop. */
+    quickAccess?: boolean;
     /** Requests a pin state change; the application updates pinnedChatIds. */
     onPinnedChange?: (chatId: string, pinned: boolean) => void;
     /** Disable pin actions while persistence is pending. */
@@ -126,6 +134,7 @@ export function HistoryList(props: HistoryListProps) {
         preserveOrder = false,
         selectedChat,
         pinnedChatIds,
+        quickAccess = false,
         onPinnedChange,
         pinningDisabled,
         onSelectChat,
@@ -157,6 +166,11 @@ export function HistoryList(props: HistoryListProps) {
     const orderRef = useRef<string[]>([]);
     const size = useMobileControlSize(sizeProp, 'm', 'xl');
     const isMobile = useMobile();
+    const showQuickAccess = quickAccess && !isMobile;
+    const showInlinePins = showQuickAccess && showActions && Boolean(onPinnedChange);
+    const orderedPinnedIds = showQuickAccess ? undefined : pinnedChatIds;
+    const mainPinButtons = useRef(new Map<string, HTMLButtonElement>());
+    const pendingPinFocus = useRef<string>();
 
     const [filter, setFilter] = useState('');
     const [activeItemId, setActiveItemId] = useState<string | null>(null);
@@ -183,13 +197,25 @@ export function HistoryList(props: HistoryListProps) {
         return orderHistoryChats(filteredChats, orderRef.current, {
             preserveOrder,
             groupBy,
-            pinnedChatIds,
+            pinnedChatIds: orderedPinnedIds,
         });
-    }, [loadMode, chats, loadedChats, deletedChats, preserveOrder, groupBy, pinnedChatIds]);
+    }, [loadMode, chats, loadedChats, deletedChats, preserveOrder, groupBy, orderedPinnedIds]);
 
     useEffect(() => {
         orderRef.current = displayChats.map((chat) => chat.id);
     }, [displayChats]);
+
+    useLayoutEffect(() => {
+        const chatId = pendingPinFocus.current;
+        if (chatId === undefined || pinningDisabled || pinnedChatIds?.includes(chatId)) {
+            return;
+        }
+        pendingPinFocus.current = undefined;
+        const pinButton = mainPinButtons.current.get(chatId);
+        if (pinButton && pinButton.ownerDocument.activeElement === pinButton.ownerDocument.body) {
+            pinButton.focus({preventScroll: true});
+        }
+    }, [pinnedChatIds, pinningDisabled]);
 
     const displayChatsLengthRef = useRef(displayChats.length);
     displayChatsLengthRef.current = displayChats.length;
@@ -216,8 +242,8 @@ export function HistoryList(props: HistoryListProps) {
     const listItems = useMemo(() => {
         const items: HistoryListItem[] = [];
 
-        if (pinnedChatIds !== undefined) {
-            const pinned = new Set(pinnedChatIds);
+        if (orderedPinnedIds !== undefined) {
+            const pinned = new Set(orderedPinnedIds);
             const ordered = [
                 ...displayChats.filter((chat) => pinned.has(chat.id)),
                 ...displayChats.filter((chat) => !pinned.has(chat.id)),
@@ -240,6 +266,26 @@ export function HistoryList(props: HistoryListProps) {
                 items.push({...chat, type: 'chat', rowKey: `chat:${chat.id}`});
             });
             return items;
+        }
+
+        if (showQuickAccess && pinnedChatIds?.length) {
+            const pinned = new Set(pinnedChatIds);
+            const pinnedChats = displayChats.filter((chat) => pinned.has(chat.id));
+            if (pinnedChats.length) {
+                items.push({
+                    type: 'quick-access-header',
+                    rowKey: 'quick-access',
+                    disabled: true,
+                });
+                items.push(
+                    ...pinnedChats.map((chat) => ({
+                        ...chat,
+                        type: 'chat' as const,
+                        rowKey: `quick-access:${chat.id}`,
+                        quickAccess: true,
+                    })),
+                );
+            }
         }
 
         const sortedGroups = Array.from(groupedChats.entries()).sort(([dateA], [dateB]) => {
@@ -272,8 +318,16 @@ export function HistoryList(props: HistoryListProps) {
             });
         });
 
+        if (showQuickAccess && groupBy === 'date') {
+            items.push(
+                ...displayChats
+                    .filter((chat) => !chat.createTime)
+                    .map((chat) => ({...chat, type: 'chat' as const, rowKey: `chat:${chat.id}`})),
+            );
+        }
+
         return items;
-    }, [groupedChats, groupBy, displayChats, pinnedChatIds]);
+    }, [groupedChats, groupBy, displayChats, orderedPinnedIds, pinnedChatIds, showQuickAccess]);
 
     const effectiveHasMore = loadMode === 'lazy' ? lazyHasMore : hasMore;
 
@@ -346,7 +400,9 @@ export function HistoryList(props: HistoryListProps) {
             return listItems;
         }
         const userFilter = filterFunction(filter);
-        return listItems.filter((item) => item.type !== 'date-header' && userFilter(item));
+        return listItems.filter(
+            (item) => item.type === 'chat' && !item.quickAccess && userFilter(item),
+        );
     }, [listItems, searchable, filter, filterFunction]);
 
     const {getRowActions, actionSheet} = useHistoryMobileActions({
@@ -372,7 +428,16 @@ export function HistoryList(props: HistoryListProps) {
             ? (filteredItems.find((item) => item.type === 'chat')?.rowKey ?? null)
             : null);
 
-    const renderItem = (item: ListItemChatData, isActive: boolean) => {
+    const renderItem = (item: HistoryListItem, isActive: boolean) => {
+        if (item.type === 'quick-access-header') {
+            return (
+                <div className={b('date-header')}>
+                    <Text as="h3" variant="caption-2" color="secondary">
+                        {t('quick-access')}
+                    </Text>
+                </div>
+            );
+        }
         if (item.type === 'date-header') {
             return (
                 <DateHeaderItem
@@ -395,6 +460,29 @@ export function HistoryList(props: HistoryListProps) {
                 pinned={pinnedChatIds?.includes(item.id)}
                 onPinnedChange={pinnedChatIds === undefined ? undefined : onPinnedChange}
                 pinningDisabled={pinningDisabled}
+                hidePinIndicator={item.quickAccess}
+                inlinePin={
+                    showInlinePins && pinnedChatIds !== undefined
+                        ? {
+                              buttonRef: item.quickAccess
+                                  ? undefined
+                                  : (node) => {
+                                        if (node) {
+                                            mainPinButtons.current.set(item.id, node);
+                                        } else {
+                                            mainPinButtons.current.delete(item.id);
+                                        }
+                                    },
+                              beforeChange: item.quickAccess
+                                  ? (keyboard) => {
+                                        if (keyboard) {
+                                            pendingPinFocus.current = item.id;
+                                        }
+                                    }
+                                  : undefined,
+                          }
+                        : undefined
+                }
                 onDeleteClick={onDeleteChat ? (_, chat) => deleteChat(chat) : undefined}
                 deleting={deletingChatIds.has(item.id)}
                 mobileActions={getRowActions(item.id)}
@@ -406,6 +494,11 @@ export function HistoryList(props: HistoryListProps) {
     };
 
     const hasSearch = searchable && Boolean(filter);
+    const selectedRowKey =
+        selectedChat &&
+        (showQuickAccess && !hasSearch && pinnedChatIds?.includes(selectedChat.id)
+            ? `quick-access:${selectedChat.id}`
+            : `chat:${selectedChat.id}`);
     const emptyContent = hasSearch
         ? (emptyFilteredPlaceholder ?? t('empty-filtered-state'))
         : (emptyPlaceholder ?? t('empty-state'));
@@ -470,16 +563,19 @@ export function HistoryList(props: HistoryListProps) {
                                     size={size}
                                     items={filteredItems}
                                     getItemId={(item) => item.rowKey}
-                                    getItemTextValue={(item) =>
-                                        item.type === 'chat'
-                                            ? item.lastMessage || item.name
-                                            : item.date
-                                    }
+                                    getItemTextValue={(item) => {
+                                        if (item.type === 'chat') {
+                                            return item.lastMessage || item.name;
+                                        }
+                                        return item.type === 'date-header'
+                                            ? item.date
+                                            : t('quick-access');
+                                    }}
                                     focusOwner={searchable ? focusOwner : undefined}
                                     activeItemId={effectiveActiveItemId}
                                     onActiveItemUpdate={setActiveItemId}
                                     selectionMode="single"
-                                    selectedIds={selectedChat ? [`chat:${selectedChat.id}`] : []}
+                                    selectedIds={selectedRowKey ? [selectedRowKey] : []}
                                     className={b('list')}
                                     renderItem={({item, state}, helpers) => (
                                         <ListItemView
