@@ -25,6 +25,7 @@ import type {ChatContentProps} from '../../templates/ChatContent';
 import type {AlignmentConfig, EmptyContainerProps} from '../../templates/EmptyContainer';
 import type {HistoryProps} from '../../templates/History';
 
+import type {BuiltInMascotConfig} from './builtInMascot';
 import type {ChatScreenNavigationProps} from './screenTypes';
 
 /**
@@ -60,6 +61,8 @@ export interface WelcomeConfig {
 export interface MascotConfig<TAsset = string> {
     /** External state override, primarily for audio states or full consumer control. */
     stateOverride?: MascotState;
+    /** Appearance of the bundled mascot when `showMascot` is enabled. */
+    builtIn?: BuiltInMascotConfig;
     assets?: MascotAssets<TAsset>;
     defaultAssets?: MascotAssets<TAsset>;
     /** Ready-to-render animated mascots grouped by welcome/chat surface and state. */
