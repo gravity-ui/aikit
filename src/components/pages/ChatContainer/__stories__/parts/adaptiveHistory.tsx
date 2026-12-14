@@ -87,6 +87,7 @@ export const AdaptiveHistory: Story = {
                     status={activeChatIsGenerating ? 'submitted' : 'ready'}
                     chatActivity={{store, isPanelVisible: true, renderedResponseId: answer?.id}}
                     historyProps={{
+                        ...args.historyProps,
                         pinnedChatIds,
                         onPinnedChange: (id, pinned) =>
                             setPinnedChatIds((previous) =>
