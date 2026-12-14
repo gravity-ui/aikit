@@ -1,6 +1,14 @@
-import {act, renderHook, waitFor} from '@testing-library/react';
+import {createRef, useState} from 'react';
 
-import type {PromptCommandItem, PromptCommandSource} from '../../../../types';
+import {act, render, renderHook, waitFor} from '@testing-library/react';
+
+import type {
+    PromptCommandItem,
+    PromptCommandSource,
+    PromptDraftSelection,
+    TSubmitData,
+} from '../../../../types';
+import {PromptInput, type PromptInputHandle} from '../PromptInput';
 import {findCommandMatch, replaceCommand} from '../commandUtils';
 import {findTextEdit, moveInlineSelections, serializeSelections} from '../inlineContext';
 import {usePromptCommands} from '../usePromptCommands';
@@ -257,6 +265,91 @@ describe('inline context edits', () => {
     });
 
     it('submits one context item without draft offsets when the label occurs twice', () => {
-        expect(serializeSelections([first, second], '@Review @Review')).toEqual([selection]);
+        expect(serializeSelections([first, second], '@Review @Review', '@Review @Review')).toEqual([
+            selection,
+        ]);
+    });
+});
+
+describe('inline context submissions', () => {
+    const text = '@Architecture';
+    const first = {id: 'first', title: 'First document', insertText: text};
+    const second = {id: 'second', title: 'Second document', insertText: text};
+    const inlineSources: PromptCommandSource[] = [
+        {
+            id: 'documents',
+            title: 'Documents',
+            trigger: '@',
+            selectionPlacement: 'inline',
+            buttonLabel: 'Add context',
+            items: [first, second],
+        },
+    ];
+    const selection = {sourceId: 'documents', id: first.id, title: first.title};
+    const headerSelection = {sourceId: 'commands', id: item.id, title: item.title};
+
+    it.each([
+        {override: {content: 'Hello'}, content: 'Hello', expectedSelections: [headerSelection]},
+        {
+            override: {content: '@Architecture in another message'},
+            content: '@Architecture in another message',
+            expectedSelections: [headerSelection],
+        },
+        {override: undefined, content: text, expectedSelections: [headerSelection, selection]},
+        {
+            override: {content: ` ${text} `},
+            content: text,
+            expectedSelections: [headerSelection, selection],
+        },
+    ])(
+        'submits inline context from the matching draft for $override',
+        async ({override, content, expectedSelections}) => {
+            const initialValue = ` \n${text} \t`;
+            const apiRef = createRef<PromptInputHandle>();
+            const onSend = jest.fn(async (_data: TSubmitData) => {});
+            render(
+                <PromptInput
+                    apiRef={apiRef}
+                    initialValue={initialValue}
+                    onSend={onSend}
+                    commands={{
+                        sources: inlineSources,
+                        selections: [
+                            headerSelection,
+                            {...selection, inline: {start: 2, end: 2 + text.length, text}},
+                        ],
+                    }}
+                />,
+            );
+            await act(async () => apiRef.current?.submit(override));
+            expect(onSend).toHaveBeenCalledWith({content, selections: expectedSelections});
+        },
+    );
+
+    it('replaces an inline selection via the picker even when the new label is identical', async () => {
+        const value = `${text} `;
+        const input = document.createElement('textarea');
+        input.value = value;
+        input.setSelectionRange(0, text.length);
+        const onChange = jest.fn();
+        const {result} = renderHook(() => {
+            const [selections, setSelections] = useState<PromptDraftSelection[]>([
+                {...selection, inline: {start: 0, end: text.length, text}},
+            ]);
+            return usePromptCommands({
+                config: {sources: inlineSources, selections, onSelectionsChange: setSelections},
+                disabled: false,
+                inputRef: {current: input},
+                onChange,
+                value,
+            });
+        });
+        act(() => result.current.openSource('documents'));
+        await waitFor(() => expect(result.current.items).toContain(second));
+        act(() => result.current.select(second));
+        expect(onChange).toHaveBeenCalledWith(value);
+        expect(result.current.captureSubmission(value.trim()).selections).toEqual([
+            {sourceId: 'documents', id: second.id, title: second.title},
+        ]);
     });
 });

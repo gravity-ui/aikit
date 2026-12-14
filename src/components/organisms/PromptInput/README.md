@@ -452,7 +452,9 @@ selections include `inline` offsets for drawing the chip. Preserve those offsets
 
 Pass an `apiRef` to access `PromptInputHandle`. `submit(data?)` uses the same
 submission lifecycle as the send button and includes current attachments and
-command selections. With no argument it submits the current text. `ChatContainer`
+command selections. Inline context from the draft is included when the submitted text matches
+the draft after trimming surrounding whitespace. With no argument it submits the current text.
+`ChatContainer`
 uses this method for welcome suggestions, preserving suggestion metadata.
 `clearFailedDraft()` clears an unchanged restored draft after a successful external
 retry and returns whether it was cleared. `AIStudioChat` uses it to reconcile Retry

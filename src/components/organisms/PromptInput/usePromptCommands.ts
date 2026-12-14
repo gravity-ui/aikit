@@ -194,15 +194,11 @@ export function usePromptCommands({
             item.keepSelected !== false
                 ? item.insertText?.trimEnd() || `@${item.title}`
                 : undefined;
-        const replacement =
-            session.origin === 'button' && item.insertText === undefined && !inlineText
-                ? {value, caret: session.start}
-                : replaceCommand(
-                      value,
-                      session,
-                      inlineText ?? item.insertText,
-                      Boolean(inlineText),
-                  );
+        const keepInput =
+            session.origin === 'button' && item.insertText === undefined && !inlineText;
+        const replacement = keepInput
+            ? {value, caret: session.start}
+            : replaceCommand(value, session, inlineText ?? item.insertText, Boolean(inlineText));
         if (maxLength !== undefined && replacement.value.length > maxLength) {
             setSelectionError(true);
             return;
@@ -214,14 +210,13 @@ export function usePromptCommands({
             return;
         }
         const draftSelections = latest.current.selections;
-        const moved =
-            replacement.value === value
-                ? draftSelections
-                : moveInlineSelections(draftSelections, {
-                      start: session.start,
-                      end: session.end,
-                      delta: replacement.value.length - value.length,
-                  });
+        const moved = keepInput
+            ? draftSelections
+            : moveInlineSelections(draftSelections, {
+                  start: session.start,
+                  end: session.end,
+                  delta: replacement.value.length - value.length,
+              });
         if (item.keepSelected === false) {
             updateSelectionsIfChanged(moved);
         } else {
@@ -296,12 +291,12 @@ export function usePromptCommands({
         ),
         edit,
         clearSubmitted,
-        captureSubmission: () => {
+        captureSubmission: (content: string) => {
             const submitted = [...latest.current.selections];
             clearSubmitted(submitted);
             let expectedRevision = selectionRevision.current;
             return {
-                selections: serializeSelections(submitted, value),
+                selections: serializeSelections(submitted, value, content),
                 hasChanged: () => selectionRevision.current !== expectedRevision,
                 restore: () => {
                     updateSelections(submitted);

@@ -22,6 +22,9 @@ export function findTextEdit(previous: string, value: string, caret = value.leng
 }
 
 export function moveInlineSelections(selections: readonly PromptDraftSelection[], edit: TextEdit) {
+    if (edit.start === edit.end && edit.delta === 0) {
+        return selections;
+    }
     return selections.flatMap((selection) => {
         const {inline} = selection;
         if (!inline || edit.start >= inline.end) {
@@ -59,13 +62,27 @@ export function matchesInlineContext(
     );
 }
 
-export function serializeSelections(selections: readonly PromptDraftSelection[], value: string) {
+export function serializeSelections(
+    selections: readonly PromptDraftSelection[],
+    draft: string,
+    content: string,
+) {
     if (!selections.some(({inline}) => inline)) {
         return [...selections];
     }
+    const matchesDraft = content === draft.trim();
+    const offset = draft.length - draft.trimStart().length;
     const unique = new Map<string, PromptSelection>();
     for (const {inline, ...selection} of selections) {
-        if (!inline || matchesInlineContext(value, inline)) {
+        if (
+            !inline ||
+            (matchesDraft &&
+                matchesInlineContext(content, {
+                    ...inline,
+                    start: inline.start - offset,
+                    end: inline.end - offset,
+                }))
+        ) {
             unique.set(JSON.stringify([selection.sourceId, selection.id]), selection);
         }
     }

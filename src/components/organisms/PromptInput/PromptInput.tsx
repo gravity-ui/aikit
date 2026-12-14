@@ -115,8 +115,8 @@ export function PromptInput(props: PromptInputProps) {
     const submittedSelections = useRef<PromptSelection[]>([]);
     const hookState = usePromptInput({
         resetKey: commandsResetKey,
-        captureSubmission: () => {
-            const snapshot = commandsRef.current?.captureSubmission();
+        captureSubmission: (content) => {
+            const snapshot = commandsRef.current?.captureSubmission(content);
             submittedSelections.current = snapshot?.selections ?? [];
             return snapshot ?? {restore: () => {}, clear: () => {}, hasChanged: () => false};
         },
