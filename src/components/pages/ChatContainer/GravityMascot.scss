@@ -6,6 +6,7 @@
 
     svg {
         display: block;
+        overflow: visible;
         width: 100%;
         height: 100%;
     }
@@ -20,8 +21,11 @@
         height: var(--g-aikit-mascot-chat-size, 4rem);
     }
 
-    // Override the animations embedded in SVG files for static story fixtures.
-    &#{&}_animation_off * {
-        animation: none;
+    &_blur_uniform .mascot-body {
+        filter: blur(2px);
+    }
+
+    &_blur_progressive .mascot-body {
+        filter: blur(var(--mascot-part-blur));
     }
 }
