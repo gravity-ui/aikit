@@ -9,9 +9,10 @@ import * as DefaultHistoryStories from '../__stories__/History.stories';
 
 export const HistoryStories = composeStories(DefaultHistoryStories);
 
-export function PendingPinnedHistory() {
+export function PendingPinnedHistory({quickAccess = false}: {quickAccess?: boolean}) {
     const pending = useRef<{resolve: () => void; reject: () => void}>();
     const [saveCount, setSaveCount] = useState(0);
+    const [requestCount, setRequestCount] = useState(0);
     const [store] = useState(() =>
         createPinnedChatsStore({
             load: () => [],
@@ -28,6 +29,7 @@ export function PendingPinnedHistory() {
             <button onClick={() => pending.current?.resolve()}>Resolve save</button>
             <button onClick={() => pending.current?.reject()}>Reject save</button>
             <output data-qa="save-count">{saveCount}</output>
+            <output data-qa="pin-request-count">{requestCount}</output>
             {Boolean(error) && <div role="alert">Save failed</div>}
             <HistoryList
                 chats={[
@@ -35,8 +37,12 @@ export function PendingPinnedHistory() {
                     {id: 'second', name: 'Second chat', createTime: '2025-11-11'},
                 ]}
                 pinnedChatIds={pinnedChatIds}
-                onPinnedChange={setPinned}
+                onPinnedChange={(id, pinned) => {
+                    setRequestCount((count) => count + 1);
+                    setPinned(id, pinned);
+                }}
                 pinningDisabled={isLoading}
+                quickAccess={quickAccess}
             />
         </>
     );
