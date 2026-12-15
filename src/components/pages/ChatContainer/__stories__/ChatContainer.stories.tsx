@@ -105,3 +105,5 @@ export {
     AnonymousScreenNavigation,
     AnonymousVirtualizedScreenNavigation,
 } from './parts/screens';
+
+export {RenameChatInLocalStorage, RenameChatWithBackend} from './parts/renaming';

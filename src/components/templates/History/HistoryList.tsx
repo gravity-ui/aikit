@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
     Button,
@@ -18,7 +18,7 @@ import {DateLocaleConfig} from '../../../hooks';
 import {useChatActivity} from '../../../hooks/useChatActivity';
 import {useIsomorphicLayoutEffect} from '../../../hooks/useIsomorphicLayoutEffect';
 import {useMobileControlSize} from '../../../hooks/useMobileControlSize';
-import {ChatType, ListItemChatData} from '../../../types';
+import {type ChatRenameConfig, ChatType, ListItemChatData} from '../../../types';
 import type {ChatActivityStore} from '../../../utils/chatActivity';
 import {ChatFilterFunction, defaultChatFilter, groupChatsByDate} from '../../../utils/chatUtils';
 import {block} from '../../../utils/cn';
@@ -30,6 +30,7 @@ import {DateHeaderItem} from './DateHeaderItem';
 import {orderHistoryChats} from './historyOrdering';
 import {i18n} from './i18n';
 import {useHistoryMobileActions} from './useHistoryMobileActions';
+import {HistoryRenameContext, useHistoryRename} from './useHistoryRename';
 
 import './History.scss';
 
@@ -76,6 +77,8 @@ export interface HistoryListProps extends QAProps, DOMProps {
     /** Callback when a chat is deleted */
     onDeleteChat?: (chat: ChatType) => Promise<void>;
     confirmDeleteOnMobile?: boolean;
+    /** Enables the Rename chat action and shows chat titles in the list. */
+    rename?: ChatRenameConfig;
     /**
      * Callback to load more chats.
      * - Full mode: () => void - triggers load, parent updates chats prop
@@ -142,6 +145,7 @@ export function HistoryList(props: HistoryListProps) {
         pinningDisabled,
         onSelectChat,
         onDeleteChat,
+        rename,
         confirmDeleteOnMobile = false,
         onLoadMore,
         hasMore = false,
@@ -166,6 +170,8 @@ export function HistoryList(props: HistoryListProps) {
         size: sizeProp,
     } = props;
 
+    const openParentRename = useContext(HistoryRenameContext);
+    const names = rename?.names;
     const activity = useChatActivity(activityStore);
     const orderRef = useRef<string[]>([]);
     const size = useMobileControlSize(sizeProp, 'm', 'xl');
@@ -193,14 +199,36 @@ export function HistoryList(props: HistoryListProps) {
     const displayChats = useMemo(() => {
         const totalChats = loadMode === 'lazy' ? [...chats, ...loadedChats] : chats;
 
-        const filteredChats = totalChats.filter((chat) => !deletedChats.has(chat.id));
+        const filteredChats = totalChats
+            .filter((chat) => !deletedChats.has(chat.id))
+            .map((chat) => {
+                const name = names?.get(chat.id);
+                return name === undefined || name === chat.name ? chat : {...chat, name};
+            });
 
         return orderHistoryChats(filteredChats, orderRef.current, {
             preserveOrder,
             groupBy,
             pinnedChatIds: orderedPinnedIds,
         });
-    }, [loadMode, chats, loadedChats, deletedChats, preserveOrder, groupBy, orderedPinnedIds]);
+    }, [
+        loadMode,
+        chats,
+        loadedChats,
+        deletedChats,
+        preserveOrder,
+        groupBy,
+        orderedPinnedIds,
+        names,
+    ]);
+
+    const localRename = useHistoryRename(openParentRename ? undefined : rename, displayChats);
+    const openRename = openParentRename ?? localRename.open;
+    const searchRef = useRef<HTMLInputElement>(null);
+    const getSearchElement = () =>
+        searchRef.current ??
+        listRef.current?.querySelector<HTMLInputElement>(`.${b('filter')} input`) ??
+        null;
 
     useEffect(() => {
         orderRef.current = displayChats.map((chat) => chat.id);
@@ -430,9 +458,10 @@ export function HistoryList(props: HistoryListProps) {
         pinnedChatIds,
         pinningDisabled,
         onPinnedChange,
+        rename,
         deleteChat: onDeleteChat ? deleteChat : undefined,
         deletingChatIds,
-        focusFallback: listRef,
+        getFocusFallback: (renaming) => (renaming ? getSearchElement() : null) ?? listRef.current,
     });
 
     const renderItem = (item: HistoryListItem, isActive: boolean) => {
@@ -490,6 +519,12 @@ export function HistoryList(props: HistoryListProps) {
                           }
                         : undefined
                 }
+                onRenameClick={
+                    openRename &&
+                    ((chat, trigger) =>
+                        openRename(chat, trigger, () => getSearchElement() ?? listRef.current))
+                }
+                preferChatName={Boolean(rename)}
                 onDeleteClick={onDeleteChat ? (_, chat) => deleteChat(chat) : undefined}
                 deleting={deletingChatIds.has(item.id)}
                 mobileActions={getRowActions(item.id)}
@@ -545,6 +580,7 @@ export function HistoryList(props: HistoryListProps) {
                                 value={filter}
                                 hasClear
                                 placeholder={searchLabel}
+                                controlRef={searchRef}
                                 onUpdate={(query) => {
                                     setFilter(query);
                                     clearActiveRow();
@@ -620,6 +656,7 @@ export function HistoryList(props: HistoryListProps) {
                     {i18n('action-load-more')}
                 </Button>
             )}
+            {localRename.dialog}
             {actionSheet}
         </div>
     );

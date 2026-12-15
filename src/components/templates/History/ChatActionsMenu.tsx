@@ -7,7 +7,7 @@ import {
     useState,
 } from 'react';
 
-import {Ellipsis, Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
+import {Ellipsis, Pencil, Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
 import {
     Button,
     Icon,
@@ -38,12 +38,14 @@ export function useChatActions({
     pinningDisabled,
     disabled,
     onPin,
+    onRename,
     onDelete,
 }: {
     pinned?: boolean;
     pinningDisabled?: boolean;
     disabled?: boolean;
     onPin?: () => void;
+    onRename?: ChatAction['onClick'];
     onDelete?: (event: MouseEvent<HTMLElement>) => void;
 }) {
     const actions: ChatAction[] = [];
@@ -54,6 +56,15 @@ export function useChatActions({
             iconStart: <Icon data={pinned ? PinSlash : Pin} />,
             disabled: pinningDisabled || disabled,
             onClick: onPin,
+        });
+    }
+    if (onRename) {
+        actions.push({
+            id: 'rename',
+            label: i18n('action-rename'),
+            iconStart: <Icon data={Pencil} />,
+            disabled,
+            onClick: onRename,
         });
     }
     if (onDelete) {
