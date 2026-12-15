@@ -9,7 +9,11 @@ export type UsePromptInputProps = {
     /** Callback when message is sent */
     onSend: (data: TSubmitData) => Promise<void | false>;
     resetKey?: string | number;
-    captureSubmission?: () => {restore: () => void; hasChanged: () => boolean; clear: () => void};
+    captureSubmission?: (content: string) => {
+        restore: () => void;
+        hasChanged: () => boolean;
+        clear: () => void;
+    };
     /** Callback when sending is cancelled */
     onCancel?: () => Promise<void>;
     /** Initial value */
@@ -170,7 +174,7 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
             setSending(true);
             setSendError(false);
             failedDraft.current = null;
-            const selectionSnapshot = captureSubmission?.();
+            const selectionSnapshot = captureSubmission?.(content);
             updateValue('');
             updateAttachments([]);
             const clearedRevision = revision.current;
