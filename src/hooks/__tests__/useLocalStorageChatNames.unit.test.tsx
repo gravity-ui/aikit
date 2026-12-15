@@ -20,6 +20,32 @@ it('replaces a record with an invalid shape on the next save', async () => {
     expect(JSON.parse(localStorage.getItem(key) ?? 'null')).toEqual([['chat', 'New title']]);
 });
 
+it('keeps valid chat titles when the saved array contains malformed entries', async () => {
+    const mixed = JSON.stringify([
+        ['first', 'First title'],
+        null,
+        ['invalid', 42],
+        ['second', 'Second title'],
+        ['extra', 'Value', 'Unexpected field'],
+    ]);
+    localStorage.setItem(key, mixed);
+    const {result, unmount} = renderHook(() => useLocalStorageChatNames(key));
+    expect(result.current.names?.get('first')).toBe('First title');
+    expect(result.current.names?.get('second')).toBe('Second title');
+    expect(localStorage.getItem(key)).toBe(mixed);
+
+    await act(async () => result.current.onRename('second', 'Updated title'));
+
+    const expected = [
+        ['first', 'First title'],
+        ['second', 'Updated title'],
+    ];
+    expect(JSON.parse(localStorage.getItem(key) ?? 'null')).toEqual(expected);
+    unmount();
+    const restored = renderHook(() => useLocalStorageChatNames(key));
+    expect([...(restored.result.current.names ?? [])]).toEqual(expected);
+});
+
 it('propagates read access errors when saving', async () => {
     const {result} = renderHook(() => useLocalStorageChatNames(key));
     const error = new DOMException('Storage is unavailable', 'SecurityError');

@@ -20,19 +20,22 @@ function readNames(key: string): Map<string, string> {
         throw error;
     }
 
-    if (
-        !Array.isArray(entries) ||
-        entries.some(
-            (entry) =>
-                !Array.isArray(entry) ||
-                entry.length !== 2 ||
-                typeof entry[0] !== 'string' ||
-                typeof entry[1] !== 'string',
-        )
-    ) {
-        return new Map();
+    const names = new Map<string, string>();
+    if (!Array.isArray(entries)) {
+        return names;
     }
-    return new Map(entries);
+
+    for (const entry of entries) {
+        if (
+            Array.isArray(entry) &&
+            entry.length === 2 &&
+            typeof entry[0] === 'string' &&
+            typeof entry[1] === 'string'
+        ) {
+            names.set(entry[0], entry[1]);
+        }
+    }
+    return names;
 }
 
 /** Stores only custom titles. Use a distinct key for each account or workspace. */

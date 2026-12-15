@@ -79,6 +79,7 @@ test.describe('Chat renaming', {tag: '@ChatContainer'}, () => {
         await resize(720);
         await expect(sidebar).toBeAttached();
         await expect(input).toHaveValue('Quarterly review');
+        await expect(input).toBeFocused();
 
         await input.press('Enter');
         await expect(dialog.locator('form')).toHaveAttribute('aria-busy', 'true');
