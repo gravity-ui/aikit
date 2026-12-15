@@ -10,18 +10,28 @@ import {
     useState,
 } from 'react';
 
-import {ArrowLeft} from '@gravity-ui/icons';
-import {Alert, Icon, MobileProvider, Portal, useForkRef, useMobile} from '@gravity-ui/uikit';
+import {ArrowLeft, Plus} from '@gravity-ui/icons';
+import {
+    Alert,
+    Button,
+    Icon,
+    MobileProvider,
+    Portal,
+    useForkRef,
+    useMobile,
+} from '@gravity-ui/uikit';
 
 import {getMascotAnimationType, useKeyboardViewportFit} from '../../../hooks';
 import {ChatViewActivityContext} from '../../../hooks/ChatViewActivity';
 import {useChatActivity} from '../../../hooks/useChatActivity';
+import {getControlIconSize} from '../../../hooks/useMobileControlSize';
 import type {TSuggestionContext} from '../../../types/messages';
 import {block} from '../../../utils/cn';
 import {getMascotNode, resolveMascotAssets, resolveMascotCollection} from '../../../utils/mascot';
 import {ActionButton} from '../../atoms/ActionButton';
 import {Disclaimer} from '../../atoms/Disclaimer';
 import {Header, HeaderAction, type HeaderProps} from '../../organisms/Header';
+import {i18n as headerI18n} from '../../organisms/Header/i18n';
 import {
     PromptInput,
     type PromptInputHandle,
@@ -218,6 +228,7 @@ function buildFinalPromptInputProps(args: {
  */
 export function ChatContainer(props: ChatContainerProps) {
     const {t} = i18n.useTranslation();
+    const {t: headerT} = headerI18n.useTranslation();
     const {
         chats = [],
         messages = [],
@@ -466,6 +477,36 @@ export function ChatContainer(props: ChatContainerProps) {
         return true;
     }, [hideTitleOnEmptyChat, isChatEmpty, headerProps.showTitle]);
 
+    const moveNewChatToHistory =
+        showHistorySidebar && hookState.baseActions.includes(HeaderAction.NewChat);
+    const newChatLabel =
+        texts.headerNewChatTooltip ??
+        headerProps.actionTooltipTexts?.[HeaderAction.NewChat] ??
+        headerT('action-tooltip-newChat');
+    const newChatButton = useRef<HTMLButtonElement | null>(null);
+    const restoreNewChatFocus = useRef(false);
+    const trackNewChatButton = useCallback((button: HTMLButtonElement | null) => {
+        const previous = newChatButton.current;
+        if (!button && previous) {
+            restoreNewChatFocus.current = previous.ownerDocument.activeElement === previous;
+        }
+        newChatButton.current = button;
+    }, []);
+    const newChatButtonRef = useForkRef(trackNewChatButton, headerProps.newChatButtonRef);
+
+    useLayoutEffect(() => {
+        const button = newChatButton.current;
+        // Focus may already have moved to another control during the same commit.
+        if (
+            restoreNewChatFocus.current &&
+            button &&
+            button.ownerDocument.activeElement === button.ownerDocument.body
+        ) {
+            button.focus({preventScroll: true});
+        }
+        restoreNewChatFocus.current = false;
+    });
+
     // Build props for Header
     const finalHeaderProps = useMemo<HeaderProps>(() => {
         const actionQa: Partial<Record<HeaderAction, string>> = {
@@ -487,9 +528,7 @@ export function ChatContainer(props: ChatContainerProps) {
         setHeaderActionQa(HeaderAction.Close, 'headerClose', 'header-action-close');
 
         const actionTooltipTexts: NonNullable<HeaderProps['actionTooltipTexts']> = {
-            [HeaderAction.NewChat]:
-                texts.headerNewChatTooltip ??
-                headerProps.actionTooltipTexts?.[HeaderAction.NewChat],
+            [HeaderAction.NewChat]: newChatLabel,
             [HeaderAction.History]:
                 texts.headerHistoryTooltip ??
                 headerProps.actionTooltipTexts?.[HeaderAction.History],
@@ -510,7 +549,9 @@ export function ChatContainer(props: ChatContainerProps) {
             historyActivity: props.chatActivity ? chatActivity : headerProps.historyActivity,
             title: headerTitle,
             showTitle,
-            baseActions: hookState.baseActions,
+            baseActions: moveNewChatToHistory
+                ? hookState.baseActions.filter((action) => action !== HeaderAction.NewChat)
+                : hookState.baseActions,
             actionsPlacement: canUseHistorySidebar
                 ? {
                       ...headerProps.actionsPlacement,
@@ -525,6 +566,7 @@ export function ChatContainer(props: ChatContainerProps) {
             handleFolding: hookState.handleFolding,
             handleClose: hookState.handleClose,
             historyButtonRef: hookState.historyButtonRef,
+            newChatButtonRef,
             qa: resolveChatContainerQa(qaMap, 'header', 'header') ?? headerProps.qa,
             actionQa,
             actionTooltipTexts,
@@ -548,6 +590,7 @@ export function ChatContainer(props: ChatContainerProps) {
         isHistorySidebarExpanded,
         handleHistorySidebarToggle,
         hookState.baseActions,
+        moveNewChatToHistory,
         hookState.handleNewChat,
         hookState.handleHistoryToggle,
         hookState.handleFolding,
@@ -555,7 +598,8 @@ export function ChatContainer(props: ChatContainerProps) {
         hookState.historyButtonRef,
         headerProps,
         qaMap,
-        texts.headerNewChatTooltip,
+        newChatButtonRef,
+        newChatLabel,
         texts.headerHistoryTooltip,
         texts.headerCloseTooltip,
         texts.headerFoldingCollapsedTooltip,
@@ -910,6 +954,33 @@ export function ChatContainer(props: ChatContainerProps) {
                                 : undefined
                         }
                         inline={showHistorySidebar}
+                        toolbarAction={
+                            moveNewChatToHistory && (
+                                <ActionButton
+                                    view="outlined"
+                                    size={historyProps.size ?? 'm'}
+                                    ref={newChatButtonRef}
+                                    aria-label={newChatLabel}
+                                    disabled={navigation.context.pending}
+                                    onClick={hookState.handleNewChat}
+                                    qa={
+                                        finalHeaderProps.actionQa?.[HeaderAction.NewChat] ??
+                                        'header-action-newChat'
+                                    }
+                                    tooltipTitle={newChatLabel}
+                                >
+                                    <Button.Icon>
+                                        <Icon
+                                            data={
+                                                headerProps.actionIcons?.[HeaderAction.NewChat] ??
+                                                Plus
+                                            }
+                                            size={getControlIconSize(historyProps.size)}
+                                        />
+                                    </Button.Icon>
+                                </ActionButton>
+                            )
+                        }
                         open={isChatVisible && !isHistorySidebarLayout && finalHistoryProps.open}
                     />
                 )}

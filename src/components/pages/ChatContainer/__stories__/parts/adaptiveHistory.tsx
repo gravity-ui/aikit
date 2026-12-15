@@ -41,7 +41,7 @@ export const AdaptiveHistory: Story = {
     args: {historyLayout: 'adaptive', isMobile: false},
     render: (args) => {
         const [wide, setWide] = useState(true);
-        const [activeChat, setActiveChat] = useState(chats[0]);
+        const [activeChat, setActiveChat] = useState<(typeof chats)[number] | undefined>(chats[0]);
         const [pinnedChatIds, setPinnedChatIds] = useState<readonly string[]>([unreadChat.id]);
         const [{store, backgroundGeneration}] = useState(() => {
             const activityStore = createChatActivityStore({accountId: 'storybook', storage: null});
@@ -55,8 +55,9 @@ export const AdaptiveHistory: Story = {
         });
         const {chats: activityByChat} = useChatActivity(store);
         const isGenerating = activityByChat[backgroundChat.id]?.isGenerating;
-        const activeChatIsGenerating = activityByChat[activeChat.id]?.isGenerating;
-        const answer = activeChatIsGenerating ? undefined : answersByChat[activeChat.id];
+        const activeChatIsGenerating = activeChat && activityByChat[activeChat.id]?.isGenerating;
+        const answer =
+            activeChat && !activeChatIsGenerating ? answersByChat[activeChat.id] : undefined;
 
         return (
             <StoryPlayground
@@ -83,7 +84,10 @@ export const AdaptiveHistory: Story = {
                     chats={chats}
                     activeChat={activeChat}
                     onSelectChat={setActiveChat}
-                    messages={answer ? [answer] : mockChatMessages[activeChat.id]?.slice(-2)}
+                    onCreateChat={() => setActiveChat(undefined)}
+                    messages={
+                        answer ? [answer] : activeChat && mockChatMessages[activeChat.id]?.slice(-2)
+                    }
                     status={activeChatIsGenerating ? 'submitted' : 'ready'}
                     chatActivity={{store, isPanelVisible: true, renderedResponseId: answer?.id}}
                     historyProps={{
