@@ -29,6 +29,7 @@ export function navigateChatActions(event: KeyboardEvent<HTMLElement>) {
 interface HistoryActionSheetProps extends Omit<SheetProps, 'visible'> {
     open: boolean;
     menu?: boolean;
+    focusTextInput?: boolean;
     keyboard?: boolean;
     onContentMountedChange?: (mounted: boolean) => void;
     returnFocus?: () => HTMLElement | null;
@@ -38,6 +39,7 @@ export function HistoryActionSheet({
     children,
     open,
     menu,
+    focusTextInput,
     keyboard,
     onContentMountedChange,
     returnFocus,
@@ -50,6 +52,10 @@ export function HistoryActionSheet({
     const contentRef = useRef<HTMLDivElement | null>(null);
     const focusContent = useCallback(() => {
         const content = contentRef.current;
+        if (focusTextInput) {
+            content?.querySelector('input')?.focus({preventScroll: true});
+            return;
+        }
         const initialTarget = keyboard
             ? content?.querySelector<HTMLElement>(
                   menu
@@ -58,7 +64,7 @@ export function HistoryActionSheet({
               )
             : null;
         (initialTarget ?? content)?.focus({preventScroll: true});
-    }, [keyboard, menu]);
+    }, [focusTextInput, keyboard, menu]);
 
     const setContentRef = useCallback(
         (node: HTMLDivElement | null) => {
@@ -107,7 +113,11 @@ export function HistoryActionSheet({
         }
 
         const active = content.ownerDocument.activeElement;
-        const selector = menu ? '[role="menuitem"][tabindex="0"]' : 'button:enabled';
+        const selector = menu
+            ? '[role="menuitem"][tabindex="0"]'
+            : focusTextInput
+              ? 'input:enabled, button:enabled'
+              : 'button:enabled';
         const buttons = Array.from(content.querySelectorAll<HTMLElement>(selector));
         const index = buttons.findIndex((button) => button === active);
         const last = buttons[buttons.length - 1];

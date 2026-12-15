@@ -26,6 +26,7 @@ export interface ChatItemProps {
     onPinnedChange?: (chatId: string, pinned: boolean) => void;
     pinningDisabled?: boolean;
     isActive?: boolean;
+    onRenameClick?: (chat: ChatType, trigger: HTMLButtonElement | null) => void;
     onDeleteClick?: (e: React.MouseEvent, chat: ChatType) => Promise<void>;
     /** Size of the menu button (default: `s`, `xl` in mobile mode) */
     size?: InputControlSize;
@@ -58,6 +59,7 @@ export function HistoryChatItem({
     showActivity,
     showActions,
     isActive,
+    onRenameClick,
     onDeleteClick,
     size,
     pinned,
@@ -65,12 +67,14 @@ export function HistoryChatItem({
     pinningDisabled,
     mobileActions,
     hidePinIndicator,
+    preferChatName,
     inlinePin,
     deleting,
 }: ChatItemProps & {
     deleting: boolean;
     mobileActions?: MobileChatActions;
     hidePinIndicator?: boolean;
+    preferChatName?: boolean;
     inlinePin?: {
         buttonRef?: React.Ref<HTMLButtonElement>;
         beforeChange?: (keyboard: boolean) => void;
@@ -82,7 +86,9 @@ export function HistoryChatItem({
     const labelRef = useRef<HTMLDivElement>(null);
     const actionsTriggerRef = useRef<HTMLButtonElement>(null);
     const hadTriggerFocus = useRef(false);
-    const chatLabel = chat.lastMessage || chat.name;
+    const chatLabel = preferChatName
+        ? chat.name || chat.lastMessage
+        : chat.lastMessage || chat.name;
     const showGeneratingIndicator = Boolean(showActivity && activity?.isGenerating);
     const showUnreadIndicator = Boolean(
         showActivity && !showGeneratingIndicator && activity?.hasUnread,
@@ -107,6 +113,12 @@ export function HistoryChatItem({
         pinningDisabled,
         disabled: isDeleteProcessing,
         onPin: inlinePin ? undefined : togglePin,
+        onRename:
+            onRenameClick &&
+            (() => {
+                actionsTriggerRef.current?.focus({preventScroll: true});
+                onRenameClick(chat, actionsTriggerRef.current);
+            }),
         onDelete: onDeleteClick && ((event) => onDeleteClick(event, chat)),
     });
     const showMenu = (showActions && actions.length > 0) || isDeleteProcessing;
@@ -154,7 +166,8 @@ export function HistoryChatItem({
                 active: isActive,
                 mobile: isMobile,
                 ['with-delete']: hasDeleteAction,
-                ['with-inline-pin']: Boolean(inlinePin),
+                ['with-inline-pin']: Boolean(inlinePin && togglePin),
+                ['with-menu']: showMenu,
                 ['is-delete-processing']: isDeleteProcessing,
             })}
             onClick={handleClick}

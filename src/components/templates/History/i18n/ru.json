@@ -1,4 +1,8 @@
 {
+  "action-rename": "Переименовать чат",
+  "chat-name": "Название чата",
+  "action-save": "Сохранить",
+  "rename-error": "Не удалось сохранить название чата. Попробуйте ещё раз.",
   "action-load-more": "Загрузить еще",
   "action-start-chat": "Создать чат",
   "search-placeholder": "Поиск по чатам",
