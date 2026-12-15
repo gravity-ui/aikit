@@ -344,7 +344,13 @@ export interface ChatContainerProps extends ChatScreenNavigationProps {
     historyProps?: Partial<
         Omit<
             HistoryProps,
-            'chats' | 'selectedChat' | 'onSelectChat' | 'onDeleteChat' | 'anchorElement' | 'inline'
+            | 'chats'
+            | 'selectedChat'
+            | 'onSelectChat'
+            | 'onDeleteChat'
+            | 'anchorElement'
+            | 'inline'
+            | 'toolbarAction'
         >
     >;
 

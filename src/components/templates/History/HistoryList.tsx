@@ -91,6 +91,8 @@ export interface HistoryListProps extends QAProps, DOMProps {
     loadMode?: HistoryLoadMode;
     /** Enable search functionality */
     searchable?: boolean;
+    /** Optional action beside search, or on its own when search is hidden. */
+    toolbarAction?: React.ReactNode;
     /** Group chats by date or none */
     groupBy?: 'date' | 'none';
     /** Custom dayjs format for non-relative date headers */
@@ -145,6 +147,7 @@ export function HistoryList(props: HistoryListProps) {
         hasMore = false,
         loadMode = 'full',
         searchable = true,
+        toolbarAction,
         groupBy = 'date',
         dateFormat,
         dateLocale,
@@ -532,38 +535,44 @@ export function HistoryList(props: HistoryListProps) {
             ref={listRef}
             tabIndex={-1}
         >
-            {inline && searchable && !loading && (
-                <div className={b('filter', {inline: true})}>
-                    <TextInput
-                        size={size}
-                        value={filter}
-                        hasClear
-                        placeholder={searchLabel}
-                        onUpdate={(query) => {
-                            setFilter(query);
-                            clearActiveRow();
-                        }}
-                        onKeyDown={(event) => chatListRef.current?.onKeyDown(event)}
-                        onFocus={() => setSearchFocused(true)}
-                        onBlur={() => {
-                            setSearchFocused(false);
-                            clearActiveRow();
-                        }}
-                        controlProps={{
-                            role: 'searchbox',
-                            'aria-label': searchLabel,
-                            'aria-controls': listId,
-                            'aria-describedby': searchHintId,
-                        }}
-                    />
-                    <span className={b('screen-reader-only')} id={searchHintId}>
-                        {i18n('search-keyboard-hint')}
-                    </span>
-                    <span className={b('screen-reader-only')} role="status">
-                        {searchFocused && activeSearchRow?.type === 'chat'
-                            ? activeSearchRow.name
-                            : null}
-                    </span>
+            {((inline && searchable && !loading) || toolbarAction) && (
+                <div className={b('filter', {inline, 'with-action': Boolean(toolbarAction)})}>
+                    {inline && searchable && !loading && (
+                        <React.Fragment>
+                            <TextInput
+                                className={toolbarAction ? b('filter-input') : undefined}
+                                size={size}
+                                value={filter}
+                                hasClear
+                                placeholder={searchLabel}
+                                onUpdate={(query) => {
+                                    setFilter(query);
+                                    clearActiveRow();
+                                }}
+                                onKeyDown={(event) => chatListRef.current?.onKeyDown(event)}
+                                onFocus={() => setSearchFocused(true)}
+                                onBlur={() => {
+                                    setSearchFocused(false);
+                                    clearActiveRow();
+                                }}
+                                controlProps={{
+                                    role: 'searchbox',
+                                    'aria-label': searchLabel,
+                                    'aria-controls': listId,
+                                    'aria-describedby': searchHintId,
+                                }}
+                            />
+                            <span className={b('screen-reader-only')} id={searchHintId}>
+                                {i18n('search-keyboard-hint')}
+                            </span>
+                            <span className={b('screen-reader-only')} role="status">
+                                {searchFocused && activeSearchRow?.type === 'chat'
+                                    ? activeSearchRow.name
+                                    : null}
+                            </span>
+                        </React.Fragment>
+                    )}
+                    {toolbarAction}
                 </div>
             )}
             <div className={b('list-wrapper')}>

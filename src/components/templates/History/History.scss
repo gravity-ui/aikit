@@ -61,6 +61,17 @@ $block: '.#{variables.$ns}history';
             flex: 0 0 auto;
             background: var(--g-aikit-chat-container-content-empty-background, transparent);
         }
+        &_with-action {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: var(--g-spacing-2);
+        }
+    }
+
+    &__filter-input {
+        flex: 1;
+        min-width: 0;
     }
 
     &__screen-reader-only {

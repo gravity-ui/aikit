@@ -10,7 +10,7 @@ import {
     Sparkles,
     Xmark,
 } from '@gravity-ui/icons';
-import {Button, DropdownMenu, Icon, Menu, Sheet, Spin, Text, useUniqId} from '@gravity-ui/uikit';
+import {Button, DropdownMenu, Icon, Menu, Sheet, Text, useUniqId} from '@gravity-ui/uikit';
 
 import {Action} from 'src/types';
 
@@ -98,7 +98,7 @@ export function Header(props: HeaderProps) {
         actionTooltipTexts,
     } = useHeader(props);
 
-    const {historyActivity, historySidebarExpanded} = props;
+    const {historyActivity, historySidebarExpanded, newChatButtonRef} = props;
     const [isMenuSheetVisible, setIsMenuSheetVisible] = useState(false);
     const [isMenuSheetMounted, setIsMenuSheetMounted] = useState(false);
     const menuSheetId = useUniqId();
@@ -217,7 +217,7 @@ export function Header(props: HeaderProps) {
 
     // Render base action
     const renderBaseAction = useCallback(
-        (action: ActionItem, ref?: React.RefObject<HTMLElement>) => {
+        (action: ActionItem, buttonRef?: React.Ref<HTMLButtonElement>) => {
             const actionId = action.id as HeaderAction;
             const isHistory = actionId === HeaderAction.History;
             const sidebarExpanded = isHistory ? historySidebarExpanded : undefined;
@@ -244,26 +244,21 @@ export function Header(props: HeaderProps) {
                     actionTooltipTexts?.[action.id as Exclude<HeaderAction, HeaderAction.Folding>];
             }
 
-            // Determine ref for history button
-            const buttonRef = action.id === HeaderAction.History ? ref : undefined;
-
             if (sidebarExpanded !== undefined) {
                 tooltipKey = sidebarExpanded
                     ? 'action-tooltip-hide-history'
                     : 'action-tooltip-show-history';
             }
 
-            const showHistorySpinner =
-                sidebarExpanded === undefined && historyActivity?.isGenerating;
-            const showHistoryUnread = !historyActivity?.isGenerating && historyActivity?.hasUnread;
             let activityText: string | undefined;
             if (isHistory && historyActivity) {
-                if (showHistorySpinner) {
-                    activityText = i18n('activity-generating');
-                    if (historyActivity.hasUnread) {
-                        activityText = i18n('activity-generating-unread');
-                    }
-                } else if (showHistoryUnread) {
+                if (historyActivity.isGenerating) {
+                    activityText = i18n(
+                        historyActivity.hasUnread
+                            ? 'activity-generating-unread'
+                            : 'activity-generating',
+                    );
+                } else if (historyActivity.hasUnread) {
                     activityText = i18n('activity-unread');
                 }
             }
@@ -277,7 +272,7 @@ export function Header(props: HeaderProps) {
             return (
                 <ActionButton
                     key={action.id}
-                    ref={buttonRef as React.Ref<HTMLButtonElement>}
+                    ref={buttonRef}
                     tooltipTitle={label}
                     aria-label={label}
                     aria-expanded={sidebarExpanded}
@@ -291,12 +286,9 @@ export function Header(props: HeaderProps) {
                     <Button.Icon>
                         <span className={b('action-icon')}>
                             <Icon data={IconComponent} size={iconSize} />
-                            {isHistory && historyActivity && (
+                            {activityText && (
                                 <span className={b('activity')} aria-hidden>
-                                    {showHistorySpinner && (
-                                        <Spin size="xs" className={b('activity-spinner')} />
-                                    )}
-                                    {showHistoryUnread && <span className={b('unread-dot')} />}
+                                    <span className={b('activity-dot')} />
                                 </span>
                             )}
                         </span>
@@ -484,6 +476,10 @@ export function Header(props: HeaderProps) {
         return [left, right];
     }, [actionsPlacement.base, baseActions]);
 
+    const actionRefs: Partial<Record<HeaderAction, React.Ref<HTMLButtonElement>>> = {
+        [HeaderAction.History]: historyButtonRef as React.Ref<HTMLButtonElement>,
+        [HeaderAction.NewChat]: newChatButtonRef,
+    };
     const renderActions = (side: 'left' | 'right') => {
         const sideAdditionalActions =
             (actionsPlacement.additional ?? 'right') === side ? additionalActions : [];
@@ -513,7 +509,7 @@ export function Header(props: HeaderProps) {
                 return <React.Fragment key="menu">{sideMenu}</React.Fragment>;
             }
             const action = sideBaseActions.find((candidate) => candidate.id === item);
-            return action ? renderBaseAction(action, historyButtonRef) : null;
+            return action ? renderBaseAction(action, actionRefs[item]) : null;
         };
 
         return <ButtonGroup>{ordered.map(renderOrderedAction)}</ButtonGroup>;
