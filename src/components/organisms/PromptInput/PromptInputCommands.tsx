@@ -30,11 +30,12 @@ export function PromptInputCommands({
             ?.scrollIntoView({block: 'nearest'});
     }, [commands.activeIndex]);
     const optionId = (index: number) => `${commands.listId}-${index}`;
+    const headerSelections = commands.selections.filter((selection) => !selection.inline);
     return (
         <>
-            {commands.selections.length > 0 && (
+            {headerSelections.length > 0 && (
                 <PromptInputHeader
-                    contextItems={commands.selections.map((item) => ({
+                    contextItems={headerSelections.map((item) => ({
                         id: JSON.stringify([item.sourceId, item.id]),
                         content: item.title,
                         onRemove: disabled ? undefined : () => commands.remove(item),

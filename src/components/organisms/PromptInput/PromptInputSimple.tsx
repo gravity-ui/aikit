@@ -2,7 +2,7 @@ import type {ReactNode} from 'react';
 
 import {useMobileControlSize} from '../../../hooks/useMobileControlSize';
 import {block} from '../../../utils/cn';
-import {PromptInputBody} from '../../molecules/PromptInputBody';
+import {PromptInputBody, type PromptInputBodyProps} from '../../molecules/PromptInputBody';
 import {PromptInputFooter} from '../../molecules/PromptInputFooter';
 
 import {PromptInputBodyConfig, PromptInputFooterConfig} from './types';
@@ -15,6 +15,7 @@ const b = block('prompt-input');
  */
 export type PromptInputSimpleProps = {
     commandsContent?: ReactNode;
+    inlineContextRanges?: PromptInputBodyProps['inlineContextRanges'];
     /** Hook return value with state and handlers */
     hookState: UsePromptInputReturn;
     /** Body/textarea-related props */
@@ -34,7 +35,15 @@ export type PromptInputSimpleProps = {
  * @returns React component
  */
 export function PromptInputSimple(props: PromptInputSimpleProps) {
-    const {commandsContent, hookState, bodyProps = {}, footerProps = {}, className, qa} = props;
+    const {
+        commandsContent,
+        inlineContextRanges,
+        hookState,
+        bodyProps = {},
+        footerProps = {},
+        className,
+        qa,
+    } = props;
 
     const {
         placeholder = 'Plan, code, build and test anything',
@@ -76,6 +85,7 @@ export function PromptInputSimple(props: PromptInputSimpleProps) {
             <div className={b('content')}>
                 <PromptInputBody
                     value={value}
+                    inlineContextRanges={inlineContextRanges}
                     placeholder={placeholder}
                     size={bodySize}
                     minRows={minRows}

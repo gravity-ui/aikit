@@ -8,6 +8,11 @@ export type PromptSelection = {
     data?: Record<string, unknown>;
 };
 
+/** An inline selection's position in the draft, in textarea UTF-16 offsets. */
+export type PromptInlineContextRange = {start: number; end: number; text: string};
+
+export type PromptDraftSelection = PromptSelection & {inline?: PromptInlineContextRange};
+
 export type PromptCommandItem = {
     id: string;
     title: string;
@@ -26,6 +31,8 @@ export type PromptCommandSource = {
     id: string;
     title: string;
     trigger?: '/' | '@';
+    /** For @ sources, show retained selections in the text instead of in the header. */
+    selectionPlacement?: 'header' | 'inline';
     /** Also expose a button opening this source. */
     buttonLabel?: string;
     items?: readonly PromptCommandItem[];
@@ -44,6 +51,6 @@ export type PromptCommandSource = {
 export type PromptCommandsConfig = {
     sources: readonly PromptCommandSource[];
     /** Controlled selections. Reset these when switching conversations. */
-    selections?: readonly PromptSelection[];
-    onSelectionsChange?: (selections: PromptSelection[]) => void;
+    selections?: readonly PromptDraftSelection[];
+    onSelectionsChange?: (selections: PromptDraftSelection[]) => void;
 };
