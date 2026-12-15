@@ -514,18 +514,28 @@ export const InlineContext: Story = {
     },
     render: (args) => {
         const [cancelSend, setCancelSend] = useState(false);
+        const [view, setView] = useState(args.view);
         const [submission, setSubmission] = useState<TSubmitData>();
         return (
             <StoryPlayground
                 previewStyle={{width: '480px'}}
                 controls={
-                    <Switch checked={cancelSend} onUpdate={setCancelSend}>
-                        Cancel sending
-                    </Switch>
+                    <>
+                        <Switch checked={cancelSend} onUpdate={setCancelSend}>
+                            Cancel sending
+                        </Switch>
+                        <Switch
+                            checked={view === 'simple'}
+                            onUpdate={(simple) => setView(simple ? 'simple' : 'full')}
+                        >
+                            Simple input
+                        </Switch>
+                    </>
                 }
             >
                 <PromptInput
                     {...args}
+                    view={view}
                     onSend={async (message) => {
                         setSubmission(message);
                         return cancelSend ? false : undefined;

@@ -208,7 +208,7 @@ export function usePromptCommands({
             source.trigger === '@' &&
             source.selectionPlacement === 'inline' &&
             item.keepSelected !== false
-                ? item.insertText?.trimEnd() || `@${item.title}`
+                ? item.insertText?.trimEnd() || `@${item.title.trimEnd()}`
                 : undefined;
         const keepInput =
             session.origin === 'button' && item.insertText === undefined && !inlineText;

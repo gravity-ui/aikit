@@ -326,6 +326,36 @@ describe('inline context submissions', () => {
         },
     );
 
+    it('submits metadata when a title with trailing whitespace ends the draft', async () => {
+        const itemWithWhitespace = {id: 'padded-title', title: 'Architecture overview \t'};
+        const configuredSources = [{...inlineSources[0], items: [itemWithWhitespace]}];
+        const input = document.createElement('textarea');
+        const {result} = renderHook(() => {
+            const [value, onChange] = useState('');
+            return usePromptCommands({
+                config: {sources: configuredSources},
+                disabled: false,
+                inputRef: {current: input},
+                onChange,
+                value,
+            });
+        });
+
+        act(() => result.current.openSource('documents'));
+        await waitFor(() => expect(result.current.items).toContain(itemWithWhitespace));
+        act(() => result.current.select(itemWithWhitespace));
+
+        act(() => {
+            expect(result.current.captureSubmission('@Architecture overview').selections).toEqual([
+                {
+                    sourceId: 'documents',
+                    id: itemWithWhitespace.id,
+                    title: itemWithWhitespace.title,
+                },
+            ]);
+        });
+    });
+
     it('replaces an inline selection via the picker even when the new label is identical', async () => {
         const value = `${text} `;
         const input = document.createElement('textarea');

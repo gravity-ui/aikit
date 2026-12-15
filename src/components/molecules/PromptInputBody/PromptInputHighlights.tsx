@@ -1,5 +1,4 @@
 import {Fragment, useLayoutEffect, useRef} from 'react';
-import type {RefObject} from 'react';
 
 import type {PromptInlineContextRange} from '../../../types';
 import {block} from '../../../utils/cn';
@@ -27,22 +26,21 @@ const TEXT_LAYOUT_PROPERTIES = [
 ] as const;
 
 export function PromptInputHighlights({
-    inputRef,
+    input,
     ranges,
     value,
 }: {
-    inputRef: RefObject<HTMLTextAreaElement>;
+    input: HTMLTextAreaElement;
     ranges: readonly PromptInlineContextRange[];
     value: string;
 }) {
     const layerRef = useRef<HTMLDivElement>(null);
 
     useLayoutEffect(() => {
-        const input = inputRef.current;
         const layer = layerRef.current;
         const container = layer?.parentElement;
-        const browser = input?.ownerDocument.defaultView;
-        if (!input || !layer || !container || !browser) {
+        const browser = input.ownerDocument.defaultView;
+        if (!layer || !container || !browser) {
             return undefined;
         }
         const syncScroll = () => {
@@ -71,7 +69,7 @@ export function PromptInputHighlights({
             observer?.disconnect();
             input.removeEventListener('scroll', syncScroll);
         };
-    }, [inputRef, value]);
+    }, [input, value]);
 
     let offset = 0;
     const highlights = [...ranges]

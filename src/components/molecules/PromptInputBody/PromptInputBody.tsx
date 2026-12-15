@@ -1,4 +1,4 @@
-import {ReactNode, forwardRef, useRef} from 'react';
+import {ReactNode, forwardRef, useRef, useState} from 'react';
 
 import type {TextAreaProps} from '@gravity-ui/uikit';
 import {TextArea, useForkRef} from '@gravity-ui/uikit';
@@ -94,8 +94,8 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
 
         const {t} = i18n.useTranslation();
         const resolvedSize = useMobileControlSize(size, 'l', 'xl');
-        const inputRef = useRef<HTMLTextAreaElement>(null);
-        const mergedInputRef = useForkRef(inputRef, ref);
+        const [input, setInput] = useState<HTMLTextAreaElement | null>(null);
+        const mergedInputRef = useForkRef(setInput, ref);
         const hasHandledInitialFocusRef = useRef(false);
         const pendingInitialPointerIdRef = useRef<number | null>(null);
 
@@ -154,9 +154,9 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                 className={b({'with-highlights': Boolean(inlineContextRanges?.length)}, className)}
                 data-qa={qa}
             >
-                {Boolean(inlineContextRanges?.length) && value && (
+                {input && Boolean(inlineContextRanges?.length) && value && (
                     <PromptInputHighlights
-                        inputRef={inputRef}
+                        input={input}
                         ranges={inlineContextRanges ?? []}
                         value={value}
                     />

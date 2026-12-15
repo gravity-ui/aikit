@@ -279,6 +279,44 @@ test.describe('PromptInput inline context', {tag: '@PromptInputCommands'}, () =>
         await expect(chip).toHaveCount(0);
     });
 
+    test('should align inline highlights after switching input views', async ({mount, page}) => {
+        const story = await mount(<PromptInputStories.InlineContext />);
+        const input = story.locator('textarea');
+        const highlight = story.locator('.g-aikit-prompt-input-body__highlights');
+        await input.fill('First line\nSecond line ');
+        await input.press('End');
+        await input.pressSequentially('@ar');
+        await page.getByRole('option', {name: 'Architecture overview'}).click();
+
+        const draft = 'First line\nSecond line @Architecture overview ';
+        await expect(input).toHaveValue(draft);
+        const switchView = story.getByRole('switch', {name: 'Simple input'});
+        for (const checked of [true, false]) {
+            await switchView.press('Space');
+            if (checked) {
+                await expect(switchView).toBeChecked();
+            } else {
+                await expect(switchView).not.toBeChecked();
+            }
+            await expect(input).toHaveValue(draft);
+            await expect(highlight.locator('mark')).toHaveText('@Architecture overview');
+            await expect
+                .poll(async () => {
+                    const [inputBox, highlightBox] = await Promise.all([
+                        input.boundingBox(),
+                        highlight.boundingBox(),
+                    ]);
+                    return Boolean(
+                        inputBox?.width &&
+                            highlightBox?.width &&
+                            Math.abs(inputBox.width - highlightBox.width) <= 2 &&
+                            Math.abs(inputBox.y - highlightBox.y) <= 2,
+                    );
+                })
+                .toBe(true);
+        }
+    });
+
     test('should keep the picker closed when moving the caret inside an intact chip', async ({
         mount,
         page,
