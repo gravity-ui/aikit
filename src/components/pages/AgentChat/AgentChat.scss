@@ -55,7 +55,11 @@
     margin-inline: 20px;
 }
 
-.agent-chat .g-aikit-assistant-message__content > .g-aikit-markdown-renderer > :first-child {
+.agent-chat
+    .g-aikit-assistant-message__content
+    > .g-aikit-markdown-renderer
+    > :first-child
+    > :first-child {
     margin-block-start: 0;
 }
 
