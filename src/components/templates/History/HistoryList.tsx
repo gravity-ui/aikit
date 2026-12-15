@@ -93,6 +93,8 @@ export interface HistoryListProps extends QAProps, DOMProps {
     loadMode?: HistoryLoadMode;
     /** Enable search functionality */
     searchable?: boolean;
+    /** Optional action beside search, or on its own when search is hidden. */
+    toolbarAction?: React.ReactNode;
     /** Group chats by date or none */
     groupBy?: 'date' | 'none';
     /** Custom dayjs format for non-relative date headers */
@@ -148,6 +150,7 @@ export function HistoryList(props: HistoryListProps) {
         hasMore = false,
         loadMode = 'full',
         searchable = true,
+        toolbarAction,
         groupBy = 'date',
         dateFormat,
         dateLocale,
@@ -531,6 +534,7 @@ export function HistoryList(props: HistoryListProps) {
         );
     };
 
+    const showSearch = searchable && !loading;
     const hasSearch = searchable && Boolean(filter);
     const selectedRowKey =
         selectedChat &&
@@ -567,81 +571,81 @@ export function HistoryList(props: HistoryListProps) {
             tabIndex={-1}
         >
             <div className={b('list-wrapper')}>
+                {(showSearch || toolbarAction) && (
+                    <div className={b('filter', {'with-action': Boolean(toolbarAction)})}>
+                        {showSearch && (
+                            <TextInput
+                                className={toolbarAction ? b('filter-input') : undefined}
+                                size={size}
+                                value={filter}
+                                hasClear
+                                placeholder={searchPlaceholder ?? t('search-placeholder')}
+                                controlProps={inputProps}
+                                onKeyDown={onKeyDown}
+                                onUpdate={(query) => {
+                                    setFilter(query);
+                                    setActiveItemId(null);
+                                }}
+                            />
+                        )}
+                        {toolbarAction}
+                    </div>
+                )}
                 {loading ? (
                     <div className={b('loader-wrapper')}>
                         <Loader view="loading" />
                     </div>
                 ) : (
-                    <React.Fragment>
-                        {searchable && (
-                            <div className={b('filter')}>
-                                <TextInput
-                                    size={size}
-                                    value={filter}
-                                    hasClear
-                                    placeholder={searchPlaceholder ?? t('search-placeholder')}
-                                    controlProps={inputProps}
-                                    onKeyDown={onKeyDown}
-                                    onUpdate={(query) => {
-                                        setFilter(query);
-                                        setActiveItemId(null);
-                                    }}
-                                />
-                            </div>
+                    <div className={b('list-scroll')}>
+                        {filteredItems.length === 0 ? (
+                            <div className={b('empty-placeholder')}>{finalEmptyPlaceholder}</div>
+                        ) : (
+                            <List<HistoryListItem>
+                                role="grid"
+                                aria-label={t('sheet-title')}
+                                size={size}
+                                items={filteredItems}
+                                getItemId={(item) => item.rowKey}
+                                getItemTextValue={(item) => {
+                                    if (item.type === 'chat') {
+                                        return rename
+                                            ? item.name || item.lastMessage || ''
+                                            : item.lastMessage || item.name;
+                                    }
+                                    return item.type === 'date-header'
+                                        ? item.date
+                                        : t('quick-access');
+                                }}
+                                focusOwner={searchable ? focusOwner : undefined}
+                                activeItemId={effectiveActiveItemId}
+                                onActiveItemUpdate={setActiveItemId}
+                                selectionMode="single"
+                                selectedIds={selectedRowKey ? [selectedRowKey] : []}
+                                className={b('list')}
+                                renderItem={({item, state}, helpers) => (
+                                    <ListItemView
+                                        isContainer
+                                        {...helpers.getItemProps({className: b('list-item')})}
+                                        {...helpers.getItemViewProps()}
+                                    >
+                                        <div {...helpers.getCellProps()}>
+                                            {renderItem(item, state.active)}
+                                        </div>
+                                    </ListItemView>
+                                )}
+                                onItemAction={handleChatClick}
+                            />
                         )}
-                        <div className={b('list-scroll')}>
-                            {filteredItems.length === 0 ? (
-                                <div className={b('empty-placeholder')}>
-                                    {finalEmptyPlaceholder}
-                                </div>
-                            ) : (
-                                <List<HistoryListItem>
-                                    role="grid"
-                                    aria-label={t('sheet-title')}
-                                    size={size}
-                                    items={filteredItems}
-                                    getItemId={(item) => item.rowKey}
-                                    getItemTextValue={(item) => {
-                                        if (item.type === 'chat') {
-                                            return rename
-                                                ? item.name || item.lastMessage || ''
-                                                : item.lastMessage || item.name;
-                                        }
-                                        return item.type === 'date-header'
-                                            ? item.date
-                                            : t('quick-access');
-                                    }}
-                                    focusOwner={searchable ? focusOwner : undefined}
-                                    activeItemId={effectiveActiveItemId}
-                                    onActiveItemUpdate={setActiveItemId}
-                                    selectionMode="single"
-                                    selectedIds={selectedRowKey ? [selectedRowKey] : []}
-                                    className={b('list')}
-                                    renderItem={({item, state}, helpers) => (
-                                        <ListItemView
-                                            isContainer
-                                            {...helpers.getItemProps({className: b('list-item')})}
-                                            {...helpers.getItemViewProps()}
-                                        >
-                                            <div {...helpers.getCellProps()}>
-                                                {renderItem(item, state.active)}
-                                            </div>
-                                        </ListItemView>
-                                    )}
-                                    onItemAction={handleChatClick}
-                                />
-                            )}
-                            {loadMode === 'lazy' && effectiveHasMore && onLoadMore && (
-                                <IntersectionContainer
-                                    key={displayChats.length}
-                                    onIntersect={handleLoadMore}
-                                    className={b('lazy-loader')}
-                                >
-                                    <Loader view="loading" />
-                                </IntersectionContainer>
-                            )}
-                        </div>
-                    </React.Fragment>
+                        {loadMode === 'lazy' && effectiveHasMore && onLoadMore && (
+                            <IntersectionContainer
+                                key={displayChats.length}
+                                onIntersect={handleLoadMore}
+                                className={b('lazy-loader')}
+                            >
+                                <Loader view="loading" />
+                            </IntersectionContainer>
+                        )}
+                    </div>
                 )}
             </div>
 

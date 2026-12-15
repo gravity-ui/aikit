@@ -46,6 +46,9 @@ test.describe('Chat renaming', {tag: '@ChatContainer'}, () => {
         await expect(history.getByRole('row').filter({hasText: 'Quarterly review'})).toBeVisible();
         await expect(story.locator('.g-aikit-header').getByText('Quarterly review')).toBeVisible();
 
+        await history.getByPlaceholder('Search your chats').fill('Quarterly');
+        await expect(history.getByRole('row').filter({hasText: 'Quarterly review'})).toBeVisible();
+
         await story.getByRole('switch', {name: 'Enable renaming'}).press('Space');
         await expect(actions).toHaveCount(0);
     });

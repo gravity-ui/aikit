@@ -72,6 +72,18 @@ $block: '.#{variables.$ns}history';
         padding: spacing(2);
         border-bottom: 1px solid var(--g-color-line-generic);
         margin-bottom: 0;
+
+        &_with-action {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: var(--g-spacing-2);
+        }
+    }
+
+    &__filter-input {
+        flex: 1;
+        min-width: 0;
     }
 
     &__date-header {

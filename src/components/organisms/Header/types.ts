@@ -100,6 +100,8 @@ export type HeaderProps = {
 
     // Refs
     historyButtonRef?: React.RefObject<HTMLElement>;
+    /** Ref for the new chat action button. */
+    newChatButtonRef?: React.Ref<HTMLButtonElement>;
 
     // Folding state
     foldingState?: 'collapsed' | 'opened';

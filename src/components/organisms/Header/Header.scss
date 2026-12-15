@@ -28,13 +28,7 @@ $block: '.#{variables.$ns}header';
         justify-content: center;
     }
 
-    &__activity-spinner {
-        width: 12px;
-        height: 12px;
-        flex-shrink: 0;
-    }
-
-    &__unread-dot {
+    &__activity-dot {
         width: 8px;
         height: 8px;
         border-radius: 50%;
