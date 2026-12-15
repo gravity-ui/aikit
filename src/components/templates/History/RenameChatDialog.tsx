@@ -1,4 +1,4 @@
-import {type FormEvent, type RefObject, useRef, useState} from 'react';
+import {type FormEvent, type RefObject, useLayoutEffect, useRef, useState} from 'react';
 
 import {Button, Dialog, Flex, type InputControlSize, TextInput, useUniqId} from '@gravity-ui/uikit';
 
@@ -101,10 +101,35 @@ export function RenameChatForm({
     );
 }
 
-export function RenameChatDialog(props: RenameChatDialogProps) {
+export function RenameChatDialog({
+    getReturnFocus,
+    ...props
+}: RenameChatDialogProps & {
+    getReturnFocus: () => HTMLElement | null;
+}) {
     const {t} = i18n.useTranslation();
     const titleId = useUniqId();
     const inputRef = useRef<HTMLInputElement>(null);
+    const resolveReturnFocus = useRef(getReturnFocus);
+    resolveReturnFocus.current = getReturnFocus;
+    useLayoutEffect(() => {
+        return () => {
+            // Saving can remove the original trigger in the same commit that closes the dialog.
+            requestAnimationFrame(() => {
+                if (inputRef.current?.isConnected) {
+                    return;
+                }
+                const target = resolveReturnFocus.current();
+                if (
+                    target?.isConnected &&
+                    target.ownerDocument.activeElement === target.ownerDocument.body
+                ) {
+                    target.focus({preventScroll: true});
+                }
+            });
+        };
+    }, []);
+
     const [submitting, setSubmitting] = useState(false);
     const pending = submitting || Boolean(props.config.isSaving?.(props.chatId));
 
@@ -118,6 +143,11 @@ export function RenameChatDialog(props: RenameChatDialogProps) {
                 }
             }}
             initialFocus={inputRef}
+            returnFocus={{
+                get current() {
+                    return getReturnFocus();
+                },
+            }}
             disableEscapeKeyDown={pending}
             disableOutsideClick={pending}
             hasCloseButton={!pending}

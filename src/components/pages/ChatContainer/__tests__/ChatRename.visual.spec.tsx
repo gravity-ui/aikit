@@ -27,6 +27,7 @@ test.describe('Chat renaming', {tag: '@ChatContainer'}, () => {
         await dialog.getByRole('button', {name: 'Cancel'}).click();
         await expect(dialog).toBeHidden();
         await expect(history.getByText('Release notes', {exact: true})).toBeVisible();
+        await expect(actions).toBeFocused();
 
         await actions.press('Enter');
         await page.getByRole('menuitem', {name: 'Rename chat'}).press('Enter');
@@ -52,6 +53,77 @@ test.describe('Chat renaming', {tag: '@ChatContainer'}, () => {
         await story.getByRole('switch', {name: 'Enable renaming'}).press('Space');
         await expect(actions).toHaveCount(0);
     });
+
+    test('retains the rename draft and save error across adaptive layouts', async ({
+        mount,
+        page,
+    }) => {
+        await page.setViewportSize({width: 1440, height: 900});
+        const story = await mount(<ChatContainerStories.RenameChatWithBackend />);
+        await story.getByRole('switch', {name: 'Reject the next save'}).press('Space');
+        const sidebar = story.locator('.g-aikit-history__sidebar');
+        await sidebar.getByRole('button', {name: 'Chat actions'}).press('Enter');
+        await page.getByRole('menuitem', {name: 'Rename chat'}).press('Enter');
+        const dialog = page.getByRole('dialog', {name: 'Rename chat'});
+        const input = dialog.getByRole('textbox', {name: 'Chat name'});
+        await input.fill('Quarterly review');
+
+        const resize = (width: number) =>
+            story.locator('.g-aikit-chat-container').evaluate((element, nextWidth) => {
+                element.style.setProperty('width', String(nextWidth) + 'px');
+            }, width);
+        await resize(719);
+        await expect(sidebar).not.toBeAttached();
+        await expect(input).toHaveValue('Quarterly review');
+        await expect(input).toBeFocused();
+        await resize(720);
+        await expect(sidebar).toBeAttached();
+        await expect(input).toHaveValue('Quarterly review');
+
+        await input.press('Enter');
+        await expect(dialog.locator('form')).toHaveAttribute('aria-busy', 'true');
+        await resize(719);
+        await expect(sidebar).not.toBeAttached();
+        await expect(dialog.getByRole('alert')).toHaveText('The server rejected this name.');
+        await expect(input).toHaveValue('Quarterly review');
+        await input.press('Enter');
+        await expect(dialog).toBeHidden();
+        await expect(story.locator('.g-aikit-header').getByText('Quarterly review')).toBeVisible();
+    });
+
+    for (const layout of ['adaptive', 'popup', 'mobile'] as const) {
+        test(
+            'returns focus to search when a renamed chat leaves the filter in ' + layout,
+            async ({mount, page}) => {
+                await page.setViewportSize(
+                    layout === 'mobile' ? {width: 420, height: 830} : {width: 1440, height: 900},
+                );
+                const story = await mount(
+                    <ChatContainerStories.RenameChatInLocalStorage
+                        historyLayout={layout === 'popup' ? 'popup' : 'adaptive'}
+                        mobile={layout === 'mobile'}
+                    />,
+                );
+                if (layout !== 'adaptive') {
+                    await story.getByRole('button', {name: 'History', exact: true}).click();
+                }
+                const history = page.getByRole(layout === 'adaptive' ? 'complementary' : 'dialog', {
+                    name: 'Chat history',
+                });
+                const search = history.getByPlaceholder('Search your chats');
+                await search.fill('Release notes');
+                await history.getByRole('button', {name: 'Chat actions'}).press('Enter');
+                await page.getByRole('menuitem', {name: 'Rename chat'}).press('Enter');
+                const dialog = page.getByRole('dialog', {name: 'Rename chat'});
+                const input = dialog.getByRole('textbox');
+                await input.fill('Quarterly review');
+                await input.press('Enter');
+                await expect(dialog).toBeHidden();
+                await expect(history.getByText('No chats match your search')).toBeVisible();
+                await expect(search).toBeFocused();
+            },
+        );
+    }
 
     test('repairs malformed local storage when renaming from the desktop history popup', async ({
         mount,

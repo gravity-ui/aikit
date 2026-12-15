@@ -36,7 +36,7 @@ export interface ChatItemProps {
     isActive?: boolean;
     /** Row actions participate in Tab navigation only with an external search focus owner. */
     actionTabIndex?: 0 | -1;
-    onRenameClick?: (chat: ChatType) => void;
+    onRenameClick?: (chat: ChatType, trigger: HTMLButtonElement | null) => void;
     onDeleteClick?: (e: React.MouseEvent, chat: ChatType) => Promise<void>;
     /** Size of the menu button (default: `s`, `xl` in mobile mode) */
     size?: InputControlSize;
@@ -129,7 +129,7 @@ export function HistoryChatItem({
             onRenameClick &&
             (() => {
                 actionsTriggerRef.current?.focus({preventScroll: true});
-                onRenameClick(chat);
+                onRenameClick(chat, actionsTriggerRef.current);
             }),
         onDelete: onDeleteClick && ((event) => onDeleteClick(event, chat)),
     });
@@ -178,7 +178,8 @@ export function HistoryChatItem({
                 active: isActive,
                 mobile: isMobile,
                 ['with-delete']: hasDeleteAction,
-                ['with-inline-pin']: Boolean(inlinePin),
+                ['with-inline-pin']: Boolean(inlinePin && togglePin),
+                ['with-menu']: showMenu,
                 ['is-delete-processing']: isDeleteProcessing,
             })}
             onClick={handleClick}

@@ -1,4 +1,4 @@
-import {type RefObject, createContext, useCallback, useContext, useRef, useState} from 'react';
+import {createContext, useCallback, useContext, useRef, useState} from 'react';
 
 import {
     Flex,
@@ -46,7 +46,7 @@ interface HistoryMobileActionsProps {
     rename?: ChatRenameConfig;
     deleteChat?: (chat: ChatType) => Promise<void>;
     deletingChatIds: ReadonlySet<string>;
-    focusFallback: RefObject<HTMLDivElement>;
+    getFocusFallback: (renaming: boolean) => HTMLElement | null;
 }
 
 export function useHistoryMobileActions({
@@ -60,7 +60,7 @@ export function useHistoryMobileActions({
     rename,
     deleteChat,
     deletingChatIds,
-    focusFallback,
+    getFocusFallback,
 }: HistoryMobileActionsProps) {
     const {t} = i18n.useTranslation();
     const sheetId = useUniqId();
@@ -203,7 +203,7 @@ export function useHistoryMobileActions({
                 }
                 return sheet.trigger.isConnected && !sheet.trigger.disabled
                     ? sheet.trigger
-                    : focusFallback.current;
+                    : getFocusFallback(renaming);
             }}
         >
             {showingActions ? (

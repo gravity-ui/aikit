@@ -8,6 +8,7 @@ import {block} from '../../../utils/cn';
 import {HistoryList, type HistoryListProps} from './HistoryList';
 import {i18n} from './i18n';
 import {HistorySheetContext} from './useHistoryMobileActions';
+import {HistoryRenameContext, useHistoryRename} from './useHistoryRename';
 
 import './History.scss';
 
@@ -79,6 +80,7 @@ export function History(props: HistoryProps) {
         onOpenChange?.(false);
     };
 
+    const renameEditor = useHistoryRename(listProps.rename, listProps.chats, anchorElement);
     const list = (
         <HistoryList
             {...listProps}
@@ -88,8 +90,9 @@ export function History(props: HistoryProps) {
         />
     );
 
+    let surface: React.ReactNode;
     if (isMobile) {
-        return (
+        surface = (
             <Sheet
                 id={sheetId}
                 title={t('sheet-title')}
@@ -109,27 +112,35 @@ export function History(props: HistoryProps) {
                 </HistorySheetContext.Provider>
             </Sheet>
         );
-    }
-
-    if (inline) {
-        return (
+    } else if (inline) {
+        surface = (
             <aside className={b('sidebar')} aria-label={t('sheet-title')}>
                 {list}
             </aside>
         );
+    } else {
+        surface = (
+            <Popup
+                anchorElement={anchorElement}
+                placement="bottom-end"
+                open={open}
+                onOpenChange={onOpenChange}
+                modal={modal}
+                disableOutsideClick={renameEditor.active}
+                disableEscapeKeyDown={renameEditor.active}
+                disableFocusOut={renameEditor.active}
+                initialFocus={initialFocus}
+                floatingRef={labelPopup}
+            >
+                {list}
+            </Popup>
+        );
     }
 
     return (
-        <Popup
-            anchorElement={anchorElement}
-            placement="bottom-end"
-            open={open}
-            onOpenChange={onOpenChange}
-            modal={modal}
-            initialFocus={initialFocus}
-            floatingRef={labelPopup}
-        >
-            {list}
-        </Popup>
+        <HistoryRenameContext.Provider value={renameEditor.open}>
+            {surface}
+            {renameEditor.dialog}
+        </HistoryRenameContext.Provider>
     );
 }

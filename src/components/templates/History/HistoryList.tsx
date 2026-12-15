@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
     Button,
@@ -27,10 +27,10 @@ import {Loader} from '../../atoms/Loader';
 
 import {HistoryChatItem} from './ChatItem';
 import {DateHeaderItem} from './DateHeaderItem';
-import {RenameChatDialog} from './RenameChatDialog';
 import {orderHistoryChats} from './historyOrdering';
 import {i18n} from './i18n';
 import {useHistoryMobileActions} from './useHistoryMobileActions';
+import {HistoryRenameContext, useHistoryRename} from './useHistoryRename';
 
 import './History.scss';
 
@@ -169,10 +169,7 @@ export function HistoryList(props: HistoryListProps) {
         size: sizeProp,
     } = props;
 
-    const [renameTarget, setRenameTarget] = useState<{chat: ChatType; scope?: string}>();
-    const openRename = rename
-        ? (chat: ChatType) => setRenameTarget({chat, scope: rename.scope})
-        : undefined;
+    const openParentRename = useContext(HistoryRenameContext);
     const names = rename?.names;
     const activity = useChatActivity(activityStore);
     const orderRef = useRef<string[]>([]);
@@ -227,16 +224,9 @@ export function HistoryList(props: HistoryListProps) {
         names,
     ]);
 
-    const showRename =
-        rename &&
-        renameTarget &&
-        renameTarget.scope === rename.scope &&
-        displayChats.some((chat) => chat.id === renameTarget.chat.id);
-    useEffect(() => {
-        if (renameTarget && !showRename) {
-            setRenameTarget(undefined);
-        }
-    }, [renameTarget, showRename]);
+    const localRename = useHistoryRename(openParentRename ? undefined : rename, displayChats);
+    const openRename = openParentRename ?? localRename.open;
+    const searchRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         orderRef.current = displayChats.map((chat) => chat.id);
@@ -458,7 +448,7 @@ export function HistoryList(props: HistoryListProps) {
         rename,
         deleteChat: onDeleteChat ? deleteChat : undefined,
         deletingChatIds,
-        focusFallback: listRef,
+        getFocusFallback: (renaming) => (renaming ? searchRef.current : null) ?? listRef.current,
     });
 
     const effectiveActiveItemId =
@@ -522,7 +512,11 @@ export function HistoryList(props: HistoryListProps) {
                           }
                         : undefined
                 }
-                onRenameClick={openRename}
+                onRenameClick={
+                    openRename &&
+                    ((chat, trigger) =>
+                        openRename(chat, trigger, () => searchRef.current ?? listRef.current))
+                }
                 preferChatName={Boolean(rename)}
                 onDeleteClick={onDeleteChat ? (_, chat) => deleteChat(chat) : undefined}
                 deleting={deletingChatIds.has(item.id)}
@@ -580,6 +574,7 @@ export function HistoryList(props: HistoryListProps) {
                                 value={filter}
                                 hasClear
                                 placeholder={searchPlaceholder ?? t('search-placeholder')}
+                                controlRef={searchRef}
                                 controlProps={inputProps}
                                 onKeyDown={onKeyDown}
                                 onUpdate={(query) => {
@@ -654,18 +649,7 @@ export function HistoryList(props: HistoryListProps) {
                     {t('action-load-more')}
                 </Button>
             )}
-            {showRename && rename && renameTarget && (
-                <RenameChatDialog
-                    chatId={renameTarget.chat.id}
-                    name={renameTarget.chat.name}
-                    config={rename}
-                    onClose={() =>
-                        setRenameTarget((current) =>
-                            current === renameTarget ? undefined : current,
-                        )
-                    }
-                />
-            )}
+            {localRename.dialog}
             {actionSheet}
         </div>
     );

@@ -124,7 +124,7 @@ $block: '.#{variables.$ns}history';
             margin-left: spacing(2);
         }
 
-        &_with-delete#{$block}__chat-item_with-inline-pin {
+        &_with-menu#{$block}__chat-item_with-inline-pin {
             gap: spacing(1);
             padding-inline: spacing(2);
 
