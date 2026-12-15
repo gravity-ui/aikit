@@ -2,7 +2,7 @@ import {expect, test} from '~playwright/core';
 
 import {MarkdownRenderer} from '../MarkdownRenderer';
 
-import {MarkdownRendererStories} from './helpersPlaywright';
+import {MarkdownRendererStories, StreamingMarkdown} from './helpersPlaywright';
 
 test.describe('MarkdownRenderer', {tag: '@MarkdownRenderer'}, () => {
     test('should render basic markdown', async ({mount, expectScreenshot}) => {
@@ -135,11 +135,10 @@ test.describe('MarkdownRenderer', {tag: '@MarkdownRenderer'}, () => {
     });
 
     test('should preserve unchanged DOM nodes during streaming', async ({mount, page}) => {
-        const component = await mount(<MarkdownRenderer content={'Hello markdown\n\nTes'} />);
+        await mount(<StreamingMarkdown content={'Hello markdown\n\nTes'} chunk="ting blocks" />);
         const paragraphs = page.locator('p');
         const first = await paragraphs.first().elementHandle();
-
-        await component.update(<MarkdownRenderer content={'Hello markdown\n\nTesting blocks'} />);
+        await page.getByRole('button', {name: 'Append'}).click();
 
         await expect(paragraphs).toHaveCount(2);
         await expect(paragraphs.last()).toHaveText('Testing blocks');
