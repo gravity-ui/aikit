@@ -553,37 +553,54 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(newChat).toHaveAccessibleName(label);
     });
 
-    test('should leave room for a pinned unread title in narrow history search', async ({
-        mount,
-        page,
-    }) => {
-        await page.setViewportSize({width: 1250, height: 800});
-        const example = await mount(
-            <ChatContainerStories.AdaptiveHistory
-                onDeleteChat={async () => {}}
-                historyProps={{size: 'm'}}
-            />,
+    for (const action of ['delete', 'rename'] as const) {
+        test(
+            'should leave room for a pinned unread title in narrow history search with ' + action,
+            async ({mount, page}) => {
+                await page.setViewportSize({width: 1250, height: 800});
+                const example = await mount(
+                    <ChatContainerStories.AdaptiveHistory
+                        onDeleteChat={action === 'delete' ? async () => {} : undefined}
+                        historyProps={{
+                            size: 'm',
+                            rename: action === 'rename' ? {onRename: () => {}} : undefined,
+                        }}
+                    />,
+                );
+                await example.locator('.g-aikit-chat-container').evaluate((element) => {
+                    element.setAttribute('style', 'width: 720px');
+                });
+
+                const history = example.getByRole('complementary', {name: 'Chat history'});
+                const title =
+                    action === 'rename'
+                        ? 'Poetry Writing Session'
+                        : 'That was a beautiful poem about autumn.';
+                await history.getByPlaceholder('Search your chats').fill(title);
+                const row = history.getByRole('row').filter({hasText: title});
+                await expect(row).toHaveCount(1);
+                await expect(row.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
+                await expect(row.getByRole('img', {name: 'New responses available'})).toBeVisible();
+                await row.hover();
+
+                await expect
+                    .poll(() =>
+                        row.getByText(title, {exact: true}).evaluate((label) => label.clientWidth),
+                    )
+                    .toBeGreaterThanOrEqual(64);
+                await expect(row.getByRole('button', {name: 'Unpin chat'})).toHaveCSS(
+                    'opacity',
+                    '1',
+                );
+                await row.getByRole('button', {name: 'Chat actions'}).click();
+                await expect(
+                    page.getByRole('menuitem', {
+                        name: action === 'delete' ? 'Delete chat' : 'Rename chat',
+                    }),
+                ).toBeVisible();
+            },
         );
-        await example.locator('.g-aikit-chat-container').evaluate((element) => {
-            element.setAttribute('style', 'width: 720px');
-        });
-
-        const history = example.getByRole('complementary', {name: 'Chat history'});
-        await history.getByPlaceholder('Search your chats').fill('beautiful poem');
-        const title = 'That was a beautiful poem about autumn.';
-        const row = history.getByRole('row').filter({hasText: title});
-        await expect(row).toHaveCount(1);
-        await expect(row.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
-        await expect(row.getByRole('img', {name: 'New responses available'})).toBeVisible();
-        await row.hover();
-
-        await expect
-            .poll(() => row.getByText(title, {exact: true}).evaluate((label) => label.clientWidth))
-            .toBeGreaterThanOrEqual(64);
-        await expect(row.getByRole('button', {name: 'Unpin chat'})).toHaveCSS('opacity', '1');
-        await row.getByRole('button', {name: 'Chat actions'}).click();
-        await expect(page.getByRole('menuitem', {name: 'Delete chat'})).toBeVisible();
-    });
+    }
 
     test('should switch between the history popup and sidebar when the chat resizes', async ({
         mount,

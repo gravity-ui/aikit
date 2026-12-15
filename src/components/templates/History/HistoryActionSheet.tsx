@@ -12,6 +12,7 @@ function stopTouchPropagation(event: TouchEvent) {
 
 interface HistoryActionSheetProps extends SheetProps {
     menu?: boolean;
+    focusTextInput?: boolean;
     keyboard?: boolean;
     onContentMountedChange?: (mounted: boolean) => void;
     returnFocus?: () => HTMLElement | null;
@@ -21,6 +22,7 @@ export function HistoryActionSheet({
     children,
     open,
     menu,
+    focusTextInput,
     keyboard,
     onContentMountedChange,
     returnFocus,
@@ -37,6 +39,10 @@ export function HistoryActionSheet({
 
     const focusContent = useCallback(() => {
         const content = contentRef.current;
+        if (focusTextInput) {
+            content?.querySelector('input')?.focus({preventScroll: true});
+            return;
+        }
         const initialTarget = keyboard
             ? content?.querySelector<HTMLButtonElement>(
                   menu
@@ -45,7 +51,7 @@ export function HistoryActionSheet({
               )
             : null;
         (initialTarget ?? content)?.focus({preventScroll: true});
-    }, [keyboard, menu]);
+    }, [focusTextInput, keyboard, menu]);
 
     useLayoutEffect(() => {
         if (open) {
@@ -61,7 +67,11 @@ export function HistoryActionSheet({
         }
 
         const active = content.ownerDocument.activeElement;
-        const buttons = Array.from(content.querySelectorAll<HTMLButtonElement>('button:enabled'));
+        const buttons = Array.from(
+            content.querySelectorAll<HTMLElement>(
+                focusTextInput ? 'input:enabled, button:enabled' : 'button:enabled',
+            ),
+        );
         const index = buttons.findIndex((button) => button === active);
         const last = buttons[buttons.length - 1];
         if (event.key === 'Tab') {

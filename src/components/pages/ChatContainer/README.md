@@ -1559,3 +1559,52 @@ outcome or leave the action pending.
 See the [chat activity integration guide](../../../../docs/chat-activity.md) for request lifecycle, persistence and visibility handling.
 
 For a ready-made instructions form, use [UserInstructionsScreen](../../templates/UserInstructionsScreen/README.md) with `value`, `maxLength`, and `onSave`. It supplies the field, character counter, Save/Cancel actions, and persistence states; ChatContainer supplies Back/Close and the shared header. See the ScreenNavigation story for composition.
+
+### Renaming chats
+
+Pass `historyProps.rename` to enable **Rename chat** in the history row menu.
+The editor starts with the current title. The user can save or cancel. An empty
+title or a title that matches the original cannot be saved. While saving, the
+editor shows progress and blocks duplicate submissions. A failed save keeps the
+draft available for editing and retry.
+
+To keep custom titles in the browser, call `useLocalStorageChatNames` and pass
+its result as the rename configuration. Scope the storage key to the account or
+workspace. Names are saved in that browser and synced to its other tabs.
+
+```tsx
+const rename = useLocalStorageChatNames(`my-chat-names:${accountId}`);
+
+return <ChatContainer chats={chats} activeChat={activeChat} historyProps={{rename}} />;
+```
+
+With a backend, pass a `ChatRenameConfig` and update the chat data or supply a
+`names` map when the server confirms the change. The manual name appears in the
+history and in the active chat header when it uses the chat title. Explicit
+header title overrides retain their priority.
+
+```tsx
+const rename: ChatRenameConfig = {
+  scope: accountId,
+  validateName: (name) => (name.length > 100 ? 'Use 100 characters or fewer.' : undefined),
+  onRename: async (id, name) => {
+    const result = await api.renameChat(id, name);
+    if (result.validationError) {
+      return {error: result.validationError};
+    }
+    setChats((previous) =>
+      previous.map((chat) => (chat.id === id ? {...chat, name: result.name} : chat)),
+    );
+    return undefined;
+  },
+};
+```
+
+The promise controls the saving state. Use `isSaving(chatId)` if the application
+also tracks a save outside this editor. Rejected promises show a generic error.
+Return `{error}` for a user-facing server validation message. Omit
+`historyProps.rename` to keep renaming disabled. Standalone `History` and
+`HistoryList` accept the same configuration through their `rename` prop.
+
+Storybook includes **Rename Chat In Local Storage** and **Rename Chat With
+Backend**, with controls for saving, errors and disabling the action.

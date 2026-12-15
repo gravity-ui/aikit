@@ -452,13 +452,18 @@ export function ChatContainer(props: ChatContainerProps) {
     const qaMap = useMemo(() => normalizeChatContainerQa(qa), [qa]);
 
     // Collect i18n texts with overrides
+    const activeChat = hookState.activeChat;
+    const rename = historyProps.rename;
+    const activeChatName =
+        rename && activeChat
+            ? (rename.names?.get(activeChat.id) ??
+              chats.find((chat) => chat.id === activeChat.id)?.name ??
+              activeChat.name)
+            : activeChat?.name;
+
     const headerTitle = useMemo(
-        () =>
-            texts.headerTitle ||
-            headerProps.title ||
-            hookState.activeChat?.name ||
-            t('header-default-title'),
-        [texts.headerTitle, headerProps.title, hookState.activeChat?.name, t],
+        () => texts.headerTitle || headerProps.title || activeChatName || t('header-default-title'),
+        [texts.headerTitle, headerProps.title, activeChatName, t],
     );
 
     // Determine if chat is empty
@@ -943,47 +948,45 @@ export function ChatContainer(props: ChatContainerProps) {
                 {isKeyboardTracked && (
                     <div className={b('viewport-probe')} ref={viewportProbeRef} aria-hidden />
                 )}
-                {(!isHistorySidebarLayout || showHistorySidebar) && (
-                    <History
-                        {...finalHistoryProps}
-                        onStartChat={
-                            showHistorySidebar &&
-                            !finalPromptInputProps.disabled &&
-                            !finalPromptInputProps.bodyProps?.disabledInput
-                                ? focusPromptInput
-                                : undefined
-                        }
-                        inline={showHistorySidebar}
-                        toolbarAction={
-                            moveNewChatToHistory && (
-                                <ActionButton
-                                    view="outlined"
-                                    size={historyProps.size ?? 'm'}
-                                    ref={newChatButtonRef}
-                                    aria-label={newChatLabel}
-                                    disabled={navigation.context.pending}
-                                    onClick={hookState.handleNewChat}
-                                    qa={
-                                        finalHeaderProps.actionQa?.[HeaderAction.NewChat] ??
-                                        'header-action-newChat'
-                                    }
-                                    tooltipTitle={newChatLabel}
-                                >
-                                    <Button.Icon>
-                                        <Icon
-                                            data={
-                                                headerProps.actionIcons?.[HeaderAction.NewChat] ??
-                                                Plus
-                                            }
-                                            size={getControlIconSize(historyProps.size)}
-                                        />
-                                    </Button.Icon>
-                                </ActionButton>
-                            )
-                        }
-                        open={isChatVisible && !isHistorySidebarLayout && finalHistoryProps.open}
-                    />
-                )}
+                <History
+                    {...finalHistoryProps}
+                    rename={isChatVisible ? historyProps.rename : undefined}
+                    onStartChat={
+                        showHistorySidebar &&
+                        !finalPromptInputProps.disabled &&
+                        !finalPromptInputProps.bodyProps?.disabledInput
+                            ? focusPromptInput
+                            : undefined
+                    }
+                    inline={showHistorySidebar}
+                    toolbarAction={
+                        moveNewChatToHistory && (
+                            <ActionButton
+                                view="outlined"
+                                size={historyProps.size ?? 'm'}
+                                ref={newChatButtonRef}
+                                aria-label={newChatLabel}
+                                disabled={navigation.context.pending}
+                                onClick={hookState.handleNewChat}
+                                qa={
+                                    finalHeaderProps.actionQa?.[HeaderAction.NewChat] ??
+                                    'header-action-newChat'
+                                }
+                                tooltipTitle={newChatLabel}
+                            >
+                                <Button.Icon>
+                                    <Icon
+                                        data={
+                                            headerProps.actionIcons?.[HeaderAction.NewChat] ?? Plus
+                                        }
+                                        size={getControlIconSize(historyProps.size)}
+                                    />
+                                </Button.Icon>
+                            </ActionButton>
+                        )
+                    }
+                    open={isChatVisible && !isHistorySidebarLayout && finalHistoryProps.open}
+                />
                 <ChatViewActivityContext.Provider
                     value={{
                         active: isChatVisible,

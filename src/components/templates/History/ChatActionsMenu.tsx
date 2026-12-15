@@ -1,6 +1,6 @@
 import {type MouseEvent, type MouseEventHandler, type RefObject, useRef, useState} from 'react';
 
-import {Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
+import {Pencil, Pin, PinSlash, TrashBin} from '@gravity-ui/icons';
 import {
     Icon,
     type InputControlSize,
@@ -30,12 +30,14 @@ export function useChatActions({
     pinningDisabled,
     disabled,
     onPin,
+    onRename,
     onDelete,
 }: {
     pinned?: boolean;
     pinningDisabled?: boolean;
     disabled?: boolean;
     onPin?: () => void;
+    onRename?: MouseEventHandler<HTMLButtonElement>;
     onDelete?: MouseEventHandler<HTMLButtonElement>;
 }) {
     const {t} = i18n.useTranslation();
@@ -47,6 +49,15 @@ export function useChatActions({
             icon: <Icon data={pinned ? PinSlash : Pin} />,
             disabled: pinningDisabled || disabled,
             onClick: onPin,
+        });
+    }
+    if (onRename) {
+        actions.push({
+            id: 'rename',
+            label: t('action-rename'),
+            icon: <Icon data={Pencil} />,
+            disabled,
+            onClick: onRename,
         });
     }
     if (onDelete) {

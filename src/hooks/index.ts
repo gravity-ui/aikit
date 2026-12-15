@@ -13,3 +13,4 @@ export * from './useKeyboardViewportFit';
 export * from './useSheetKeyboardFit';
 export * from './usePinnedChatsStore';
 export * from './useChatActivity';
+export * from './useLocalStorageChatNames';
