@@ -6,7 +6,20 @@ const EMPTY_NAMES: ReadonlyMap<string, string> = new Map();
 
 function readNames(key: string): Map<string, string> {
     const raw = window.localStorage.getItem(key);
-    const entries: unknown = raw === null ? [] : JSON.parse(raw);
+    if (raw === null) {
+        return new Map();
+    }
+
+    let entries: unknown;
+    try {
+        entries = JSON.parse(raw);
+    } catch (error) {
+        if (error instanceof SyntaxError) {
+            return new Map();
+        }
+        throw error;
+    }
+
     if (
         !Array.isArray(entries) ||
         entries.some(
@@ -17,7 +30,7 @@ function readNames(key: string): Map<string, string> {
                 typeof entry[1] !== 'string',
         )
     ) {
-        throw new Error('Invalid chat names in localStorage');
+        return new Map();
     }
     return new Map(entries);
 }

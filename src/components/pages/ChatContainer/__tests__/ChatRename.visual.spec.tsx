@@ -50,10 +50,27 @@ test.describe('Chat renaming', {tag: '@ChatContainer'}, () => {
         await expect(actions).toHaveCount(0);
     });
 
-    test('renames from the desktop history popup', async ({mount, page}) => {
+    test('repairs malformed local storage when renaming from the desktop history popup', async ({
+        mount,
+        page,
+    }) => {
         await page.setViewportSize({width: 1440, height: 900});
+        const key = 'aikit-storybook:rename-demo';
+        const malformed = '{invalid JSON';
+        await page.evaluate(
+            ({key: targetKey, malformed: invalidRecord}) =>
+                localStorage.setItem(targetKey, invalidRecord),
+            {
+                key,
+                malformed,
+            },
+        );
         const story = await mount(
             <ChatContainerStories.RenameChatInLocalStorage historyLayout="popup" />,
+        );
+        await expect(story.locator('.g-aikit-header').getByText('Release notes')).toBeVisible();
+        expect(await page.evaluate((targetKey) => localStorage.getItem(targetKey), key)).toBe(
+            malformed,
         );
         await story.getByRole('button', {name: 'History', exact: true}).click();
         const history = page.getByRole('dialog', {name: 'Chat history'});
@@ -66,6 +83,19 @@ test.describe('Chat renaming', {tag: '@ChatContainer'}, () => {
         await expect(dialog).toBeHidden();
         await expect(
             story.locator('.g-aikit-header').getByText('Notes from the popup'),
+        ).toBeVisible();
+
+        await story.unmount();
+        const restored = await mount(
+            <ChatContainerStories.RenameChatInLocalStorage historyLayout="popup" />,
+        );
+        await expect(
+            restored.locator('.g-aikit-header').getByText('Notes from the popup'),
+        ).toBeVisible();
+        await restored.getByRole('button', {name: 'History', exact: true}).click();
+        await history.getByPlaceholder('Search your chats').fill('from the popup');
+        await expect(
+            history.getByRole('row').filter({hasText: 'Notes from the popup'}),
         ).toBeVisible();
     });
 
