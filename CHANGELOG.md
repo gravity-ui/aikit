@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.18.0](https://github.com/gravity-ui/aikit/compare/v3.17.0...v3.18.0) (2026-12-15)
+
+
+### Features
+
+* **history:** move new chat into the sidebar ([#420](https://github.com/gravity-ui/aikit/issues/420)) ([c7884dc](https://github.com/gravity-ui/aikit/commit/c7884dcf45127d9cdf66ac58c10d12282aac0a19))
+* **history:** support manual chat renaming ([#422](https://github.com/gravity-ui/aikit/issues/422)) ([ffa912b](https://github.com/gravity-ui/aikit/commit/ffa912be39ac91185ba6147b24d2ba30643b94e7))
+* **prompt-input:** support inline context chips ([#421](https://github.com/gravity-ui/aikit/issues/421)) ([8db4f9f](https://github.com/gravity-ui/aikit/commit/8db4f9fdf24cba006ac39a7c83199f53e05b7662))
+
 ## [3.17.0](https://github.com/gravity-ui/aikit/compare/v3.16.1...v3.17.0) (2026-12-14)
 
 
