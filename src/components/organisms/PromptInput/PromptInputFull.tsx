@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react';
 
 import {block} from '../../../utils/cn';
-import {PromptInputBody} from '../../molecules/PromptInputBody';
+import {PromptInputBody, type PromptInputBodyProps} from '../../molecules/PromptInputBody';
 import {PromptInputFooter} from '../../molecules/PromptInputFooter';
 import {PromptInputHeader} from '../../molecules/PromptInputHeader';
 
@@ -15,6 +15,7 @@ const b = block('prompt-input');
  */
 export type PromptInputFullProps = {
     commandsContent?: ReactNode;
+    inlineContextRanges?: PromptInputBodyProps['inlineContextRanges'];
     /** Hook return value with state and handlers */
     hookState: UsePromptInputReturn;
     /** Header-related props */
@@ -38,6 +39,7 @@ export type PromptInputFullProps = {
 export function PromptInputFull(props: PromptInputFullProps) {
     const {
         commandsContent,
+        inlineContextRanges,
         hookState,
         headerProps = {},
         bodyProps = {},
@@ -108,6 +110,7 @@ export function PromptInputFull(props: PromptInputFullProps) {
 
             <PromptInputBody
                 value={value}
+                inlineContextRanges={inlineContextRanges}
                 placeholder={placeholder}
                 size={bodySize}
                 minRows={minRows}

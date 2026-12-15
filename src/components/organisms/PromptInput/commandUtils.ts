@@ -29,10 +29,12 @@ export function replaceCommand(
     value: string,
     match: Pick<CommandMatch, 'start' | 'end'>,
     text = '',
+    reuseTrailingSpace = false,
 ) {
-    const insertion = text && !/\s$/.test(text) ? `${text} ` : text;
+    const useExistingSpace = reuseTrailingSpace && value[match.end] === ' ';
+    const insertion = text && !/\s$/.test(text) && !useExistingSpace ? `${text} ` : text;
     return {
         value: value.slice(0, match.start) + insertion + value.slice(match.end),
-        caret: match.start + insertion.length,
+        caret: match.start + insertion.length + Number(useExistingSpace),
     };
 }

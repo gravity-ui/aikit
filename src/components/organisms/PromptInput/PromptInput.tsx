@@ -1,9 +1,14 @@
-import {type Ref, useImperativeHandle, useRef} from 'react';
+import {type Ref, useImperativeHandle, useLayoutEffect, useRef} from 'react';
 
 import {useForkRef} from '@gravity-ui/uikit';
 
 import {useChatViewActivity} from '../../../hooks/ChatViewActivity';
-import {ChatStatus, type PromptCommandsConfig, TSubmitData} from '../../../types';
+import {
+    ChatStatus,
+    type PromptCommandsConfig,
+    type PromptSelection,
+    TSubmitData,
+} from '../../../types';
 
 import {PromptInputCommands} from './PromptInputCommands';
 import {PromptInputFull} from './PromptInputFull';
@@ -11,6 +16,7 @@ import {PromptInputSimple} from './PromptInputSimple';
 import {PromptInputWithPanels} from './PromptInputWithPanels';
 import {PromptInputWithSuggestions} from './PromptInputWithSuggestions';
 import {i18n} from './i18n';
+import type {TextRange} from './inlineContext';
 import {
     PromptInputBodyConfig,
     PromptInputFooterConfig,
@@ -106,11 +112,11 @@ export function PromptInput(props: PromptInputProps) {
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const mergedInputRef = useForkRef(inputRef, bodyProps?.inputRef);
     const commandsRef = useRef<ReturnType<typeof usePromptCommands> | null>(null);
-    const submittedSelections = useRef<ReturnType<typeof usePromptCommands>['selections']>([]);
+    const submittedSelections = useRef<PromptSelection[]>([]);
     const hookState = usePromptInput({
         resetKey: commandsResetKey,
-        captureSubmission: () => {
-            const snapshot = commandsRef.current?.captureSubmission();
+        captureSubmission: (content) => {
+            const snapshot = commandsRef.current?.captureSubmission(content);
             submittedSelections.current = snapshot?.selections ?? [];
             return snapshot ?? {restore: () => {}, clear: () => {}, hasChanged: () => false};
         },
@@ -146,6 +152,27 @@ export function PromptInput(props: PromptInputProps) {
         maxLength,
     });
     commandsRef.current = commands;
+    const replacedRange = useRef<TextRange>();
+    const hasInlineContext = commands.inlineRanges.length > 0;
+    useLayoutEffect(() => {
+        const input = inputRef.current;
+        if (!input || !hasInlineContext) {
+            return undefined;
+        }
+        // Native beforeinput exposes the selection before paste or typing replaces it.
+        const captureRange = (event: InputEvent) => {
+            const {selectionStart: start, selectionEnd: end} = input;
+            const replacesSelection =
+                event.inputType.startsWith('insert') || event.inputType.startsWith('delete');
+            replacedRange.current = replacesSelection && start !== end ? {start, end} : undefined;
+        };
+        input.addEventListener('beforeinput', captureRange);
+        return () => {
+            replacedRange.current = undefined;
+            input.removeEventListener('beforeinput', captureRange);
+        };
+    });
+
     const inputBodyProps = {
         ...bodyProps,
         autoFocus: active && bodyProps?.autoFocus,
@@ -161,6 +188,21 @@ export function PromptInput(props: PromptInputProps) {
                     commands.open && commands.items[commands.activeIndex]
                         ? `${commands.listId}-${commands.activeIndex}`
                         : undefined,
+                onInput: (event: React.FormEvent<HTMLTextAreaElement>) => {
+                    bodyProps?.controlProps?.onInput?.(event);
+                    const input = event.currentTarget;
+                    // React may skip onChange when a replacement inserts identical text.
+                    if (replacedRange.current && input.value === hookState.value) {
+                        commands.edit(input.value, input.selectionEnd, replacedRange.current);
+                        replacedRange.current = undefined;
+                        commands.detect(
+                            input.value,
+                            input.selectionStart,
+                            input.selectionEnd,
+                            true,
+                        );
+                    }
+                },
                 onSelect: (event: React.SyntheticEvent<HTMLTextAreaElement>) => {
                     bodyProps?.controlProps?.onSelect?.(event);
                     const input = event.currentTarget;
@@ -173,11 +215,14 @@ export function PromptInput(props: PromptInputProps) {
         ...hookState,
         isInputDisabled: commandsDisabled,
         handleChange: (value: string) => {
+            const editedRange = replacedRange.current;
+            replacedRange.current = undefined;
             if (maxLength !== undefined && value.length > maxLength) {
                 return;
             }
-            hookState.handleChange(value);
             const input = inputRef.current;
+            commands.edit(value, input?.selectionEnd, editedRange);
+            hookState.handleChange(value);
             if (input) {
                 commands.detect(value, input.selectionStart, input.selectionEnd, true);
             }
@@ -211,6 +256,9 @@ export function PromptInput(props: PromptInputProps) {
         if (suggestionsProps?.onSuggestionClick) {
             suggestionsProps.onSuggestionClick(content, id, data);
         } else {
+            if (!maxLength || content.length <= maxLength) {
+                commands.edit(content, undefined, {start: 0, end: hookState.value.length});
+            }
             hookState.handleChange(content);
         }
     };
@@ -232,6 +280,7 @@ export function PromptInput(props: PromptInputProps) {
                     <PromptInputFull
                         hookState={commandHookState}
                         commandsContent={commandsContent}
+                        inlineContextRanges={commands.inlineRanges}
                         headerProps={headerProps}
                         bodyProps={inputBodyProps}
                         footerProps={footerProps}
@@ -242,6 +291,7 @@ export function PromptInput(props: PromptInputProps) {
                     <PromptInputSimple
                         hookState={commandHookState}
                         commandsContent={commandsContent}
+                        inlineContextRanges={commands.inlineRanges}
                         bodyProps={inputBodyProps}
                         footerProps={footerProps}
                         className={className}

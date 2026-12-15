@@ -25,4 +25,6 @@ export type {
     PromptCommandSource,
     PromptCommandItem,
     PromptSelection,
+    PromptDraftSelection,
+    PromptInlineContextRange,
 } from '../../../types/promptCommands';

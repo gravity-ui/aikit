@@ -1,11 +1,13 @@
-import {ReactNode, forwardRef, useRef} from 'react';
+import {ReactNode, forwardRef, useRef, useState} from 'react';
 
 import type {TextAreaProps} from '@gravity-ui/uikit';
-import {TextArea} from '@gravity-ui/uikit';
+import {TextArea, useForkRef} from '@gravity-ui/uikit';
 
 import {useMobileControlSize} from '../../../hooks/useMobileControlSize';
+import type {PromptInlineContextRange} from '../../../types';
 import {block} from '../../../utils/cn';
 
+import {PromptInputHighlights} from './PromptInputHighlights';
 import {i18n} from './i18n';
 
 import './PromptInputBody.scss';
@@ -31,6 +33,8 @@ const scheduleCaretAtEndIfCollapsed = (textarea: HTMLTextAreaElement) => {
 export type PromptInputBodyProps = {
     /** Value of the textarea */
     value?: string;
+    /** Text ranges highlighted as inline context chips. */
+    inlineContextRanges?: readonly PromptInlineContextRange[];
     /** Placeholder text */
     placeholder?: string;
     /** Maximum length of input */
@@ -72,6 +76,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
         const {
             controlProps,
             value,
+            inlineContextRanges,
             placeholder,
             maxLength,
             size,
@@ -89,6 +94,8 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
 
         const {t} = i18n.useTranslation();
         const resolvedSize = useMobileControlSize(size, 'l', 'xl');
+        const [input, setInput] = useState<HTMLTextAreaElement | null>(null);
+        const mergedInputRef = useForkRef(setInput, ref);
         const hasHandledInitialFocusRef = useRef(false);
         const pendingInitialPointerIdRef = useRef<number | null>(null);
 
@@ -143,9 +150,19 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
 
         // Render default textarea
         return (
-            <div className={b(null, className)} data-qa={qa}>
+            <div
+                className={b({'with-highlights': Boolean(inlineContextRanges?.length)}, className)}
+                data-qa={qa}
+            >
+                {input && Boolean(inlineContextRanges?.length) && value && (
+                    <PromptInputHighlights
+                        input={input}
+                        ranges={inlineContextRanges ?? []}
+                        value={value}
+                    />
+                )}
                 <TextArea
-                    controlRef={ref}
+                    controlRef={mergedInputRef}
                     id={controlProps?.id}
                     size={resolvedSize}
                     value={value}
