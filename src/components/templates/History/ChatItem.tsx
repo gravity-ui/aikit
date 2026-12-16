@@ -95,7 +95,7 @@ export function HistoryChatItem({
     const isDeleteProcessing = deleting || Boolean(mobileActions?.loading);
     const [hasOverflow, setHasOverflow] = useState(false);
     const hasDeleteAction = Boolean(onDeleteClick);
-    const labelRef = useRef<HTMLDivElement>(null);
+    const labelRef = useRef<HTMLSpanElement>(null);
     const actionsTriggerRef = useRef<HTMLButtonElement>(null);
     const hadTriggerFocus = useRef(false);
     const chatLabel = preferChatName
@@ -137,15 +137,18 @@ export function HistoryChatItem({
 
     useEffect(() => {
         const label = labelRef.current;
-        setHasOverflow(Boolean(label && label.scrollWidth > label.clientWidth));
-    }, [
-        chatLabel,
-        hasDeleteAction,
-        pinned,
-        showMenu,
-        showGeneratingIndicator,
-        showUnreadIndicator,
-    ]);
+        if (!label) {
+            return undefined;
+        }
+        const measure = () => setHasOverflow(label.scrollWidth > label.clientWidth);
+        measure();
+        if (typeof ResizeObserver === 'undefined') {
+            return undefined;
+        }
+        const observer = new ResizeObserver(measure);
+        observer.observe(label);
+        return () => observer.disconnect();
+    }, [chatLabel]);
 
     useLayoutEffect(() => {
         const trigger = actionsTriggerRef.current;
@@ -165,11 +168,11 @@ export function HistoryChatItem({
     }, [pinned, showMenu]);
 
     const label = (
-        <div className={b('chat-content')}>
-            <Text variant="body-1" ref={labelRef}>
+        <Tooltip content={chatLabel} openDelay={300} disabled={!hasOverflow}>
+            <Text as="span" className={b('chat-label')} variant="body-1" ref={labelRef}>
                 {chatLabel}
             </Text>
-        </div>
+        </Tooltip>
     );
 
     return (
@@ -189,77 +192,74 @@ export function HistoryChatItem({
                 }
             }}
         >
-            {showUnreadIndicator && (
-                <span className={b('activity-slot')}>
-                    <Tooltip content={t('activity-unread')}>
-                        <span
-                            className={b('unread-dot')}
-                            role="img"
-                            aria-label={t('activity-unread')}
-                        />
-                    </Tooltip>
-                </span>
-            )}
             {pinned && !hidePinIndicator && (
-                <span role="img" aria-label={t('pinned')}>
+                <span className={b('pin-indicator')} role="img" aria-label={t('pinned')}>
                     <Icon data={Pin} size={16} />
                 </span>
             )}
-            {hasOverflow ? (
-                <Tooltip content={chatLabel} openDelay={300}>
-                    {label}
-                </Tooltip>
-            ) : (
-                label
-            )}
-
-            {showGeneratingIndicator && (
-                <span className={b('activity-slot')}>
-                    <Tooltip content={t('activity-generating')}>
-                        <span role="img" aria-label={t('activity-generating')}>
-                            <Spin size="xs" />
-                        </span>
-                    </Tooltip>
-                </span>
-            )}
-            {inlinePin && togglePin && (
-                <Button
-                    ref={inlinePin.buttonRef}
-                    tabIndex={actionTabIndex}
-                    view="flat"
-                    size={actionSize}
-                    className={b('actions-trigger')}
-                    aria-label={pinTitle}
-                    title={pinTitle}
-                    disabled={isDeleteProcessing}
-                    aria-disabled={pinningDisabled || undefined}
-                    onClick={(event) => {
-                        event.stopPropagation();
-                        if (pinningDisabled) {
-                            return;
-                        }
-                        inlinePin.beforeChange?.(event.detail === 0);
-                        togglePin();
-                    }}
-                    onKeyDown={(event) => {
-                        if (event.key === ' ' || event.key === 'Enter') {
+            <div className={b('chat-content')}>
+                {label}
+                {showUnreadIndicator && (
+                    <span className={b('activity-slot', {unread: true})}>
+                        <Tooltip content={t('activity-unread')}>
+                            <span
+                                className={b('unread-dot')}
+                                role="img"
+                                aria-label={t('activity-unread')}
+                            />
+                        </Tooltip>
+                    </span>
+                )}
+                {showGeneratingIndicator && (
+                    <span className={b('activity-slot')}>
+                        <Tooltip content={t('activity-generating')}>
+                            <span role="img" aria-label={t('activity-generating')}>
+                                <Spin size="xs" />
+                            </span>
+                        </Tooltip>
+                    </span>
+                )}
+            </div>
+            <div className={b('row-actions')}>
+                {inlinePin && togglePin && (
+                    <Button
+                        ref={inlinePin.buttonRef}
+                        tabIndex={actionTabIndex}
+                        view="flat"
+                        size={actionSize}
+                        className={b('actions-trigger')}
+                        aria-label={pinTitle}
+                        title={pinTitle}
+                        disabled={isDeleteProcessing}
+                        aria-disabled={pinningDisabled || undefined}
+                        onClick={(event) => {
                             event.stopPropagation();
-                        }
-                    }}
-                >
-                    <Icon data={pinned ? PinSlash : Pin} />
-                </Button>
-            )}
-            {showMenu ? (
-                <ChatActionsMenu
-                    actions={actions}
-                    triggerRef={actionsTriggerRef}
-                    tabIndex={actionTabIndex}
-                    size={actionSize}
-                    loading={isDeleteProcessing}
-                    mobileActions={mobileActions}
-                />
-            ) : null}
+                            if (pinningDisabled) {
+                                return;
+                            }
+                            inlinePin.beforeChange?.(event.detail === 0);
+                            togglePin();
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key === ' ' || event.key === 'Enter') {
+                                event.stopPropagation();
+                            }
+                        }}
+                    >
+                        <Icon data={pinned ? PinSlash : Pin} />
+                    </Button>
+                )}
+                {showMenu ? (
+                    <ChatActionsMenu
+                        actions={actions}
+                        triggerRef={actionsTriggerRef}
+                        tabIndex={actionTabIndex}
+                        size={actionSize}
+                        loading={isDeleteProcessing}
+                        mobileActions={mobileActions}
+                    />
+                ) : null}
+            </div>
         </div>
     );
 }

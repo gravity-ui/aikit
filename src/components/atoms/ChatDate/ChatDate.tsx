@@ -17,6 +17,8 @@ export type ChatDateProps = QAProps &
         date: string | Date | number;
         /** Show time along with date */
         showTime?: boolean;
+        /** Show a native tooltip with the full date and time (default: true). */
+        showTooltip?: boolean;
         /** Custom format string (dayjs format) */
         format?: string;
         /** Locale for date formatting */
@@ -38,6 +40,7 @@ export function ChatDate(props: ChatDateProps) {
     const {
         date,
         showTime = false,
+        showTooltip = true,
         format,
         locale,
         localeConfig,
@@ -65,7 +68,7 @@ export function ChatDate(props: ChatDateProps) {
         <time
             className={b({mobile: isMobile}, className)}
             dateTime={dateObject.toISOString()}
-            title={fullDate}
+            title={showTooltip ? fullDate : undefined}
             data-qa={qa}
             style={style}
         >
