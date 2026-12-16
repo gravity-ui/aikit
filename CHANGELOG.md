@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.46.1](https://github.com/gravity-ui/aikit/compare/v2.46.0...v2.46.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **history:** refine the expanded chat history panel ([#430](https://github.com/gravity-ui/aikit/issues/430)) ([5b5bef3](https://github.com/gravity-ui/aikit/commit/5b5bef3142af7a12c76f2d34eadec19d221ff77d))
+
 ## [2.46.0](https://github.com/gravity-ui/aikit/compare/v2.45.0...v2.46.0) (2026-12-15)
 
 
