@@ -5,13 +5,14 @@ import {Button, Switch} from '@gravity-ui/uikit';
 import {ChatContainer} from '../..';
 import {StoryPlayground} from '../../../../../demo/StoryPlayground/StoryPlayground';
 import {useChatActivity} from '../../../../../hooks/useChatActivity';
+import type {ChatType} from '../../../../../types';
 import {createChatActivityStore} from '../../../../../utils/chatActivity';
 
 import {type Story, mockChatMessages, mockChats} from './shared';
 
-const chats = mockChats.slice(0, 3);
-const unreadChat = chats[1];
-const backgroundChat = chats[2];
+const initialChats = mockChats.slice(0, 3);
+const unreadChat = initialChats[1];
+const backgroundChat = initialChats[2];
 const unreadResponse = {
     id: 'adaptive-history-unread',
     role: 'assistant',
@@ -41,7 +42,8 @@ export const AdaptiveHistory: Story = {
     args: {historyLayout: 'adaptive', isMobile: false},
     render: (args) => {
         const [wide, setWide] = useState(true);
-        const [activeChat, setActiveChat] = useState<(typeof chats)[number] | undefined>(chats[0]);
+        const [chats, setChats] = useState(initialChats);
+        const [activeChat, setActiveChat] = useState<ChatType | undefined>(initialChats[0]);
         const [pinnedChatIds, setPinnedChatIds] = useState<readonly string[]>([unreadChat.id]);
         const [{store, backgroundGeneration}] = useState(() => {
             const activityStore = createChatActivityStore({accountId: 'storybook', storage: null});
@@ -58,6 +60,12 @@ export const AdaptiveHistory: Story = {
         const activeChatIsGenerating = activeChat && activityByChat[activeChat.id]?.isGenerating;
         const answer =
             activeChat && !activeChatIsGenerating ? answersByChat[activeChat.id] : undefined;
+
+        const handleDeleteChat = async (chat: ChatType) => {
+            setChats((previous) => previous.filter(({id}) => id !== chat.id));
+            setPinnedChatIds((previous) => previous.filter((id) => id !== chat.id));
+            setActiveChat((current) => (current?.id === chat.id ? undefined : current));
+        };
 
         return (
             <StoryPlayground
@@ -84,6 +92,7 @@ export const AdaptiveHistory: Story = {
                     chats={chats}
                     activeChat={activeChat}
                     onSelectChat={setActiveChat}
+                    onDeleteChat={args.onDeleteChat ?? handleDeleteChat}
                     onCreateChat={() => setActiveChat(undefined)}
                     messages={
                         answer ? [answer] : activeChat && mockChatMessages[activeChat.id]?.slice(-2)

@@ -488,6 +488,35 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(activityDot).toHaveCount(0);
     });
 
+    test('should delete the selected pinned chat from the adaptive history menu', async ({
+        mount,
+        page,
+    }) => {
+        await page.setViewportSize({width: 1250, height: 800});
+        const example = await mount(<ChatContainerStories.AdaptiveHistory />);
+        const history = example.getByRole('complementary', {name: 'Chat history'});
+        const rows = history
+            .getByRole('row')
+            .filter({hasText: 'That was a beautiful poem about autumn.'});
+        const pinnedHeading = history.getByRole('heading', {name: 'Pinned', exact: true});
+
+        await expect(pinnedHeading).toBeVisible();
+        await expect(rows).toHaveCount(2);
+        const pinnedRow = rows.first();
+        await pinnedRow.click();
+        await expect(example.getByText(/opening stanza/)).toBeVisible();
+
+        await pinnedRow.hover();
+        await pinnedRow.getByRole('button', {name: 'Chat actions'}).click();
+        await page.getByRole('menuitem', {name: 'Delete chat'}).click();
+        await expect(rows).toHaveCount(0);
+        await expect(pinnedHeading).toHaveCount(0);
+        await expect(example.getByText('Welcome to AI Chat')).toBeVisible();
+        await expect(
+            history.getByText('Thanks for explaining quantum entanglement!'),
+        ).toBeVisible();
+    });
+
     test('should move the new chat action into the expanded history sidebar', async ({
         mount,
         page,
