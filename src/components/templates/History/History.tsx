@@ -1,6 +1,16 @@
 import React from 'react';
 
-import {Popup, type PopupProps, Sheet, useMobile, useUniqId} from '@gravity-ui/uikit';
+import {Xmark} from '@gravity-ui/icons';
+import {
+    Button,
+    Icon,
+    Popup,
+    type PopupProps,
+    Sheet,
+    Text,
+    useMobile,
+    useUniqId,
+} from '@gravity-ui/uikit';
 
 import {useSheetKeyboardFit} from '../../../hooks/useSheetKeyboardFit';
 import {block} from '../../../utils/cn';
@@ -21,6 +31,10 @@ export interface HistoryProps
     extends Omit<HistoryListProps, 'onChatClick' | 'inline' | 'quickAccess'> {
     /** Render the history as a persistent desktop panel. */
     inline?: boolean;
+    /** Optional primary action above the desktop panel's search field. */
+    sidebarAction?: React.ReactNode;
+    /** Called when the desktop panel's close button is pressed. */
+    onSidebarClose?: () => void;
     /** Control popup open state */
     open?: boolean;
     /** Callback when popup open state changes */
@@ -50,6 +64,8 @@ export interface HistoryProps
 export function History(props: HistoryProps) {
     const {
         inline = false,
+        sidebarAction,
+        onSidebarClose,
         open = false,
         onOpenChange,
         anchorElement,
@@ -119,6 +135,22 @@ export function History(props: HistoryProps) {
     } else if (inline) {
         surface = (
             <aside className={b('sidebar')} aria-label={i18n('sheet-title')}>
+                <div className={b('sidebar-header')}>
+                    <Text as="h2" variant="subheader-2" className={b('heading')}>
+                        {i18n('sheet-title')}
+                    </Text>
+                    {onSidebarClose && (
+                        <Button
+                            view="flat"
+                            size="m"
+                            aria-label={i18n('close-sidebar')}
+                            onClick={onSidebarClose}
+                        >
+                            <Icon data={Xmark} size={16} />
+                        </Button>
+                    )}
+                </div>
+                {sidebarAction && <div className={b('sidebar-action')}>{sidebarAction}</div>}
                 {list}
             </aside>
         );

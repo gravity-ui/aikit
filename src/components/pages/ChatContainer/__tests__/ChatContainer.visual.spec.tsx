@@ -370,9 +370,9 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         const readChat = history.getByText('Thanks for explaining quantum entanglement!');
         const backgroundChat = history.getByText('The bug was in the async function.');
         const unreadTitle = 'That was a beautiful poem about autumn.';
-        const quickAccess = history.getByRole('heading', {name: 'Quick access'});
+        const pinnedHeading = history.getByRole('heading', {name: 'Pinned', exact: true});
 
-        await expect(quickAccess).toBeVisible();
+        await expect(pinnedHeading).toBeVisible();
         await expect(history.getByText(unreadTitle)).toHaveCount(2);
 
         const readChatBox = await readChat.boundingBox();
@@ -384,7 +384,8 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
 
         expect(generatingChatBox.x).toBe(readChatBox.x);
 
-        await expect(history.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
+        await expect(history.getByRole('img', {name: 'Pinned chat'})).toHaveCount(0);
+        await expect(history.locator('time[title]')).toHaveCount(0);
         await expect(history.getByRole('img', {name: 'New responses available'})).toHaveCount(2);
         await expect(history.getByRole('img', {name: 'Generating a response'})).toBeVisible();
         const activityDot = historyButton.locator('.g-aikit-header__activity-dot');
@@ -424,7 +425,18 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
             throw new Error('Expected the unread chat title to have a layout box');
         }
 
-        expect(unreadChatBox.x).toBeGreaterThan(generatingChatBox.x);
+        expect(unreadChatBox.x).toBe(generatingChatBox.x);
+        const unreadDot = backgroundChat
+            .locator('..')
+            .getByRole('img', {name: 'New responses available'});
+        await expect(unreadDot).toBeVisible();
+        const dotBox = await unreadDot.boundingBox();
+        if (!dotBox?.width) {
+            throw new Error('Expected the unread indicator to have a layout box');
+        }
+        const gapAfterTitle = dotBox.x - (unreadChatBox.x + unreadChatBox.width);
+        expect(gapAfterTitle).toBeGreaterThanOrEqual(0);
+        expect(gapAfterTitle).toBeLessThanOrEqual(12);
 
         const search = history.getByPlaceholder('Search your chats');
         await search.fill('a query with no matching chat');
@@ -451,7 +463,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         );
 
         await search.fill('async function');
-        await expect(quickAccess).toHaveCount(0);
+        await expect(pinnedHeading).toHaveCount(0);
         await expect(backgroundRows).toHaveCount(1);
         await search.clear();
         await expect(backgroundRows).toHaveCount(2);
@@ -476,6 +488,35 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(activityDot).toHaveCount(0);
     });
 
+    test('should delete the selected pinned chat from the adaptive history menu', async ({
+        mount,
+        page,
+    }) => {
+        await page.setViewportSize({width: 1250, height: 800});
+        const example = await mount(<ChatContainerStories.AdaptiveHistory />);
+        const history = example.getByRole('complementary', {name: 'Chat history'});
+        const rows = history
+            .getByRole('listitem')
+            .filter({hasText: 'That was a beautiful poem about autumn.'});
+        const pinnedHeading = history.getByRole('heading', {name: 'Pinned', exact: true});
+
+        await expect(pinnedHeading).toBeVisible();
+        await expect(rows).toHaveCount(2);
+        const pinnedRow = rows.first();
+        await pinnedRow.click();
+        await expect(example.getByText(/opening stanza/)).toBeVisible();
+
+        await pinnedRow.hover();
+        await pinnedRow.getByRole('button', {name: 'Chat actions'}).click();
+        await page.getByRole('menuitem', {name: 'Delete chat'}).click();
+        await expect(rows).toHaveCount(0);
+        await expect(pinnedHeading).toHaveCount(0);
+        await expect(example.getByText('Welcome to AI Chat')).toBeVisible();
+        await expect(
+            history.getByText('Thanks for explaining quantum entanglement!'),
+        ).toBeVisible();
+    });
+
     test('should move the new chat action into the expanded history sidebar', async ({
         mount,
         page,
@@ -495,10 +536,14 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         if (!searchBox?.width || !buttonBox?.width) {
             throw new Error('Expected the search field and New chat button to have layout boxes');
         }
-        expect(buttonBox.x).toBeGreaterThanOrEqual(searchBox.x + searchBox.width);
-        expect(buttonBox.y + buttonBox.height / 2).toBeCloseTo(searchBox.y + searchBox.height / 2);
-        await historyButton.click();
+        // The textbox sits inside a one-pixel control border.
+        expect(Math.abs(buttonBox.x - searchBox.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(buttonBox.width - searchBox.width)).toBeLessThanOrEqual(2);
+        expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(searchBox.y);
+        await expect(history.getByRole('heading', {name: 'Chat history'})).toBeVisible();
+        await history.getByRole('button', {name: 'Close chat history'}).press('Enter');
         await expect(history).toBeHidden();
+        await expect(historyButton).toBeFocused();
         await expect(newChat).toBeVisible();
 
         await historyButton.click();
@@ -611,6 +656,38 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         );
     });
 
+    test('should identify a pinned chat in sidebar search with actions disabled', async ({
+        mount,
+        page,
+    }) => {
+        await page.setViewportSize({width: 1250, height: 800});
+        const example = await mount(
+            <ChatContainerStories.AdaptiveHistory historyProps={{showActions: false}} />,
+        );
+        const history = example.getByRole('complementary', {name: 'Chat history'});
+        const pinnedHeading = history.getByRole('heading', {name: 'Pinned', exact: true});
+        const title = 'That was a beautiful poem about autumn.';
+        const chat = history.getByText(title, {exact: true});
+        const pin = history.getByRole('img', {name: 'Pinned chat'});
+        const search = history.getByPlaceholder('Search your chats');
+
+        await expect(pinnedHeading).toBeVisible();
+        await expect(chat).toHaveCount(2);
+        await expect(pin).toHaveCount(0);
+
+        await search.fill(title);
+        await expect(pinnedHeading).toHaveCount(0);
+        await expect(chat).toHaveCount(1);
+        await expect(history.getByRole('button', {name: 'Unpin chat'})).toHaveCount(0);
+        await expect(history.getByRole('button', {name: 'Chat actions'})).toHaveCount(0);
+        await expect(pin).toBeVisible();
+
+        await search.clear();
+        await expect(pinnedHeading).toBeVisible();
+        await expect(chat).toHaveCount(2);
+        await expect(pin).toHaveCount(0);
+    });
+
     for (const action of ['delete', 'rename'] as const) {
         test(
             'should leave room for a pinned unread title in narrow history search with ' + action,
@@ -639,13 +716,15 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
                 await expect(row).toHaveCount(1);
                 await expect(row.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
                 await expect(row.getByRole('img', {name: 'New responses available'})).toBeVisible();
+                const label = row.getByText(title, {exact: true});
+                await expect(label).toBeVisible();
+                const restingWidth = await label.evaluate((element) => element.clientWidth);
                 await row.hover();
-
-                await expect
-                    .poll(() =>
-                        row.getByText(title, {exact: true}).evaluate((label) => label.clientWidth),
-                    )
-                    .toBeGreaterThanOrEqual(64);
+                const hoveredWidth = await label.evaluate((element) => element.clientWidth);
+                expect(hoveredWidth).toBeGreaterThanOrEqual(64);
+                if (action === 'delete') {
+                    expect(hoveredWidth).toBeLessThan(restingWidth);
+                }
                 await expect(row.getByRole('button', {name: 'Unpin chat'})).toHaveCSS(
                     'opacity',
                     '1',

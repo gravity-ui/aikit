@@ -10,7 +10,7 @@ import {
     useState,
 } from 'react';
 
-import {ArrowLeft, Plus} from '@gravity-ui/icons';
+import {ArrowLeft, CommentPlus} from '@gravity-ui/icons';
 import {
     Alert,
     Button,
@@ -956,30 +956,35 @@ export function ChatContainer(props: ChatContainerProps) {
                             : undefined
                     }
                     inline={showHistorySidebar}
-                    toolbarAction={
+                    onSidebarClose={() => {
+                        hookState.historyButtonRef.current?.focus({preventScroll: true});
+                        handleHistorySidebarToggle();
+                    }}
+                    sidebarAction={
                         moveNewChatToHistory && (
-                            <ActionButton
-                                view="outlined"
-                                size={historyProps.size ?? 'm'}
+                            <Button
+                                view="normal"
+                                width="max"
+                                size={historyProps.size ?? 'l'}
                                 ref={newChatButtonRef}
-                                aria-label={newChatLabel}
                                 disabled={navigation.context.pending}
                                 onClick={hookState.handleNewChat}
                                 qa={
                                     finalHeaderProps.actionQa?.[HeaderAction.NewChat] ??
                                     'header-action-newChat'
                                 }
-                                tooltipTitle={newChatLabel}
                             >
                                 <Button.Icon>
                                     <Icon
                                         data={
-                                            headerProps.actionIcons?.[HeaderAction.NewChat] ?? Plus
+                                            headerProps.actionIcons?.[HeaderAction.NewChat] ??
+                                            CommentPlus
                                         }
-                                        size={getControlIconSize(historyProps.size)}
+                                        size={getControlIconSize(historyProps.size ?? 'l')}
                                     />
                                 </Button.Icon>
-                            </ActionButton>
+                                {newChatLabel}
+                            </Button>
                         )
                     }
                     open={isChatVisible && !isHistorySidebarLayout && finalHistoryProps.open}

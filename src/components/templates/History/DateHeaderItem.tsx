@@ -28,6 +28,7 @@ export function DateHeaderItem({date, format, locale, localeConfig}: DateHeaderI
                 locale={locale}
                 localeConfig={localeConfig}
                 relative
+                showTooltip={false}
             />
         </div>
     );

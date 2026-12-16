@@ -468,7 +468,7 @@ export function HistoryList(props: HistoryListProps) {
         if (item.type === 'quick-access-header') {
             return (
                 <div className={b('date-header')}>
-                    <Text as="h3" variant="caption-2" color="secondary">
+                    <Text as="h3" variant="body-1" color="secondary" className={b('heading')}>
                         {i18n('quick-access')}
                     </Text>
                 </div>
@@ -496,7 +496,7 @@ export function HistoryList(props: HistoryListProps) {
                 pinned={pinnedChatIds?.includes(item.id)}
                 onPinnedChange={pinnedChatIds === undefined ? undefined : onPinnedChange}
                 pinningDisabled={pinningDisabled}
-                hidePinIndicator={item.quickAccess}
+                hidePinIndicator={showQuickAccess && !hasSearch}
                 inlinePin={
                     showInlinePins && pinnedChatIds !== undefined
                         ? {
