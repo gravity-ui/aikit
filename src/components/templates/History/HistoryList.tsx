@@ -423,15 +423,16 @@ export function HistoryList(props: HistoryListProps) {
         }
     };
 
+    const hasSearch = searchable && Boolean(filter);
     const filteredItems = useMemo(() => {
-        if (!searchable || !filter) {
+        if (!hasSearch) {
             return listItems;
         }
         const userFilter = filterFunction(filter);
         return listItems.filter(
             (item) => item.type === 'chat' && !item.quickAccess && userFilter(item),
         );
-    }, [listItems, searchable, filter, filterFunction]);
+    }, [listItems, hasSearch, filter, filterFunction]);
 
     const {getRowActions, actionSheet} = useHistoryMobileActions({
         enabled: isMobile && showActions,
@@ -453,9 +454,7 @@ export function HistoryList(props: HistoryListProps) {
 
     const effectiveActiveItemId =
         activeItemId ??
-        (searchable && filter
-            ? (filteredItems.find((item) => item.type === 'chat')?.rowKey ?? null)
-            : null);
+        (hasSearch ? (filteredItems.find((item) => item.type === 'chat')?.rowKey ?? null) : null);
 
     const renderItem = (item: HistoryListItem, isActive: boolean) => {
         if (item.type === 'quick-access-header') {
@@ -489,7 +488,7 @@ export function HistoryList(props: HistoryListProps) {
                 pinned={pinnedChatIds?.includes(item.id)}
                 onPinnedChange={pinnedChatIds === undefined ? undefined : onPinnedChange}
                 pinningDisabled={pinningDisabled}
-                hidePinIndicator={showQuickAccess}
+                hidePinIndicator={showQuickAccess && !hasSearch}
                 inlinePin={
                     showInlinePins && pinnedChatIds !== undefined
                         ? {
@@ -529,7 +528,6 @@ export function HistoryList(props: HistoryListProps) {
     };
 
     const showSearch = searchable && !loading;
-    const hasSearch = searchable && Boolean(filter);
     const selectedRowKey =
         selectedChat &&
         (showQuickAccess && !hasSearch && pinnedChatIds?.includes(selectedChat.id)
