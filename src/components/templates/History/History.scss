@@ -56,6 +56,10 @@ $block: '.#{variables.$ns}history';
             min-width: 0;
         }
 
+        #{$block}__pin-indicator {
+            margin-inline-end: var(--g-spacing-1);
+        }
+
         #{$block}__activity-slot_unread {
             order: 0;
         }

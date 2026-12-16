@@ -627,6 +627,38 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         );
     });
 
+    test('should identify a pinned chat in sidebar search with actions disabled', async ({
+        mount,
+        page,
+    }) => {
+        await page.setViewportSize({width: 1250, height: 800});
+        const example = await mount(
+            <ChatContainerStories.AdaptiveHistory historyProps={{showActions: false}} />,
+        );
+        const history = example.getByRole('complementary', {name: 'Chat history'});
+        const pinnedHeading = history.getByRole('heading', {name: 'Pinned', exact: true});
+        const title = 'That was a beautiful poem about autumn.';
+        const chat = history.getByText(title, {exact: true});
+        const pin = history.getByRole('img', {name: 'Pinned chat'});
+        const search = history.getByPlaceholder('Search your chats');
+
+        await expect(pinnedHeading).toBeVisible();
+        await expect(chat).toHaveCount(2);
+        await expect(pin).toHaveCount(0);
+
+        await search.fill(title);
+        await expect(pinnedHeading).toHaveCount(0);
+        await expect(chat).toHaveCount(1);
+        await expect(history.getByRole('button', {name: 'Unpin chat'})).toHaveCount(0);
+        await expect(history.getByRole('button', {name: 'Chat actions'})).toHaveCount(0);
+        await expect(pin).toBeVisible();
+
+        await search.clear();
+        await expect(pinnedHeading).toBeVisible();
+        await expect(chat).toHaveCount(2);
+        await expect(pin).toHaveCount(0);
+    });
+
     for (const action of ['delete', 'rename'] as const) {
         test(
             'should leave room for a pinned unread title in narrow history search with ' + action,
@@ -653,7 +685,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
                 await history.getByPlaceholder('Search your chats').fill(title);
                 const row = history.getByRole('listitem').filter({hasText: title});
                 await expect(row).toHaveCount(1);
-                await expect(row.getByRole('img', {name: 'Pinned chat'})).toHaveCount(0);
+                await expect(row.getByRole('img', {name: 'Pinned chat'})).toBeVisible();
                 await expect(row.getByRole('img', {name: 'New responses available'})).toBeVisible();
                 const label = row.getByText(title, {exact: true});
                 await expect(label).toBeVisible();

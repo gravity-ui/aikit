@@ -496,7 +496,7 @@ export function HistoryList(props: HistoryListProps) {
                 pinned={pinnedChatIds?.includes(item.id)}
                 onPinnedChange={pinnedChatIds === undefined ? undefined : onPinnedChange}
                 pinningDisabled={pinningDisabled}
-                hidePinIndicator={showQuickAccess}
+                hidePinIndicator={showQuickAccess && !hasSearch}
                 inlinePin={
                     showInlinePins && pinnedChatIds !== undefined
                         ? {
