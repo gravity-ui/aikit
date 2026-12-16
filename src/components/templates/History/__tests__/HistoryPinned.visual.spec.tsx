@@ -173,9 +173,8 @@ test.describe('History pinned chats', {tag: '@History'}, () => {
         await page
             .getByRole('button', {name: 'Resolve save'})
             .evaluate((button: HTMLButtonElement) => button.click());
-        const unpin = row
-            .filter({has: page.getByRole('img', {name: 'Pinned chat'})})
-            .getByRole('button', {name: 'Unpin chat', exact: true});
+        await expect(row).toHaveCount(2);
+        const unpin = row.last().getByRole('button', {name: 'Unpin chat', exact: true});
         await expect(unpin).toBeEnabled();
         await expect(unpin).toBeFocused();
     });
