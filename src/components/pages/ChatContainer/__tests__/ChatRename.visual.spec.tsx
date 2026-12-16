@@ -11,6 +11,17 @@ test.describe('Chat renaming', {tag: '@ChatContainer'}, () => {
         await page.setViewportSize({width: 1440, height: 900});
         const story = await mount(<ChatContainerStories.RenameChatWithBackend />);
         const history = story.getByRole('complementary', {name: 'Chat history'});
+        const search = history.getByPlaceholder('Search your chats');
+        const chat = history.getByRole('row').filter({hasText: 'Release notes'});
+        await expect(search).toBeVisible();
+        await expect(chat).toBeVisible();
+        const searchBox = await search.boundingBox();
+        const chatBox = await chat.boundingBox();
+        if (!searchBox?.height || !chatBox?.height) {
+            throw new Error('Expected the search field and chat row to have layout boxes');
+        }
+        expect(chatBox.y - (searchBox.y + searchBox.height)).toBeGreaterThanOrEqual(8);
+
         const actions = history.getByRole('button', {name: 'Chat actions'});
         const dialog = page.getByRole('dialog', {name: 'Rename chat'});
         const input = dialog.getByRole('textbox', {name: 'Chat name'});
