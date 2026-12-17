@@ -1063,6 +1063,19 @@ alignment: {
 }
 ```
 
+## Persistent chat alert
+
+Set `messageListConfig.persistentAlert` to display a notice above the scrolling messages in the
+active chat. Supply the content for the selected chat, or omit it when there is no notice.
+
+```tsx
+<ChatContainer
+  messages={messages}
+  onSendMessage={handleSendMessage}
+  messageListConfig={{persistentAlert: chatNotice}}
+/>
+```
+
 ## Automatic message scrolling
 
 Set `autoScroll={false}` on `ChatContainer` to turn off automatic following in its message

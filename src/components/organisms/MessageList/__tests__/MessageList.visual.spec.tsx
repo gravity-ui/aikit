@@ -9,6 +9,7 @@ import {BaseMessageActionType} from '../../../../types/messages';
 import {
     HistoryDuringStreaming,
     MessageListStories,
+    PersistentAlertToggle,
     VirtualizedPopupReplacement,
 } from './helpersPlaywright';
 
@@ -632,6 +633,36 @@ test.describe('MessageList', {tag: '@MessageList'}, () => {
             expect(distance).toBeLessThan(10);
         }
     });
+
+    test('should render a persistent alert with a link', async ({mount, expectScreenshot}) => {
+        await mount(<MessageListStories.WithPersistentAlert autoScroll={false} />);
+        await expectScreenshot();
+    });
+
+    for (const virtualized of [false, true]) {
+        test(`keeps the persistent alert above the viewport (virtualized=${virtualized})`, async ({
+            mount,
+        }) => {
+            const view = await mount(<PersistentAlertToggle virtualized={virtualized} />);
+            const link = view.getByRole('link', {name: 'About AIKit'});
+            const scroller = view.locator(
+                virtualized ? VIRTUAL_SCROLLER : '[data-qa="message-list"]',
+            );
+            const scrollTop = () => scroller.evaluate((element) => element.scrollTop);
+
+            await expect(link).toBeInViewport();
+            const top = await link.evaluate((element) => element.getBoundingClientRect().top);
+            await scroller.evaluate((element) => element.scrollTo({top: 500}));
+            await expect.poll(scrollTop).toBe(500);
+            await expect
+                .poll(() => link.evaluate((element) => element.getBoundingClientRect().top))
+                .toBe(top);
+
+            await view.getByRole('button', {name: 'Hide alert'}).click();
+            await expect(link).toHaveCount(0);
+            await expect.poll(scrollTop).toBe(500);
+        });
+    }
 
     test('should render footer content in the plain list', async ({mount, page}) => {
         await mount(<MessageListStories.WithFooterContent />);

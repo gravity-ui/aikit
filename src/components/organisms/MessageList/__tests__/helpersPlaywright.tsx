@@ -8,6 +8,23 @@ import * as DefaultMessageListStories from '../__stories__/MessageList.stories';
 
 export const MessageListStories = composeStories(DefaultMessageListStories);
 
+export function PersistentAlertToggle({virtualized}: {virtualized: boolean}) {
+    const [showAlert, setShowAlert] = useState(true);
+
+    return (
+        <div>
+            <button type="button" onClick={() => setShowAlert(false)}>
+                Hide alert
+            </button>
+            <MessageListStories.WithPersistentAlert
+                {...(showAlert ? {} : {persistentAlert: null})}
+                autoScroll={false}
+                virtualized={virtualized}
+            />
+        </div>
+    );
+}
+
 export function VirtualizedPopupReplacement({messageId}: {messageId: string}) {
     return (
         <div style={{height: 400, width: 480, display: 'flex'}}>

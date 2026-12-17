@@ -407,8 +407,16 @@ import {MessageList} from '@/components/organisms';
 | `virtualized`                   | `boolean`                                                        | -        | `false`                              | Enable windowed rendering via `react-window` for very large histories. Requires a height-constrained container.                                            |
 | `hasPreviousMessages`           | `boolean`                                                        | -        | `false`                              | Whether there are older messages to load (shows scroll trigger with loader)                                                                                |
 | `onLoadPreviousMessages`        | `() => void`                                                     | -        | -                                    | Callback to load previous messages when user scrolls to the top                                                                                            |
+| `persistentAlert`               | `ReactNode`                                                      | -        | -                                    | Persistent notice displayed above the scrolling messages                                                                                                   |
 | `className`                     | `string`                                                         | -        | -                                    | Additional CSS class                                                                                                                                       |
 | `qa`                            | `string`                                                         | -        | -                                    | QA/test identifier                                                                                                                                         |
+
+### Persistent alert
+
+Pass `persistentAlert` to show chat-specific information at the top of the transcript while the
+user scrolls. The slot accepts React content, including links, and works with plain and virtualized
+lists. In Storybook, open **Organisms → MessageList → With Persistent Alert** and use the
+`virtualized` control to switch list modes.
 
 ### MessageListQa
 
@@ -430,6 +438,7 @@ assistant-message column.
 
 | Variable                                        | Description                                                                                                                                                |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--g-aikit-message-list-alert-padding`          | Padding of the persistent alert (default: `var(--g-spacing-2) 0`)                                                                                          |
 | `--g-aikit-message-list-footer-content-padding` | Padding of the footer content row (default: `var(--g-spacing-4) 0 var(--g-spacing-2)`)                                                                     |
 | `--g-aikit-scroll-overscroll-behavior`          | Overscroll behavior of the message list scroll (default: `auto`); `contain` stops a scroll gesture from chaining to the page once the list reaches its end |
 
