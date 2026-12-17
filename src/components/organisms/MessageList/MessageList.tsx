@@ -136,10 +136,10 @@ export type MessageListProps<TContent extends TMessageContent = never> = {
     footerContent?: React.ReactNode;
 };
 
-export function MessageList<TContent extends TMessageContent = never>({
-    persistentAlert,
-    ...props
-}: MessageListProps<TContent>) {
+export function MessageList<TContent extends TMessageContent = never>(
+    props: MessageListProps<TContent>,
+) {
+    const {persistentAlert} = props;
     const List = props.virtualized ? VirtualizedMessageList<TContent> : PlainMessageList<TContent>;
     const externalScroll = props.scrollMode === 'external' && !props.virtualized;
     const showScrollToBottomButton = Boolean(
@@ -151,6 +151,12 @@ export function MessageList<TContent extends TMessageContent = never>({
         typeof persistentAlert !== 'boolean' &&
         persistentAlert !== '';
 
+    const list = <List {...props} showScrollToBottomButton={showScrollToBottomButton} />;
+    // Keep the frame while an opted-in caller toggles the alert between content and null.
+    if (!showScrollToBottomButton && !('persistentAlert' in props)) {
+        return list;
+    }
+
     return (
         <div className={b('scroll-frame')}>
             {hasAlert && (
@@ -158,7 +164,7 @@ export function MessageList<TContent extends TMessageContent = never>({
                     {persistentAlert}
                 </div>
             )}
-            <List {...props} showScrollToBottomButton={showScrollToBottomButton} />
+            {list}
         </div>
     );
 }

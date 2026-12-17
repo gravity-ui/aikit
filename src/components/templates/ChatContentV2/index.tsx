@@ -37,7 +37,7 @@ export function ChatContentV2({
     const footer = useRef<HTMLDivElement>(null);
     const following = useRef(true);
     const scrollTarget = useRef<number>();
-    const previous = useRef({historyKey, height: 0});
+    const previous = useRef({historyKey, height: 0, alertHeight: 0});
     const [scrolled, setScrolled] = useState(false);
     const [away, setAway] = useState(false);
     const [height, setHeight] = useState(0);
@@ -92,29 +92,36 @@ export function ChatContentV2({
         },
         [cancelScrollToBottom, update],
     );
-    useLayoutEffect(() => {
+    const syncViewport = useCallback(() => {
         const el = viewport.current;
         if (!el) {
             return;
         }
+        const alertHeight =
+            content.current?.querySelector<HTMLElement>(
+                '.g-aikit-message-list__persistent-alert_sticky',
+            )?.offsetHeight ?? 0;
         if (previous.current.historyKey !== historyKey) {
             cancelScrollToBottom();
             el.scrollTop += el.scrollHeight - previous.current.height;
+        } else if (
+            !following.current &&
+            el.scrollTop > 0 &&
+            alertHeight !== previous.current.alertHeight
+        ) {
+            // Only the notice above the reader moves the transcript. A streaming tail can grow too.
+            el.scrollTop += alertHeight - previous.current.alertHeight;
         } else {
             followToBottom();
         }
-        previous.current = {historyKey, height: el.scrollHeight};
+        previous.current = {historyKey, height: el.scrollHeight, alertHeight};
         update();
-    }, [children, historyKey, height, cancelScrollToBottom, followToBottom, update]);
+    }, [historyKey, cancelScrollToBottom, followToBottom, update]);
+    useLayoutEffect(syncViewport, [children, height, syncViewport]);
     useLayoutEffect(() => {
         const observer = new ResizeObserver(() => {
             setHeight(footer.current?.offsetHeight ?? 0);
-            const el = viewport.current;
-            followToBottom();
-            if (el) {
-                previous.current.height = el.scrollHeight;
-            }
-            update();
+            syncViewport();
         });
         if (viewport.current) {
             observer.observe(viewport.current);
@@ -126,7 +133,7 @@ export function ChatContentV2({
             observer.observe(footer.current);
         }
         return () => observer.disconnect();
-    }, [followToBottom, update]);
+    }, [syncViewport]);
     return (
         <LayoutChangeContext.Provider value={preserve}>
             <div className={`g-aikit-chat-content-v2 ${className ?? ''}`}>

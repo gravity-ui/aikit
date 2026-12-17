@@ -8,17 +8,24 @@ import * as DefaultMessageListStories from '../__stories__/MessageList.stories';
 
 export const MessageListStories = composeStories(DefaultMessageListStories);
 
-export function PersistentAlertToggle({virtualized}: {virtualized: boolean}) {
+export function PersistentAlertToggle({
+    virtualized,
+    external,
+}: {
+    virtualized?: boolean;
+    external?: boolean;
+}) {
     const [showAlert, setShowAlert] = useState(true);
 
     return (
         <div>
-            <button type="button" onClick={() => setShowAlert(false)}>
-                Hide alert
+            <button type="button" onClick={() => setShowAlert(!showAlert)}>
+                {showAlert ? 'Hide alert' : 'Show alert'}
             </button>
             <MessageListStories.WithPersistentAlert
                 {...(showAlert ? {} : {persistentAlert: null})}
                 autoScroll={false}
+                scrollMode={external ? 'external' : 'internal'}
                 virtualized={virtualized}
             />
         </div>

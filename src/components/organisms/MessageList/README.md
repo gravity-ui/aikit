@@ -415,7 +415,8 @@ import {MessageList} from '@/components/organisms';
 
 Pass `persistentAlert` to show chat-specific information at the top of the transcript while the
 user scrolls. The slot accepts React content, including links, and works with plain and virtualized
-lists. In Storybook, open **Organisms → MessageList → With Persistent Alert** and use the
+lists. To toggle the notice without remounting the list, keep the prop on the component and
+pass `null` while the notice is hidden. In Storybook, open **Organisms → MessageList → With Persistent Alert** and use the
 `virtualized` control to switch list modes.
 
 ### MessageListQa

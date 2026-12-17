@@ -1,12 +1,12 @@
 import {expect, test} from '~playwright/core';
 
-import {MessageListStories} from '../../../organisms/MessageList/__tests__/helpersPlaywright';
+import {PersistentAlertToggle} from '../../../organisms/MessageList/__tests__/helpersPlaywright';
 
 import {ChatContentV2Stories} from './helpersPlaywright';
 
 test.describe('ChatContentV2', {tag: '@ChatContentV2'}, () => {
     test('keeps the persistent alert visible with external scrolling', async ({mount}) => {
-        const view = await mount(<MessageListStories.WithPersistentAlert scrollMode="external" />);
+        const view = await mount(<PersistentAlertToggle external />);
         const viewport = view.locator('.g-aikit-chat-content-v2__viewport');
         const link = view.getByRole('link', {name: 'About AIKit'});
         // The layout initially follows the bottom of the transcript.
@@ -16,6 +16,16 @@ test.describe('ChatContentV2', {tag: '@ChatContentV2'}, () => {
         await expect(link).toBeInViewport();
         await viewport.evaluate((element) => element.scrollTo({top: 500}));
         await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBe(500);
+        await expect(view.getByRole('button', {name: 'Scroll to bottom'})).toBeVisible();
+        const message = view.getByText('Message 17', {exact: true});
+        await expect(message).toBeInViewport();
+        const messageTop = () => message.evaluate((el) => el.getBoundingClientRect().top);
+        const initialTop = await messageTop();
+        await view.getByRole('button', {name: 'Hide alert'}).click();
+        await expect(link).toHaveCount(0);
+        await expect.poll(messageTop).toBeCloseTo(initialTop, 0);
+        await view.getByRole('button', {name: 'Show alert'}).click();
+        await expect.poll(messageTop).toBeCloseTo(initialTop, 0);
         await expect(link).toBeInViewport();
     });
 

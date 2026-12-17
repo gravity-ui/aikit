@@ -634,6 +634,24 @@ test.describe('MessageList', {tag: '@MessageList'}, () => {
         }
     });
 
+    test('keeps the unframed list in its assigned grid area', async ({mount}) => {
+        const view = await mount(
+            <div
+                style={{
+                    display: 'grid',
+                    gridTemplateColumns: '120px 300px',
+                    gridTemplateAreas: '"nav chat"',
+                }}
+            >
+                <style>{'.chat-grid-item { grid-area: chat; }'}</style>
+                <MessageList messages={[]} className="chat-grid-item" />
+            </div>,
+        );
+        const list = view.locator('.chat-grid-item');
+        await expect(list).toHaveCSS('width', '300px');
+        await expect(list.locator('..')).toHaveCSS('display', 'grid');
+    });
+
     test('should render a persistent alert with a link', async ({mount, expectScreenshot}) => {
         await mount(<MessageListStories.WithPersistentAlert autoScroll={false} />);
         await expectScreenshot();
@@ -658,7 +676,9 @@ test.describe('MessageList', {tag: '@MessageList'}, () => {
                 .poll(() => link.evaluate((element) => element.getBoundingClientRect().top))
                 .toBe(top);
 
+            const original = await scroller.elementHandle();
             await view.getByRole('button', {name: 'Hide alert'}).click();
+            expect(await scroller.evaluate((node, before) => node === before, original)).toBe(true);
             await expect(link).toHaveCount(0);
             await expect.poll(scrollTop).toBe(500);
         });
