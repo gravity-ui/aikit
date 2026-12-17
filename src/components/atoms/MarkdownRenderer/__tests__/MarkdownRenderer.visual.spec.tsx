@@ -2,9 +2,46 @@ import {expect, test} from '~playwright/core';
 
 import {MarkdownRenderer} from '../MarkdownRenderer';
 
+import {ExternalRuntime} from './ExternalRuntime';
 import {MarkdownRendererStories} from './helpersPlaywright';
 
 test.describe('MarkdownRenderer', {tag: '@MarkdownRenderer'}, () => {
+    for (const runtime of ['external', 'builtin']) {
+        test(`toggles a term once per click with the ${runtime} runtime`, async ({mount, page}) => {
+            const view = await mount(
+                <div>
+                    {runtime === 'external' ? (
+                        <ExternalRuntime />
+                    ) : (
+                        <>
+                            <MarkdownRenderer content="**First**" />
+                            <MarkdownRenderer content="**Second**" />
+                        </>
+                    )}
+                    <div className="yfm">
+                        <button className="yfm-term_title" id="term" {...{'term-key': 'example'}}>
+                            Term
+                        </button>
+                        <div className="yfm-term_dfn" id="example_element">
+                            Definition
+                        </div>
+                    </div>
+                </div>,
+            );
+            if (runtime === 'builtin') {
+                await page.waitForFunction(() => 'patchAfterRender' in window);
+            } else {
+                await expect(view.locator('strong')).toHaveText('Host runtime');
+            }
+            const term = view.getByRole('button', {name: 'Term'});
+            const definition = view.locator('#example_element');
+            await term.click();
+            await expect(definition).toHaveClass(/\bopen\b/);
+            await term.click();
+            await expect(definition).not.toHaveClass(/\bopen\b/);
+        });
+    }
+
     test('should render basic markdown', async ({mount, expectScreenshot}) => {
         await mount(<MarkdownRendererStories.Playground />);
 

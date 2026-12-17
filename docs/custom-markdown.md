@@ -36,6 +36,9 @@ built-in engine. To exclude that engine from the bundle, import chat components
 from `/custom-markdown` consistently. No Node.js module fallbacks are needed for this
 entry itself; your renderer may have its own requirements.
 
+If the application already loads Diplodoc browser scripts, you can keep the built-in renderer
+and [use the application's runtime](../src/components/atoms/MarkdownRenderer/README.md#sharing-the-diplodoc-runtime).
+
 ## Transitional API
 
 The `/custom-markdown` entry is a temporary compatibility solution until the next

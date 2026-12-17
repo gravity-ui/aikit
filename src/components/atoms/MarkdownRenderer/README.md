@@ -26,6 +26,25 @@ const transformOptions: OptionsType = {
 <MarkdownRenderer content="# Hello World" transformOptions={transformOptions} />;
 ```
 
+### Sharing the Diplodoc runtime
+
+By default, the first mounted built-in renderer loads the YFM browser runtime. If the application
+already imports `yfm.js` or the separate `base.js` and `_yfm-only.js` scripts, let it own the
+document-wide handlers. Loading both bundles can open and immediately close a term on one click.
+
+```tsx
+import {ChatContainer, MarkdownProvider, MarkdownRenderer} from '@gravity-ui/aikit';
+
+<MarkdownProvider renderer={MarkdownRenderer} diplodocRuntime="external">
+  <ChatContainer {...chatProps} />
+</MarkdownProvider>;
+```
+
+Wrap all AIKit renderers before the first render. Nested providers inherit this setting.
+Switching to `external` after initialization cannot remove existing listeners. The application
+supplies any required interactions, including tabs and cuts. Markdown transformation and
+`transformOptions.plugins` still work in both modes.
+
 ### Mermaid diagrams
 
 Mermaid is an optional peer dependency. Without `mermaidOptions`, fences labeled

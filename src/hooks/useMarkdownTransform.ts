@@ -1,11 +1,11 @@
-import {useMemo, useRef} from 'react';
+import {useContext, useEffect, useMemo, useRef} from 'react';
 
 import {isWithMdxArtifacts} from '@diplodoc/mdx-extension';
 import type {MdxArtifacts} from '@diplodoc/mdx-extension';
 import transform from '@diplodoc/transform';
-import '@diplodoc/transform/dist/js/yfm.js';
 import {OptionsType} from '@diplodoc/transform/lib/typings';
 
+import {DiplodocRuntimeContext} from '../markdown/MarkdownProvider';
 import {areOptionsEqual, mergeMarkdownTransformOptions} from '../utils/markdownUtils';
 import {parseMarkdownIntoBlocks} from '../utils/parse-blocks';
 
@@ -20,6 +20,16 @@ export function useMarkdownTransform(
     enableMdx = false,
     enableMermaid = false,
 ): MarkdownTransformResult {
+    const runtime = useContext(DiplodocRuntimeContext);
+    useEffect(() => {
+        if (runtime === 'builtin') {
+            // Module evaluation installs document listeners once, even across concurrent mounts.
+            import('../markdown/diplodocRuntime.js').catch(() => {
+                // Markdown remains readable if the optional interaction script fails to load.
+            });
+        }
+    }, [runtime]);
+
     const cacheRef = useRef<Map<string, string>>(new Map());
     const prevOptionsRef = useRef<OptionsType | undefined>(options);
 
