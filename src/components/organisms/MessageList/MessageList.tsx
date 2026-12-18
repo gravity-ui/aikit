@@ -130,6 +130,8 @@ export type MessageListProps<TContent extends TMessageContent = never> = {
      * Off by default to preserve the existing rendering/scroll behavior.
      */
     virtualized?: boolean;
+    /** Persistent notice displayed above the scrolling messages. */
+    persistentAlert?: ReactNode;
     /** Last scrollable row rendered after all messages. */
     footerContent?: React.ReactNode;
 };
@@ -137,16 +139,34 @@ export type MessageListProps<TContent extends TMessageContent = never> = {
 export function MessageList<TContent extends TMessageContent = never>(
     props: MessageListProps<TContent>,
 ) {
+    const {persistentAlert} = props;
     const List = props.virtualized ? VirtualizedMessageList<TContent> : PlainMessageList<TContent>;
-    if (props.showScrollToBottomButton && props.scrollMode !== 'external') {
-        return (
-            <div className={b('scroll-frame')}>
-                <List {...props} />
-            </div>
-        );
+    const externalScroll = props.scrollMode === 'external' && !props.virtualized;
+    const showScrollToBottomButton = Boolean(
+        props.showScrollToBottomButton && props.scrollMode !== 'external',
+    );
+    const hasAlert =
+        persistentAlert !== null &&
+        persistentAlert !== undefined &&
+        typeof persistentAlert !== 'boolean' &&
+        persistentAlert !== '';
+
+    const list = <List {...props} showScrollToBottomButton={showScrollToBottomButton} />;
+    // Keep the frame while an opted-in caller toggles the alert between content and null.
+    if (!showScrollToBottomButton && !('persistentAlert' in props)) {
+        return list;
     }
 
-    return <List {...props} showScrollToBottomButton={false} />;
+    return (
+        <div className={b('scroll-frame')}>
+            {hasAlert && (
+                <div className={b('persistent-alert', {sticky: externalScroll})}>
+                    {persistentAlert}
+                </div>
+            )}
+            {list}
+        </div>
+    );
 }
 
 function PlainMessageList<TContent extends TMessageContent = never>({
