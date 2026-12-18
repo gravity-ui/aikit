@@ -22,9 +22,11 @@ test.describe('AgentChat', {tag: '@AgentChat'}, () => {
         await expectScreenshot();
         await question.getByRole('button', {name: /Independent/}).click();
         await expect(question).toHaveCount(0);
-        await expect(
-            component.getByRole('heading', {name: 'Workspace appearance settings are ready'}),
-        ).toBeVisible();
+        const heading = component.getByRole('heading', {
+            name: 'Workspace appearance settings are ready',
+        });
+        await expect(heading).toBeVisible();
+        await expect(heading).toHaveCSS('margin-block-start', '0px');
         await expect(
             component.getByText('Each workspace gets an accent color selector.', {exact: false}),
         ).toBeVisible();
