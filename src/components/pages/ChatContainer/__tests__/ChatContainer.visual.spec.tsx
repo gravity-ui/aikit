@@ -411,7 +411,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(historyButton).toHaveAccessibleName(
             'Hide chat history. Generating responses. New responses available',
         );
-        await expect(activityDot).toHaveCount(0);
+        await expect(activityDot).toBeVisible();
         await expectScreenshot({component: example.locator('.g-aikit-chat-container')});
 
         await historyButton.click();
@@ -419,7 +419,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(historyButton).toHaveAccessibleName(
             'Show chat history. Generating responses. New responses available',
         );
-        await expect(activityDot).toHaveCount(0);
+        await expect(activityDot).toBeVisible();
         await historyButton.click();
         await expect(history.getByRole('img', {name: 'Generating a response'})).toBeVisible();
 

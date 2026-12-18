@@ -555,10 +555,12 @@ export function ChatContainer(props: ChatContainerProps) {
                 ? {
                       isGenerating: chatActivity.isGenerating,
                       hasUnread:
-                          !chatActivity.isLoading &&
                           chatActivity.hasUnread &&
                           Object.entries(chatActivity.chats).some(
-                              ([id, activity]) => id !== activeChat?.id && activity.hasUnread,
+                              ([id, activity]) =>
+                                  id !== activeChat?.id &&
+                                  !activity.isGenerating &&
+                                  activity.hasUnread,
                           ),
                   }
                 : headerProps.historyActivity,

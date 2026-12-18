@@ -170,7 +170,6 @@ export function Header(props: HeaderProps) {
             }
 
             let activityText: string | undefined;
-            let showUnreadDot = false;
             if (isHistory && historyActivity) {
                 if (historyActivity.isGenerating) {
                     activityText = t(
@@ -180,7 +179,6 @@ export function Header(props: HeaderProps) {
                     );
                 } else if (historyActivity.hasUnread) {
                     activityText = t('activity-unread');
-                    showUnreadDot = true;
                 }
             }
             const label = [
@@ -207,7 +205,7 @@ export function Header(props: HeaderProps) {
                     <Button.Icon>
                         <span className={b('action-icon')}>
                             <Icon data={IconComponent} size={iconSize} />
-                            {showUnreadDot && (
+                            {isHistory && historyActivity?.hasUnread && (
                                 <span className={b('activity')} aria-hidden>
                                     <span className={b('activity-dot')} />
                                 </span>
