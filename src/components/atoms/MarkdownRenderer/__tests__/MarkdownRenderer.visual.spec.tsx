@@ -3,7 +3,7 @@ import {expect, test} from '~playwright/core';
 import {MarkdownRenderer} from '../MarkdownRenderer';
 
 import {ExternalRuntime} from './ExternalRuntime';
-import {MarkdownRendererStories} from './helpersPlaywright';
+import {MarkdownRendererStories, WideMessageUpdates} from './helpersPlaywright';
 
 test.describe('MarkdownRenderer', {tag: '@MarkdownRenderer'}, () => {
     for (const runtime of ['external', 'builtin']) {
@@ -57,6 +57,23 @@ test.describe('MarkdownRenderer', {tag: '@MarkdownRenderer'}, () => {
         const expanded = page.locator('.wide-container .wide-content [wide-content]');
         await expect(expanded).toBeVisible();
         await expect(expanded).toHaveText('Wide block');
+    });
+
+    test('initializes wide content in later messages and streaming updates', async ({
+        mount,
+        page,
+    }) => {
+        await page.waitForLoadState('load');
+        const view = await mount(<WideMessageUpdates />);
+        await page.waitForFunction(() => 'patchAfterRender' in window);
+        await view.getByRole('button', {name: 'Add message'}).click();
+        const wrapper = view.locator('.wide-element-wrapper');
+        await expect(wrapper).toHaveText('New message');
+        await view.getByRole('button', {name: 'Update message'}).click();
+        await expect(wrapper).toHaveText('Streamed update');
+        await wrapper.hover();
+        await wrapper.locator('.wide-content-viewer').click();
+        await expect(page.locator('.wide-container .wide-content')).toHaveText('Streamed update');
     });
 
     test('should render basic markdown', async ({mount, expectScreenshot}) => {

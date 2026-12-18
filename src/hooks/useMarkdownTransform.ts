@@ -21,22 +21,13 @@ export function useMarkdownTransform(
     enableMermaid = false,
 ): MarkdownTransformResult {
     const runtime = useContext(DiplodocRuntimeContext);
-    useEffect(() => {
-        if (runtime === 'builtin') {
-            // Module evaluation installs document listeners once, even across concurrent mounts.
-            import('../markdown/diplodocRuntime.js').catch(() => {
-                // Markdown remains readable if the optional interaction script fails to load.
-            });
-        }
-    }, [runtime]);
-
     const cacheRef = useRef<Map<string, string>>(new Map());
     const prevOptionsRef = useRef<OptionsType | undefined>(options);
 
     const prevEnableMermaidRef = useRef(enableMermaid);
     const lastMdxResultRef = useRef<MarkdownTransformResult | null>(null);
 
-    return useMemo(() => {
+    const transformed = useMemo(() => {
         if (!content) {
             return {html: ''};
         }
@@ -103,4 +94,27 @@ export function useMarkdownTransform(
             return {html: ''};
         }
     }, [content, options, enableMdx, enableMermaid]);
+
+    // Only wide markup needs another document scan as the response streams.
+    const wideHtml = transformed.html.includes('wide-content') ? transformed.html : '';
+    useEffect(() => {
+        if (runtime === 'external') {
+            return undefined;
+        }
+        let active = true;
+        import('../markdown/diplodocRuntime.js')
+            .then(({patchWideContent}) => {
+                if (active && wideHtml) {
+                    patchWideContent();
+                }
+            })
+            .catch(() => {
+                // Markdown remains readable if the optional interaction script fails to load.
+            });
+        return () => {
+            active = false;
+        };
+    }, [runtime, wideHtml]);
+
+    return transformed;
 }

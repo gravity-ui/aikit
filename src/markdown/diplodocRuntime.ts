@@ -1,10 +1,12 @@
 import '@diplodoc/transform/dist/js/yfm.js';
 
-// The lazy runtime may have missed the load event that initializes wide content.
-if (
-    document.readyState === 'complete' &&
-    'patchAfterRender' in window &&
-    typeof window.patchAfterRender === 'function'
-) {
-    window.patchAfterRender();
+export function patchWideContent() {
+    // Before load, Diplodoc's own load listener handles the first pass.
+    if (
+        document.readyState === 'complete' &&
+        'patchAfterRender' in window &&
+        typeof window.patchAfterRender === 'function'
+    ) {
+        window.patchAfterRender();
+    }
 }
