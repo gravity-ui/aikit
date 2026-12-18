@@ -11,6 +11,18 @@ test.describe('MarkdownRenderer', {tag: '@MarkdownRenderer'}, () => {
         await expectScreenshot();
     });
 
+    test('should render the HTML supplied through extraProps', async ({mount}) => {
+        const component = await mount(
+            <MarkdownRendererStories.Playground
+                content="Default markdown"
+                extraProps={{dangerouslySetInnerHTML: {__html: '<p>Custom HTML</p>'}}}
+            />,
+        );
+
+        await expect(component.getByText('Custom HTML', {exact: true})).toBeVisible();
+        await expect(component.getByText('Default markdown', {exact: true})).toHaveCount(0);
+    });
+
     test('should render with transform options and custom plugin', async ({
         mount,
         expectScreenshot,

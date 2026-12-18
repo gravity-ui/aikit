@@ -101,6 +101,10 @@ function MarkdownRendererComponent({
 
     useMermaid(containerRef, htmlParts, openLinksInNewTab, mermaidOptions);
 
+    const hasHtmlOverride =
+        extraProps !== undefined &&
+        Object.prototype.propertyIsEnumerable.call(extraProps, 'dangerouslySetInnerHTML');
+
     return (
         <Fragment>
             <div
@@ -109,9 +113,11 @@ function MarkdownRendererComponent({
                 data-qa={qa}
                 {...extraProps}
             >
-                {htmlParts.map((html, index) =>
-                    html ? <MarkdownBlock key={index} html={html} /> : null,
-                )}
+                {hasHtmlOverride
+                    ? null
+                    : htmlParts.map((html, index) =>
+                          html ? <MarkdownBlock key={index} html={html} /> : null,
+                      )}
             </div>
             {enableMdx ? (
                 <MdxPortals
