@@ -26,6 +26,20 @@ $block: '.#{variables.$ns}message-list';
         align-self: stretch;
     }
 
+    &__persistent-alert {
+        flex: none;
+        min-width: 0;
+        padding: var(--g-aikit-message-list-alert-padding, var(--g-spacing-2) 0);
+        overflow-wrap: anywhere;
+
+        &_sticky {
+            position: sticky;
+            inset-block-start: 0;
+            z-index: 1;
+            background: var(--g-color-base-background);
+        }
+    }
+
     &__scroll-frame &__scroll-to-bottom {
         position: absolute;
         inset-block-end: var(--g-spacing-3);

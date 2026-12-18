@@ -1,16 +1,15 @@
-import {useContext, useEffect, useMemo, useRef} from 'react';
+import {useMemo, useRef} from 'react';
 
 import {isWithMdxArtifacts} from '@diplodoc/mdx-extension';
 import type {MdxArtifacts} from '@diplodoc/mdx-extension';
 import transform from '@diplodoc/transform';
 import {OptionsType} from '@diplodoc/transform/lib/typings';
 
-import {DiplodocRuntimeContext} from '../markdown/MarkdownProvider';
 import {areOptionsEqual, mergeMarkdownTransformOptions} from '../utils/markdownUtils';
 import {parseMarkdownIntoBlocks} from '../utils/parse-blocks';
 
 export interface MarkdownTransformResult {
-    html: string;
+    htmlParts: string[];
     mdxArtifacts?: MdxArtifacts;
 }
 
@@ -20,16 +19,15 @@ export function useMarkdownTransform(
     enableMdx = false,
     enableMermaid = false,
 ): MarkdownTransformResult {
-    const runtime = useContext(DiplodocRuntimeContext);
     const cacheRef = useRef<Map<string, string>>(new Map());
     const prevOptionsRef = useRef<OptionsType | undefined>(options);
 
     const prevEnableMermaidRef = useRef(enableMermaid);
     const lastMdxResultRef = useRef<MarkdownTransformResult | null>(null);
 
-    const transformed = useMemo(() => {
+    return useMemo(() => {
         if (!content) {
-            return {html: ''};
+            return {htmlParts: []};
         }
 
         const optionsChanged = !areOptionsEqual(prevOptionsRef.current, options);
@@ -51,7 +49,7 @@ export function useMarkdownTransform(
                 isWithMdxArtifacts(result);
 
                 const mdxResult: MarkdownTransformResult = {
-                    html: result.html ?? '',
+                    htmlParts: result.html ? [result.html] : [],
                     mdxArtifacts: result.mdxArtifacts,
                 };
 
@@ -59,7 +57,7 @@ export function useMarkdownTransform(
 
                 return mdxResult;
             } catch {
-                return lastMdxResultRef.current ?? {html: ''};
+                return lastMdxResultRef.current ?? {htmlParts: []};
             }
         }
 
@@ -89,32 +87,9 @@ export function useMarkdownTransform(
                 }
             }
 
-            return {html: htmlParts.join('')};
+            return {htmlParts};
         } catch {
-            return {html: ''};
+            return {htmlParts: []};
         }
     }, [content, options, enableMdx, enableMermaid]);
-
-    // Only wide markup needs another document scan as the response streams.
-    const wideHtml = transformed.html.includes('wide-content') ? transformed.html : '';
-    useEffect(() => {
-        if (runtime === 'external') {
-            return undefined;
-        }
-        let active = true;
-        import('../markdown/diplodocRuntime.js')
-            .then(({patchWideContent}) => {
-                if (active && wideHtml) {
-                    patchWideContent();
-                }
-            })
-            .catch(() => {
-                // Markdown remains readable if the optional interaction script fails to load.
-            });
-        return () => {
-            active = false;
-        };
-    }, [runtime, wideHtml]);
-
-    return transformed;
 }

@@ -7,6 +7,7 @@ import type {
     OptionsType,
 } from '@diplodoc/transform/lib/typings';
 
+import {useDiplodocRuntime} from '../../../hooks/useDiplodocRuntime';
 import {useMarkdownTransform} from '../../../hooks/useMarkdownTransform';
 import {useMermaid} from '../../../hooks/useMermaid';
 import {useRemend} from '../../../hooks/useRemend';
@@ -21,6 +22,7 @@ export type {
     MermaidOptions,
 } from '../../../markdown/types';
 
+import {MarkdownBlock} from './MarkdownBlock';
 import {MdxPortals} from './MdxPortals';
 
 import './MarkdownRenderer.scss';
@@ -91,14 +93,19 @@ function MarkdownRendererComponent({
     }, [openLinksInNewTab, transformOptions, enableMdx, mdxTagNames]);
 
     const containerRef = useRef<HTMLDivElement | null>(null);
-    const {html, mdxArtifacts} = useMarkdownTransform(
+    const {htmlParts, mdxArtifacts} = useMarkdownTransform(
         closedContent,
         finalTransformOptions,
         enableMdx,
         Boolean(mermaidOptions),
     );
+    useDiplodocRuntime(containerRef);
 
-    useMermaid(containerRef, html, openLinksInNewTab, mermaidOptions);
+    useMermaid(containerRef, htmlParts, openLinksInNewTab, mermaidOptions);
+
+    const hasHtmlOverride =
+        extraProps !== undefined &&
+        Object.prototype.propertyIsEnumerable.call(extraProps, 'dangerouslySetInnerHTML');
 
     return (
         <Fragment>
@@ -106,13 +113,18 @@ function MarkdownRendererComponent({
                 ref={containerRef}
                 className={b(null, [className, 'yfm'])}
                 data-qa={qa}
-                dangerouslySetInnerHTML={{__html: html}}
                 {...extraProps}
-            />
+            >
+                {hasHtmlOverride
+                    ? null
+                    : htmlParts.map((html, index) =>
+                          html ? <MarkdownBlock key={index} html={html} /> : null,
+                      )}
+            </div>
             {enableMdx ? (
                 <MdxPortals
                     refCtr={containerRef}
-                    html={html}
+                    html={htmlParts[0] ?? ''}
                     components={mdxComponents}
                     mdxArtifacts={mdxArtifacts}
                     nonce={mdxNonce}

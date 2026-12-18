@@ -11,6 +11,16 @@ $block: '.#{variables.$ns}markdown-renderer';
     max-width: 100%;
     min-width: 0;
 
+    // Preserve this diplodoc style rule
+    // https://github.com/diplodoc-platform/transform/blob/master/src/scss/_common.scss#L37-L43
+    > :first-child > :first-child:not(h2, h3, h4, h5, h6) {
+        margin-top: 0;
+    }
+
+    > :last-child > :last-child {
+        margin-bottom: 0;
+    }
+
     &__mermaid {
         max-width: 100%;
         min-width: 0;

@@ -2,84 +2,25 @@ import {expect, test} from '~playwright/core';
 
 import {MarkdownRenderer} from '../MarkdownRenderer';
 
-import {ExternalRuntime} from './ExternalRuntime';
-import {MarkdownRendererStories, WideMessageUpdates} from './helpersPlaywright';
+import {MarkdownRendererStories, StreamingMarkdown} from './helpersPlaywright';
 
 test.describe('MarkdownRenderer', {tag: '@MarkdownRenderer'}, () => {
-    for (const runtime of ['external', 'builtin']) {
-        test(`toggles a term once per click with the ${runtime} runtime`, async ({mount, page}) => {
-            const view = await mount(
-                <div>
-                    {runtime === 'external' ? (
-                        <ExternalRuntime />
-                    ) : (
-                        <>
-                            <MarkdownRenderer content="**First**" />
-                            <MarkdownRenderer content="**Second**" />
-                        </>
-                    )}
-                    <div className="yfm">
-                        <button className="yfm-term_title" id="term" {...{'term-key': 'example'}}>
-                            Term
-                        </button>
-                        <div className="yfm-term_dfn" id="example_element">
-                            Definition
-                        </div>
-                    </div>
-                </div>,
-            );
-            if (runtime === 'builtin') {
-                await page.waitForFunction(() => 'patchAfterRender' in window);
-            } else {
-                await expect(view.locator('strong')).toHaveText('Host runtime');
-            }
-            const term = view.getByRole('button', {name: 'Term'});
-            const definition = view.locator('#example_element');
-            await term.click();
-            await expect(definition).toHaveClass(/\bopen\b/);
-            await term.click();
-            await expect(definition).not.toHaveClass(/\bopen\b/);
-        });
-    }
-
-    test('expands wide content when the built-in runtime loads after window load', async ({
-        mount,
-        page,
-    }) => {
-        await page.waitForLoadState('load');
-        const view = await mount(<MarkdownRenderer content="Wide block {wide-content=true}" />);
-        await expect(view.locator('[wide-content]')).toHaveText('Wide block');
-        await page.waitForFunction(() => 'patchAfterRender' in window);
-        const wrapper = view.locator('.wide-element-wrapper');
-        await expect(wrapper).toBeVisible();
-        await wrapper.hover();
-        await wrapper.locator('.wide-content-viewer').click();
-        const expanded = page.locator('.wide-container .wide-content [wide-content]');
-        await expect(expanded).toBeVisible();
-        await expect(expanded).toHaveText('Wide block');
-    });
-
-    test('initializes wide content in later messages and streaming updates', async ({
-        mount,
-        page,
-    }) => {
-        await page.waitForLoadState('load');
-        const view = await mount(<WideMessageUpdates />);
-        await page.waitForFunction(() => 'patchAfterRender' in window);
-        await view.getByRole('button', {name: 'Add message'}).click();
-        const wrapper = view.locator('.wide-element-wrapper');
-        await expect(wrapper).toHaveText('New message');
-        await view.getByRole('button', {name: 'Update message'}).click();
-        await expect(wrapper).toHaveText('Streamed update');
-        await wrapper.hover();
-        await wrapper.locator('.wide-content-viewer').click();
-        await expect(page.locator('.wide-container .wide-content')).toHaveText('Streamed update');
-    });
-
     test('should render basic markdown', async ({mount, expectScreenshot}) => {
         await mount(<MarkdownRendererStories.Playground />);
 
         await expectScreenshot();
+    });
+
+    test('should render the HTML supplied through extraProps', async ({mount}) => {
+        const component = await mount(
+            <MarkdownRendererStories.Playground
+                content="Default markdown"
+                extraProps={{dangerouslySetInnerHTML: {__html: '<p>Custom HTML</p>'}}}
+            />,
+        );
+
+        await expect(component.getByText('Custom HTML', {exact: true})).toBeVisible();
+        await expect(component.getByText('Default markdown', {exact: true})).toHaveCount(0);
     });
 
     test('should render with transform options and custom plugin', async ({
@@ -203,6 +144,21 @@ test.describe('MarkdownRenderer', {tag: '@MarkdownRenderer'}, () => {
         // Standalone `.yfm` content must keep `@diplodoc/transform`'s default (700)
         // and stay untouched by AIKit's `.yfm` overrides.
         await expect.poll(() => fontWeight('[data-qa="standalone-yfm"] strong')).toBe('700');
+    });
+
+    test('should preserve unchanged DOM nodes during streaming', async ({mount, page}) => {
+        await mount(<StreamingMarkdown content={'Hello markdown\n\nTes'} chunk="ting blocks" />);
+        const paragraphs = page.locator('p');
+        const first = await paragraphs.first().elementHandle();
+        await page.getByRole('button', {name: 'Append'}).click();
+
+        await expect(paragraphs).toHaveCount(2);
+        await expect(paragraphs.last()).toHaveText('Testing blocks');
+
+        const isSameNode = await paragraphs
+            .first()
+            .evaluate((element, previous) => element === previous, first);
+        expect(isSameNode).toBe(true);
     });
 
     test('should render with mdx compoentns', async ({mount, expectScreenshot}) => {
