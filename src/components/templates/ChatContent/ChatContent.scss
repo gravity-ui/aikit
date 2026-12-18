@@ -15,6 +15,9 @@ $block: '.#{variables.$ns}chat-content';
     align-self: stretch;
 
     &__message-list-container {
+        --g-aikit-message-list-alert-padding: var(--g-spacing-2)
+            var(--g-aikit-chat-content-message-list-inline-padding);
+
         display: flex;
         flex-direction: column;
         align-items: flex-start;
