@@ -29,6 +29,20 @@ test.describe('ChatContentV2', {tag: '@ChatContentV2'}, () => {
         await expect(link).toBeInViewport();
     });
 
+    test('preserves the message near the bottom when hiding a taller alert', async ({mount}) => {
+        const view = await mount(<PersistentAlertToggle external />);
+        const viewport = view.locator('.g-aikit-chat-content-v2__viewport');
+        await viewport.evaluate((el) => el.scrollTo({top: el.scrollHeight - el.clientHeight - 36}));
+        await expect(view.getByRole('button', {name: 'Scroll to bottom'})).toBeVisible();
+        const message = view.getByText('Message 27', {exact: true});
+        await expect(message).toBeInViewport();
+        const messageTop = () => message.evaluate((el) => el.getBoundingClientRect().top);
+        const initialTop = await messageTop();
+        await view.getByRole('button', {name: 'Hide alert'}).click();
+        await expect(view.getByRole('link', {name: 'About AIKit'})).toHaveCount(0);
+        await expect.poll(messageTop).toBeCloseTo(initialTop, 0);
+    });
+
     test('should preserve viewport and focus during history disclosure', async ({mount}) => {
         const component = await mount(<ChatContentV2Stories.Playground />);
         const viewport = component.locator('.g-aikit-chat-content-v2__viewport');

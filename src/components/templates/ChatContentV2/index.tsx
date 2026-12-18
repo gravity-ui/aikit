@@ -37,6 +37,7 @@ export function ChatContentV2({
     const footer = useRef<HTMLDivElement>(null);
     const following = useRef(true);
     const scrollTarget = useRef<number>();
+    const lastScrollTop = useRef(0);
     const previous = useRef({historyKey, height: 0, alertHeight: 0});
     const [scrolled, setScrolled] = useState(false);
     const [away, setAway] = useState(false);
@@ -46,6 +47,7 @@ export function ChatContentV2({
         if (!el) {
             return;
         }
+        lastScrollTop.current = el.scrollTop;
         setScrolled(el.scrollTop > 0);
         setAway(el.scrollHeight - el.clientHeight - el.scrollTop > 24);
     }, []);
@@ -106,11 +108,11 @@ export function ChatContentV2({
             el.scrollTop += el.scrollHeight - previous.current.height;
         } else if (
             !following.current &&
-            el.scrollTop > 0 &&
+            lastScrollTop.current > 0 &&
             alertHeight !== previous.current.alertHeight
         ) {
-            // Only the notice above the reader moves the transcript. A streaming tail can grow too.
-            el.scrollTop += alertHeight - previous.current.alertHeight;
+            // Removing the notice can clamp the live scrollTop before this layout effect runs.
+            el.scrollTop = lastScrollTop.current + alertHeight - previous.current.alertHeight;
         } else {
             followToBottom();
         }
