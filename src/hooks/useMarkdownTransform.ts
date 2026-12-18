@@ -10,7 +10,7 @@ import {areOptionsEqual, mergeMarkdownTransformOptions} from '../utils/markdownU
 import {parseMarkdownIntoBlocks} from '../utils/parse-blocks';
 
 export interface MarkdownTransformResult {
-    html: string;
+    htmlParts: string[];
     mdxArtifacts?: MdxArtifacts;
 }
 
@@ -28,7 +28,7 @@ export function useMarkdownTransform(
 
     return useMemo(() => {
         if (!content) {
-            return {html: ''};
+            return {htmlParts: []};
         }
 
         const optionsChanged = !areOptionsEqual(prevOptionsRef.current, options);
@@ -50,7 +50,7 @@ export function useMarkdownTransform(
                 isWithMdxArtifacts(result);
 
                 const mdxResult: MarkdownTransformResult = {
-                    html: result.html ?? '',
+                    htmlParts: result.html ? [result.html] : [],
                     mdxArtifacts: result.mdxArtifacts,
                 };
 
@@ -58,7 +58,7 @@ export function useMarkdownTransform(
 
                 return mdxResult;
             } catch {
-                return lastMdxResultRef.current ?? {html: ''};
+                return lastMdxResultRef.current ?? {htmlParts: []};
             }
         }
 
@@ -88,9 +88,9 @@ export function useMarkdownTransform(
                 }
             }
 
-            return {html: htmlParts.join('')};
+            return {htmlParts};
         } catch {
-            return {html: ''};
+            return {htmlParts: []};
         }
     }, [content, options, enableMdx, enableMermaid]);
 }

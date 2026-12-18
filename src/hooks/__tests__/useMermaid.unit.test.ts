@@ -10,6 +10,8 @@ jest.mock('uuid', () => ({v4: () => 'diagram-id'}));
 
 const html = `<div class="${MARKDOWN_MERMAID_CLASS}"><pre><code>graph TD; A--&gt;B</code></pre></div>`;
 
+const initialParts = [html];
+
 describe('Mermaid opt-in and cached rendering', () => {
     beforeEach(() => {
         jest.useFakeTimers();
@@ -31,14 +33,14 @@ describe('Mermaid opt-in and cached rendering', () => {
             ({content, mermaidOptions}) => {
                 // Simulate React replacing the message HTML during a commit.
                 useLayoutEffect(() => {
-                    containerRef.current.innerHTML = content;
+                    containerRef.current.innerHTML = content.join('');
                 }, [content]);
                 useMermaid(containerRef, content, false, mermaidOptions);
                 useLayoutEffect(() => {
                     onLayout(containerRef.current.querySelector('svg'));
                 }, [content, mermaidOptions]);
             },
-            {initialProps: {content: html, mermaidOptions: options}},
+            {initialProps: {content: initialParts, mermaidOptions: options}},
         );
         return {...hook, container: containerRef.current, onLayout};
     }
@@ -62,7 +64,7 @@ describe('Mermaid opt-in and cached rendering', () => {
         });
         expect(container.querySelector('svg')).not.toBeNull();
 
-        rerender({content: `${html}<p>More text</p>`, mermaidOptions: options});
+        rerender({content: [html, '<p>More text</p>'], mermaidOptions: options});
 
         expect(onLayout).toHaveBeenLastCalledWith(expect.any(SVGSVGElement));
         expect(container.querySelector('pre')?.hidden).toBe(true);
@@ -78,13 +80,13 @@ describe('Mermaid opt-in and cached rendering', () => {
         expect(container.querySelector('svg')).toBeNull();
         expect(options.load).not.toHaveBeenCalled();
 
-        rerender({content: html, mermaidOptions: options});
+        rerender({content: initialParts, mermaidOptions: options});
         await act(async () => {
             jest.advanceTimersByTime(150);
         });
         expect(container.querySelector('svg')).not.toBeNull();
 
-        rerender({content: html, mermaidOptions: undefined});
+        rerender({content: initialParts, mermaidOptions: undefined});
         expect(container.querySelector('svg')).toBeNull();
         expect(container.querySelector('pre')?.hidden).toBe(false);
     });
@@ -102,7 +104,7 @@ describe('Mermaid opt-in and cached rendering', () => {
         await act(async () => {
             jest.advanceTimersByTime(150);
         });
-        rerender({content: html, mermaidOptions: undefined});
+        rerender({content: initialParts, mermaidOptions: undefined});
         await act(async () => {
             resolveLoad({default: renderer});
         });
