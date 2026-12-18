@@ -357,6 +357,25 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(startChat).toHaveCount(0);
     });
 
+    test('should keep the history dot hidden for the selected chat', async ({mount}) => {
+        const example = await mount(<ChatContainerStories.BackgroundActivity />);
+        const history = example.getByRole('button', {name: /^History/});
+        const dot = example.locator('.g-aikit-header__activity-dot');
+
+        await example.getByRole('button', {name: 'Start in selected chat'}).click();
+        await expect(history).toHaveAccessibleName('History. Generating a response');
+        await expect(dot).toHaveCount(0);
+
+        await example.getByRole('button', {name: 'Hide panel'}).click();
+        await example.getByRole('button', {name: 'Finish chat 1'}).click();
+        await expect(example.getByText('Response 1 is ready.')).toHaveCount(1);
+        await expect(dot).toHaveCount(0);
+
+        await example.getByRole('button', {name: 'Show panel'}).click();
+        await expect(history).toHaveAccessibleName('History');
+        await expect(dot).toHaveCount(0);
+    });
+
     test('should show activity and pins in the adaptive history example', async ({
         mount,
         page,
@@ -410,7 +429,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await expect(historyButton).toHaveAccessibleName(
             'Hide chat history. Generating a response',
         );
-        await expect(activityDot).toBeVisible();
+        await expect(activityDot).toHaveCount(0);
 
         await example.getByRole('button', {name: 'Finish background response'}).click();
         await expect(history.getByRole('img', {name: 'Generating a response'})).toBeHidden();

@@ -551,7 +551,19 @@ export function ChatContainer(props: ChatContainerProps) {
 
         return {
             ...headerProps,
-            historyActivity: props.chatActivity ? chatActivity : headerProps.historyActivity,
+            historyActivity: props.chatActivity
+                ? {
+                      isGenerating: chatActivity.isGenerating,
+                      hasUnread:
+                          chatActivity.hasUnread &&
+                          Object.entries(chatActivity.chats).some(
+                              ([id, activity]) =>
+                                  id !== activeChat?.id &&
+                                  !activity.isGenerating &&
+                                  activity.hasUnread,
+                          ),
+                  }
+                : headerProps.historyActivity,
             title: headerTitle,
             showTitle,
             baseActions: moveNewChatToHistory
@@ -588,6 +600,7 @@ export function ChatContainer(props: ChatContainerProps) {
     }, [
         headerTitle,
         props.chatActivity,
+        activeChat?.id,
         chatActivity,
         showTitle,
         canUseHistorySidebar,
