@@ -7,6 +7,7 @@ import type {
     OptionsType,
 } from '@diplodoc/transform/lib/typings';
 
+import {useDiplodocRuntime} from '../../../hooks/useDiplodocRuntime';
 import {useMarkdownTransform} from '../../../hooks/useMarkdownTransform';
 import {useMermaid} from '../../../hooks/useMermaid';
 import {useRemend} from '../../../hooks/useRemend';
@@ -98,6 +99,7 @@ function MarkdownRendererComponent({
         enableMdx,
         Boolean(mermaidOptions),
     );
+    useDiplodocRuntime(containerRef);
 
     useMermaid(containerRef, htmlParts, openLinksInNewTab, mermaidOptions);
 
