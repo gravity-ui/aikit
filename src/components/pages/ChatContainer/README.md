@@ -1063,6 +1063,20 @@ alignment: {
 }
 ```
 
+## Persistent chat alert
+
+Set `messageListConfig.persistentAlert` to display a notice above the scrolling messages in the
+active chat. To hide the notice temporarily, keep the prop and pass `null`. Removing the prop
+when the scroll-to-bottom button is disabled remounts the list and can reset the reading position.
+
+```tsx
+<ChatContainer
+  messages={messages}
+  onSendMessage={handleSendMessage}
+  messageListConfig={{persistentAlert: showNotice ? chatNotice : null}}
+/>
+```
+
 ## Automatic message scrolling
 
 Set `autoScroll={false}` on `ChatContainer` to turn off automatic following in its message
