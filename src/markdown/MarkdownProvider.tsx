@@ -8,14 +8,23 @@ export const MarkdownContext = createContext<ComponentType<MarkdownRendererProps
     undefined,
 );
 
+export const DiplodocRuntimeContext = createContext<'builtin' | 'external'>('builtin');
+
 export interface MarkdownProviderProps {
+    /** Use external when the host already installs document-wide Diplodoc handlers. */
+    diplodocRuntime?: 'builtin' | 'external';
     renderer: ComponentType<MarkdownRendererProps>;
     children: ReactNode;
 }
 
 /** Supplies a renderer to all Markdown content in the chat subtree. */
-export function MarkdownProvider({renderer, children}: MarkdownProviderProps) {
-    return <MarkdownContext.Provider value={renderer}>{children}</MarkdownContext.Provider>;
+export function MarkdownProvider({renderer, children, diplodocRuntime}: MarkdownProviderProps) {
+    const inheritedRuntime = useContext(DiplodocRuntimeContext);
+    return (
+        <DiplodocRuntimeContext.Provider value={diplodocRuntime ?? inheritedRuntime}>
+            <MarkdownContext.Provider value={renderer}>{children}</MarkdownContext.Provider>
+        </DiplodocRuntimeContext.Provider>
+    );
 }
 
 /** Internal rendering slot; the custom-markdown entry deliberately has no built-in renderer. */

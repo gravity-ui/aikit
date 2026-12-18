@@ -3,7 +3,6 @@ import {useMemo, useRef} from 'react';
 import {isWithMdxArtifacts} from '@diplodoc/mdx-extension';
 import type {MdxArtifacts} from '@diplodoc/mdx-extension';
 import transform from '@diplodoc/transform';
-import '@diplodoc/transform/dist/js/yfm.js';
 import {OptionsType} from '@diplodoc/transform/lib/typings';
 
 import {areOptionsEqual, mergeMarkdownTransformOptions} from '../utils/markdownUtils';
