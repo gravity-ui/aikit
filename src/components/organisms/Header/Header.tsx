@@ -286,7 +286,7 @@ export function Header(props: HeaderProps) {
                     <Button.Icon>
                         <span className={b('action-icon')}>
                             <Icon data={IconComponent} size={iconSize} />
-                            {activityText && (
+                            {isHistory && historyActivity?.hasUnread && (
                                 <span className={b('activity')} aria-hidden>
                                     <span className={b('activity-dot')} />
                                 </span>
