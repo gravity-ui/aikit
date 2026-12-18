@@ -9,7 +9,7 @@ import {useMermaid} from '../useMermaid';
 jest.mock('uuid', () => ({v4: () => 'diagram-id'}));
 
 function ServerHookProbe({options}: {options?: MermaidOptions}) {
-    useMermaid({current: null}, '', false, options);
+    useMermaid({current: null}, [], false, options);
     return null;
 }
 

@@ -11,7 +11,7 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 
 export function useMermaid(
     containerRef: RefObject<HTMLDivElement | null>,
-    html: string,
+    htmlParts: readonly string[],
     openLinksInNewTab = false,
     mermaidOptions?: MermaidOptions,
 ) {
@@ -103,5 +103,5 @@ export function useMermaid(
             window.clearTimeout(timeout);
             cleanups.forEach((cleanup) => cleanup());
         };
-    }, [containerRef, html, theme, openLinksInNewTab, load, cache]);
+    }, [containerRef, htmlParts, theme, openLinksInNewTab, load, cache]);
 }
