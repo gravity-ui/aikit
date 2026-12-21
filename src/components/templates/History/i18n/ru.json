@@ -22,5 +22,6 @@
   "action-pin": "Закрепить чат",
   "action-unpin": "Открепить чат",
   "activity-generating": "Формируется ответ",
+  "activity-action-required": "Ожидается ваше действие",
   "activity-unread": "Есть новые ответы"
 }

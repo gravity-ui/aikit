@@ -22,5 +22,6 @@
   "action-pin": "Pin chat",
   "action-unpin": "Unpin chat",
   "activity-generating": "Generating a response",
+  "activity-action-required": "Waiting for your action",
   "activity-unread": "New responses available"
 }

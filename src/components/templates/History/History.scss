@@ -73,7 +73,7 @@ $block: '.#{variables.$ns}history';
             margin-inline-end: var(--g-spacing-1);
         }
 
-        #{$block}__activity-slot_unread {
+        #{$block}__activity-slot_dot {
             order: 0;
         }
 
@@ -205,7 +205,7 @@ $block: '.#{variables.$ns}history';
         align-items: center;
         justify-content: center;
 
-        &_unread {
+        &_dot {
             order: -2;
         }
     }
@@ -214,12 +214,16 @@ $block: '.#{variables.$ns}history';
         order: -1;
     }
 
-    &__unread-dot {
+    &__activity-dot {
         display: block;
         width: 8px;
         height: 8px;
         border-radius: 50%;
         background: var(--g-color-text-info);
+
+        &_action-required {
+            background: var(--g-color-base-warning-heavy);
+        }
     }
 
     &__chat-content,
