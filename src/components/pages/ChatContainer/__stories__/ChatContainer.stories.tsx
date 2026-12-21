@@ -37,6 +37,7 @@ export {
     AdaptiveEmptyHistory,
     AdaptiveHistory,
     HistoryActionRequired,
+    ChatDrafts,
 } from './parts/adaptiveHistory';
 
 export {

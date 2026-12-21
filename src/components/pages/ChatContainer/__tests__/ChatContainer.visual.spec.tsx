@@ -1388,3 +1388,45 @@ test(
         await expect(generating).toBeVisible();
     },
 );
+
+test(
+    'keeps independent drafts for saved chats and New chat',
+    {tag: '@ChatContainer'},
+    async ({mount, page}) => {
+        await page.setViewportSize({width: 1200, height: 800});
+        const story = await mount(
+            <ChatContainerStories.ChatDrafts
+                promptInputProps={{
+                    bodyProps: {autoFocusOnNewChat: false, autoFocusOnChatSelect: false},
+                }}
+            />,
+        );
+        const history = story.getByRole('complementary', {name: 'Chat history'});
+        const first = history.getByText('Thanks for explaining quantum entanglement!');
+        const second = history.getByText('That was a beautiful poem about autumn.');
+        const newChat = history.getByRole('button', {name: 'New chat'});
+        const input = story.locator('textarea').first();
+
+        await input.fill('  unsent new chat  ');
+        await first.click();
+        await expect(input).toHaveValue('');
+        await input.fill('first draft');
+        await second.click();
+        await expect(input).toHaveValue('');
+        await input.fill('second draft');
+        await newChat.click();
+        await expect(input).toHaveValue('  unsent new chat  ');
+        await input.press('Enter');
+        await expect(history.getByText('unsent new chat')).toBeVisible();
+        await newChat.click();
+        await expect(input).toHaveValue('');
+        await first.click();
+        await expect(input).toHaveValue('first draft');
+        await input.press('Enter');
+        await expect(input).toHaveValue('');
+        await second.click();
+        await expect(input).toHaveValue('second draft');
+        await first.click();
+        await expect(input).toHaveValue('');
+    },
+);
