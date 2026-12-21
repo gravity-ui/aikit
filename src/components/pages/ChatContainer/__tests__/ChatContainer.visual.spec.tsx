@@ -1396,3 +1396,36 @@ test.describe('ChatContainer mobile playground', {tag: '@ChatContainer'}, () => 
         await expect(page.getByText('helps with everyday cloud tasks')).toBeVisible();
     });
 });
+
+test(
+    'History keeps the action indicator until the last request is resolved',
+    {tag: '@ChatContainer'},
+    async ({mount, page}) => {
+        await page.setViewportSize({width: 1440, height: 900});
+        const story = await mount(<ChatContainerStories.HistoryActionRequired />);
+        const history = story.getByRole('complementary', {name: 'Chat history'});
+        const waiting = history.getByRole('img', {name: 'Waiting for your action'});
+        const unread = history.getByRole('img', {name: 'New responses available'});
+        const generating = history.getByRole('img', {name: 'Generating a response'});
+        await expect(waiting).toBeVisible();
+        await expect(unread).toBeVisible();
+        await expect(generating).toBeVisible();
+        await history.evaluate((element) => {
+            element.style.setProperty('--g-color-base-warning-heavy', 'rgb(250, 210, 40)');
+        });
+        await expect(waiting).toHaveCSS('background-color', 'rgb(250, 210, 40)');
+        await expect(unread).not.toHaveCSS('background-color', 'rgb(250, 210, 40)');
+        await waiting.click();
+        await story.getByRole('switch', {name: 'First confirmation pending'}).press('Space');
+        await expect(waiting).toBeVisible();
+        await story.getByRole('switch', {name: 'Second confirmation pending'}).press('Space');
+        await expect(waiting).toHaveCount(0);
+        const pause = story.getByRole('switch', {name: 'Pause generation for approval'});
+        await pause.press('Space');
+        await expect(waiting).toBeVisible();
+        await expect(generating).toHaveCount(0);
+        await pause.press('Space');
+        await expect(waiting).toHaveCount(0);
+        await expect(generating).toBeVisible();
+    },
+);

@@ -60,6 +60,8 @@ export interface HistoryListProps extends QAProps, DOMProps {
     chats: ChatType[];
     /** Shared account-scoped activity store. Opening history never acknowledges responses. */
     activityStore?: ChatActivityStore;
+    /** IDs of chats with at least one unanswered request for user action. */
+    actionRequiredChatIds?: readonly string[];
     /** Keep existing rows stable within their pin/date group while a popup is open. */
     preserveOrder?: boolean;
     /** Controlled pinned identifiers. Omit to disable pinning. */
@@ -137,6 +139,7 @@ export function HistoryList(props: HistoryListProps) {
         chats,
         inline = false,
         activityStore,
+        actionRequiredChatIds,
         preserveOrder = false,
         selectedChat,
         pinnedChatIds,
@@ -492,6 +495,7 @@ export function HistoryList(props: HistoryListProps) {
                 chat={item}
                 activity={activity.chats[item.id]}
                 showActivity={Boolean(activityStore)}
+                actionRequired={actionRequiredChatIds?.includes(item.id)}
                 showActions={showActions}
                 pinned={pinnedChatIds?.includes(item.id)}
                 onPinnedChange={pinnedChatIds === undefined ? undefined : onPinnedChange}
