@@ -204,6 +204,7 @@ are independent, so results from an old account cannot update the new store.
 | `modal`                    | `boolean`                                   | -        | `true`              | Keep the keyboard focus inside the desktop popup                                                                                   |
 | `toolbarAction`            | `React.ReactNode`                           | -        | -                   | Optional action beside the search field                                                                                            |
 | `initialFocus`             | `PopupProps['initialFocus']`                | -        | -                   | Element to focus when the desktop popup opens                                                                                      |
+| `actionRequiredChatIds`    | `readonly string[]`                         | -        | -                   | Chats with unanswered requests. A yellow dot takes priority over generation and unread indicators.                                 |
 | `activityStore`            | `ChatActivityStore`                         | -        | -                   | Shared activity and deletion cleanup.                                                                                              |
 | `preserveOrder`            | `boolean`                                   | -        | `false`             | Keep existing row order within pin/date groups. History enables it while open with activityStore; explicit false takes precedence. |
 

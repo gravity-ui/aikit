@@ -987,6 +987,19 @@ Override History component props (grouping, search, etc.):
 />
 ```
 
+Pass `historyProps.actionRequiredChatIds` to mark chats that need user input. Derive the IDs
+from pending requests across all chats. Keep each ID until its last request is answered or
+cancelled. Opening a chat does not dismiss the yellow dot. It takes precedence over the spinner
+and the blue unread dot in history rows, without changing the activity store or header indicator.
+This works without `chatActivity`.
+
+```tsx
+<ChatContainer
+  {...props}
+  historyProps={{actionRequiredChatIds: pendingConfirmations.map(({chatId}) => chatId)}}
+/>
+```
+
 Pass `onOpenChange` to observe when the history popup opens or closes. Your handler runs before the internal state update, so the internal popup behavior is preserved:
 
 ```tsx

@@ -255,6 +255,27 @@ test.describe('History', {tag: '@History'}, () => {
 test.describe('History mobile', {tag: '@History'}, () => {
     test.use({viewport: {width: 375, height: 700}});
 
+    test('Mobile history updates pending actions without an activity store', async ({
+        mount,
+        page,
+    }) => {
+        const chats = [{id: 'approval', name: 'Deployment', createTime: '2026-01-15T12:00:00Z'}];
+        const history = await mount(<HistoryStories.MobileSheet chats={chats} />);
+        const sheet = page.locator('[data-qa="history-sheet"]');
+        const waiting = sheet.getByRole('img', {name: 'Waiting for your action'});
+        await expect(sheet.getByText('Deployment')).toBeVisible();
+        await expect(waiting).toHaveCount(0);
+        await history.update(
+            <HistoryStories.MobileSheet chats={chats} actionRequiredChatIds={['approval']} />,
+        );
+        await expect(waiting).toBeVisible();
+        await history.update(
+            <HistoryStories.MobileSheet chats={chats} actionRequiredChatIds={[]} />,
+        );
+        await expect(waiting).toHaveCount(0);
+        await expect(sheet.getByText('Deployment')).toBeVisible();
+    });
+
     test('should render in a sheet in mobile mode', async ({mount, page, expectScreenshot}) => {
         await mount(<HistoryStories.MobileSheet />);
 

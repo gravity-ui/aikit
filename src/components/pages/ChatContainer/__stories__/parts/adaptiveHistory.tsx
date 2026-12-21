@@ -38,6 +38,17 @@ export const AdaptiveEmptyHistory: Story = {
     ),
 };
 
+function createExampleActivity() {
+    const activityStore = createChatActivityStore({accountId: 'storybook', storage: null});
+    const unreadGeneration = activityStore.startGeneration(unreadChat.id);
+    unreadGeneration.responseReceived(unreadResponse.id);
+    unreadGeneration.finish();
+    return {
+        store: activityStore,
+        backgroundGeneration: activityStore.startGeneration(backgroundChat.id),
+    };
+}
+
 export const AdaptiveHistory: Story = {
     args: {historyLayout: 'adaptive', isMobile: false},
     render: (args) => {
@@ -45,16 +56,7 @@ export const AdaptiveHistory: Story = {
         const [chats, setChats] = useState(initialChats);
         const [activeChat, setActiveChat] = useState<ChatType | undefined>(initialChats[0]);
         const [pinnedChatIds, setPinnedChatIds] = useState<readonly string[]>([unreadChat.id]);
-        const [{store, backgroundGeneration}] = useState(() => {
-            const activityStore = createChatActivityStore({accountId: 'storybook', storage: null});
-            const unreadGeneration = activityStore.startGeneration(unreadChat.id);
-            unreadGeneration.responseReceived(unreadResponse.id);
-            unreadGeneration.finish();
-            return {
-                store: activityStore,
-                backgroundGeneration: activityStore.startGeneration(backgroundChat.id),
-            };
-        });
+        const [{store, backgroundGeneration}] = useState(createExampleActivity);
         const {chats: activityByChat} = useChatActivity(store);
         const isGenerating = activityByChat[backgroundChat.id]?.isGenerating;
         const activeChatIsGenerating = activeChat && activityByChat[activeChat.id]?.isGenerating;
@@ -107,6 +109,62 @@ export const AdaptiveHistory: Story = {
                                 pinned ? [...previous, id] : previous.filter((item) => item !== id),
                             ),
                     }}
+                />
+            </StoryPlayground>
+        );
+    },
+};
+
+export const HistoryActionRequired: Story = {
+    args: {historyLayout: 'adaptive', isMobile: false},
+    render: (args) => {
+        const [{store}] = useState(createExampleActivity);
+        const [activeChat, setActiveChat] = useState<ChatType>();
+        const answer = activeChat?.id === unreadChat.id ? unreadResponse : undefined;
+        const [first, setFirst] = useState(true);
+        const [second, setSecond] = useState(true);
+        const [paused, setPaused] = useState(false);
+        const [unreadNeedsAction, setUnreadNeedsAction] = useState(false);
+        const actionRequiredChatIds = [
+            ...(first || second ? [initialChats[0].id] : []),
+            ...(paused ? [backgroundChat.id] : []),
+            ...(unreadNeedsAction ? [unreadChat.id] : []),
+        ];
+
+        return (
+            <StoryPlayground
+                previewStyle={{width: '800px', height: '560px'}}
+                controls={
+                    <>
+                        <Switch checked={first} onUpdate={setFirst}>
+                            First confirmation pending
+                        </Switch>
+                        <Switch checked={second} onUpdate={setSecond}>
+                            Second confirmation pending
+                        </Switch>
+                        <Switch checked={unreadNeedsAction} onUpdate={setUnreadNeedsAction}>
+                            Request approval in unread chat
+                        </Switch>
+                        <Switch checked={paused} onUpdate={setPaused}>
+                            Pause generation for approval
+                        </Switch>
+                    </>
+                }
+            >
+                <ChatContainer
+                    {...args}
+                    chats={initialChats}
+                    activeChat={activeChat}
+                    onSelectChat={setActiveChat}
+                    onCreateChat={() => setActiveChat(undefined)}
+                    messages={
+                        answer
+                            ? [...mockChatMessages[unreadChat.id], answer]
+                            : activeChat && mockChatMessages[activeChat.id]
+                    }
+                    onSendMessage={async () => false}
+                    chatActivity={{store, isPanelVisible: true, renderedResponseId: answer?.id}}
+                    historyProps={{actionRequiredChatIds}}
                 />
             </StoryPlayground>
         );
