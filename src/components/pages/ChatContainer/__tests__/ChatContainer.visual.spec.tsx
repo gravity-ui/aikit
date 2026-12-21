@@ -1342,8 +1342,9 @@ test.describe('ChatContainer mobile playground', {tag: '@ChatContainer'}, () => 
 test(
     'History keeps the action indicator until the last request is resolved',
     {tag: '@ChatContainer'},
-    async ({mount, page}) => {
+    async ({mount, page, expectScreenshot}) => {
         await page.setViewportSize({width: 1440, height: 900});
+        await page.clock.setFixedTime(new Date('2026-10-19T12:00:00Z'));
         const story = await mount(<ChatContainerStories.HistoryActionRequired />);
         const history = story.getByRole('complementary', {name: 'Chat history'});
         const waiting = history.getByRole('img', {name: 'Waiting for your action'});
@@ -1352,6 +1353,7 @@ test(
         await expect(waiting).toBeVisible();
         await expect(unread).toBeVisible();
         await expect(generating).toBeVisible();
+        await expectScreenshot({component: history});
         await history.evaluate((element) => {
             element.style.setProperty('--g-color-base-warning-heavy', 'rgb(250, 210, 40)');
         });
