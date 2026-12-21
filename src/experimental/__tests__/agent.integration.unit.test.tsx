@@ -15,15 +15,22 @@ import {
 import {AskUserQuestion} from '../../components/organisms/AskUserQuestion';
 import {ToolMessage} from '../../components/organisms/ToolMessage';
 import {MarkdownProvider} from '../../markdown/MarkdownProvider';
-import type {MarkdownRendererProps} from '../../markdown/types';
+import type {MarkdownRendererProps} from '../../markdown/MarkdownProvider';
 
-// The host renderer boundary is independent of the bundled Markdown engine.
-jest.mock('../../components/atoms/MarkdownRenderer', () => ({
-    MarkdownRenderer: (props: MarkdownRendererProps) => <p>{props.content}</p>,
-}));
 jest.mock('uuid', () => ({v4: () => 'test-id'}));
 
-const render = (ui: ReactElement) => renderView(ui, {wrapper: ThemeProvider});
+function TextRenderer({content}: MarkdownRendererProps) {
+    return <p>{content}</p>;
+}
+
+const render = (ui: ReactElement) =>
+    renderView(ui, {
+        wrapper: ({children}) => (
+            <ThemeProvider>
+                <MarkdownProvider renderer={TextRenderer}>{children}</MarkdownProvider>
+            </ThemeProvider>
+        ),
+    });
 
 const originalResizeObserver = global.ResizeObserver;
 const originalMatchMedia = window.matchMedia;
@@ -162,7 +169,11 @@ it('preserves host Markdown options and disclosure when activity icons are toggl
     const {container, rerender} = render(<View showIcon />);
     fireEvent.click(screen.getByRole('button', {name: 'Worked for 3 s'}));
     expect(renderer).toHaveBeenCalledWith(
-        expect.objectContaining({content: 'Inspect source', mdxContext, openLinksInNewTab: true}),
+        expect.objectContaining({
+            content: 'Inspect source',
+            context: mdxContext,
+            openLinksInNewTab: true,
+        }),
         expect.anything(),
     );
     expect(container.querySelectorAll('.g-aikit-compact-row__icon')).toHaveLength(3);
@@ -330,22 +341,19 @@ it('inherits message Markdown settings in run steps and keeps step overrides', (
             expect.anything(),
         );
     };
-    expectContent('Final answer', {openLinksInNewTab: true, mdxContext: {messageId: 'first'}});
+    expectContent('Final answer', {openLinksInNewTab: true, context: {messageId: 'first'}});
     expectContent('Inherited thinking', {
         openLinksInNewTab: true,
-        mdxContext: {messageId: 'first'},
-        mdxOptions,
-        mermaidOptions,
+        context: {messageId: 'first'},
         extraProps,
-        transformOptions: expect.objectContaining(transformOptions),
     });
-    expectContent('Overridden thinking', {openLinksInNewTab: false, mdxContext: stepContext});
+    expectContent('Overridden thinking', {openLinksInNewTab: false, context: stepContext});
     expect(renderer.mock.calls.some(([props]) => props.content === 'Plain thinking')).toBe(false);
     renderer.mockClear();
     rerender(<View newTab={false} />);
     expectContent('Inherited thinking', {
         openLinksInNewTab: false,
-        mdxContext: {messageId: 'first'},
+        context: {messageId: 'first'},
     });
 });
 

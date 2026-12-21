@@ -1,4 +1,4 @@
-import {MarkdownContent} from '../../../markdown/MarkdownProvider';
+import {MarkdownContent} from '../../../markdown/MarkdownContent';
 import type {ToolMessageContent} from '../../../types/messages';
 import {block} from '../../../utils/cn';
 import {ToolMessage} from '../../organisms/ToolMessage';

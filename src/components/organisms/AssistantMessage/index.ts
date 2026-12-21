@@ -1,11 +1,5 @@
 'use client';
 
-import {withDefaultMarkdown} from '../../../markdown/withDefaultMarkdown';
-
-import {AssistantMessage as AssistantMessageCore} from './AssistantMessage';
-
-export const AssistantMessage = withDefaultMarkdown(
-    AssistantMessageCore,
-) as typeof AssistantMessageCore;
+export {AssistantMessage} from './AssistantMessage';
 
 export type {AssistantMessageProps} from './AssistantMessage';

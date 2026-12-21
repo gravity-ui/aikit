@@ -40,6 +40,8 @@ import {Provider} from '@gravity-ui/uikit';
 
 ## Markdown Not Rendering
 
+If a message throws a missing renderer error, [install a Markdown provider](./custom-markdown.md) above the chat. Storybook already adds one in its preview decorator.
+
 `MarkdownRenderer` requires the `@diplodoc/transform` and `highlight.js` peer dependencies. If the bundler reports a missing module, install the versions listed in [Getting Started](./GETTING_STARTED.md#installation).
 
 Code blocks specifically need `highlight.js` styles. If syntax highlighting is missing, also import a highlight.js theme:

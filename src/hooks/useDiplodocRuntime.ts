@@ -1,6 +1,6 @@
-import {type RefObject, useContext, useEffect, useRef} from 'react';
+import {type RefObject, createContext, useContext, useEffect, useRef} from 'react';
 
-import {DiplodocRuntimeContext} from '../markdown/MarkdownProvider';
+export const DiplodocRuntimeContext = createContext<'builtin' | 'external'>('builtin');
 
 export function useDiplodocRuntime(containerRef: RefObject<HTMLDivElement | null>) {
     const runtime = useContext(DiplodocRuntimeContext);

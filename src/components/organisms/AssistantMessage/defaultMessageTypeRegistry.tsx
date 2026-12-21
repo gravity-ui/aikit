@@ -2,7 +2,7 @@ import type {HTMLAttributes} from 'react';
 
 import type {OptionsType} from '@diplodoc/transform/lib/typings';
 
-import {MarkdownContent} from '../../../markdown/MarkdownProvider';
+import {MarkdownContent} from '../../../markdown/MarkdownContent';
 import {type MarkdownRendererMdxOptions, type MermaidOptions} from '../../../markdown/types';
 import type {
     TextMessageContent,

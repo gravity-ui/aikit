@@ -90,6 +90,8 @@ jobs:
         run: npm test
       - name: Build package
         run: npm run build
+      - name: Check browser bundles without a Markdown adapter
+        run: npm run check:markdown-bundle
 
   tests_result:
     name: Tests

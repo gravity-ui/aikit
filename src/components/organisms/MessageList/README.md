@@ -1,5 +1,7 @@
 # MessageList
 
+These examples assume a [Markdown provider](../../../../docs/custom-markdown.md) above the component.
+
 Component for displaying a list of messages. Supports custom message renderers through MessageRendererRegistry.
 
 ## Features

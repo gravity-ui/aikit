@@ -6,6 +6,8 @@ Install: `npm i @gravity-ui/aikit`
 Peer deps: `@gravity-ui/uikit ^8.0.0`, `@gravity-ui/icons ^2.16`, `@gravity-ui/i18n ^1.8`, `@diplodoc/transform ^4.63`, `highlight.js ^11.11`, `react ^18 || ^19`, `react-dom ^18 || ^19`
 Theme CSS (required at app root): import `@gravity-ui/aikit/themes/common` plus one of `/light`, `/dark`
 Wrap your tree in `<Provider>` from `@gravity-ui/uikit` (configures theme, language, layout, and mobile mode).
+For v4, wrap the chat in DiplodocProvider from @gravity-ui/aikit/markdown/diplodoc or supply MarkdownProvider with a custom renderer from the application.
+
 Starter: `<ChatContainer chats activeChat messages onSendMessage onSelectChat onCreateChat onDeleteChat />`
 Customize: drop down to `<MessageList>` + `<PromptInput>` + `<Header>` from organisms.
 Custom message content: `createMessageRendererRegistry()` + `registerMessageRenderer<T>(reg, 'type', {render})` → pass via `messageRendererRegistry` prop on `MessageList`.

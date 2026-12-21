@@ -60,11 +60,14 @@ event handlers such as `onSendMessage` inside the client component.
 
 ## 1. Simple Chat Out of the Box
 
+The examples below use the [v4 preview Markdown provider](./custom-markdown.md). Published v3 installs the default renderer automatically. Keep the provider above all chat examples.
+
 The fastest path is the `ChatContainer` page component:
 
 ```tsx
 import {useState} from 'react';
 import {ChatContainer} from '@gravity-ui/aikit';
+import {DiplodocProvider} from '@gravity-ui/aikit/markdown/diplodoc';
 import type {ChatType, TChatMessage, TSubmitData} from '@gravity-ui/aikit';
 
 function App() {
@@ -86,19 +89,21 @@ function App() {
   };
 
   return (
-    <ChatContainer
-      chats={chats}
-      activeChat={activeChat}
-      messages={messages}
-      onSendMessage={handleSendMessage}
-      onSelectChat={setActiveChat}
-      onCreateChat={() => {
-        /* create chat */
-      }}
-      onDeleteChat={(chat) => {
-        /* delete chat */
-      }}
-    />
+    <DiplodocProvider>
+      <ChatContainer
+        chats={chats}
+        activeChat={activeChat}
+        messages={messages}
+        onSendMessage={handleSendMessage}
+        onSelectChat={setActiveChat}
+        onCreateChat={() => {
+          /* create chat */
+        }}
+        onDeleteChat={async (chat) => {
+          /* delete chat */
+        }}
+      />
+    </DiplodocProvider>
   );
 }
 ```

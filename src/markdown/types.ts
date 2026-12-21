@@ -1,9 +1,9 @@
-import type {HTMLAttributes} from 'react';
-
 import type {OptionsType} from '@diplodoc/transform/lib/typings';
 import type {MDXComponents} from 'mdx/types';
 
 import type {MermaidOptions} from '../utils/renderMermaid';
+
+import type {MarkdownRendererProps as CommonRendererProps} from './MarkdownProvider';
 
 export type {MermaidOptions} from '../utils/renderMermaid';
 
@@ -20,17 +20,10 @@ export interface MarkdownRendererMdxOptions {
     nonce?: string;
 }
 
-export interface MarkdownRendererProps {
-    content: string;
-    className?: string;
-    qa?: string;
+export interface MarkdownRendererProps extends Omit<CommonRendererProps, 'context'> {
     transformOptions?: OptionsType;
-    shouldParseIncompleteMarkdown?: boolean;
-    openLinksInNewTab?: boolean;
     /** Enables Mermaid diagrams using the supplied lazy loader. Disabled by default. */
     mermaidOptions?: MermaidOptions;
     mdxOptions?: MarkdownRendererMdxOptions;
     mdxContext?: Record<string, unknown>;
-    /** Extra props forwarded to the root container `div` element. */
-    extraProps?: HTMLAttributes<HTMLDivElement>;
 }

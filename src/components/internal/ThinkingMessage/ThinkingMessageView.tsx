@@ -6,7 +6,7 @@ import {OptionsType} from '@diplodoc/transform/lib/typings';
 import {ChevronDown, ChevronUp, Copy} from '@gravity-ui/icons';
 import {Button, DOMProps, Icon, QAProps, Text} from '@gravity-ui/uikit';
 
-import {MarkdownContent} from '../../../markdown/MarkdownProvider';
+import {MarkdownContent} from '../../../markdown/MarkdownContent';
 import {type MarkdownRendererMdxOptions, type MermaidOptions} from '../../../markdown/types';
 import type {ThinkingMessageContentData} from '../../../types/messages';
 import {block} from '../../../utils/cn';
