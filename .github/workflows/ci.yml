@@ -93,13 +93,32 @@ jobs:
       - name: Check browser bundles without a Markdown adapter
         run: npm run check:markdown-bundle
 
+  markdown_package:
+    name: Markdown package (Editor 16, Transform 5)
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-jammy
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - name: Install npm tarball into an isolated consumer and bundle the fixtures
+        run: node scripts/markdown-smoke/build.cjs
+      - name: Verify the consumer in Chromium
+        run: node scripts/markdown-smoke/browser.cjs
+
   tests_result:
     name: Tests
-    needs: tests
+    needs: [tests, markdown_package]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Verify test matrix
         env:
           TEST_RESULT: ${{ needs.tests.result }}
-        run: test "$TEST_RESULT" = success
+          PACKAGE_RESULT: ${{ needs.markdown_package.result }}
+        run: test "$TEST_RESULT" = success && test "$PACKAGE_RESULT" = success

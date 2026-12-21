@@ -788,6 +788,7 @@
     "generate:exports:check": "node scripts/generate-exports.js --check && npm run check:experimental",
     "clean": "gulp clean",
     "build": "gulp && npm run build:server",
+    "test:markdown-package": "npm run build && node scripts/markdown-smoke/build.cjs && ./playwright/run-docker-command.sh node scripts/markdown-smoke/browser.cjs",
     "check:markdown-bundle": "node scripts/check-markdown-bundle.cjs",
     "build:docs": "gulp copy-docs",
     "build:server": "tsc -p src/server/tsconfig.esm.json && tsc -p src/server/tsconfig.cjs.json",

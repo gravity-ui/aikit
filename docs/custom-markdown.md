@@ -66,3 +66,16 @@ Storybook wraps stories in `DiplodocProvider` for the standard examples. Add a n
 `MarkdownProvider` to try your own renderer. For a custom-only bundle, avoid importing
 the Diplodoc adapter or standalone renderer anywhere in the client graph. The transcript
 exporter still uses the `marked` lexer independently of message rendering.
+
+## Test the packed integration
+
+Run `npm run test:markdown-package` with Node 24, npm 11.5.1 or later and Docker.
+This builds the package, installs its tarball in a temporary application and runs
+three Chromium pages without Storybook. The custom renderer uses the package root
+without Node fallbacks. The editor page relies on Markdown Editor 16 to load the
+Transform 5 runtime. The standalone page exercises the built-in runtime, MDX and
+Mermaid. The two Diplodoc pages use the browser version of `process` and empty
+browser fallbacks for `fs`, `path` and `url`.
+
+These tool versions apply to the integration fixture. The library's existing
+support matrix remains in [Getting Started](./GETTING_STARTED.md).
