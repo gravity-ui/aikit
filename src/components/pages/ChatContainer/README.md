@@ -483,6 +483,7 @@ Use the `texts` prop with type `ChatContainerTexts` for a **flat** API over user
 | `messages`                  | `TMessage[]`                           | -                  | `[]`      | Array of messages in current chat                                                                                                                                             |
 | `onSendMessage`             | `(data: TSubmitData) => Promise<void>` | ✓                  | -         | Callback when user sends a message                                                                                                                                            |
 | `chats`                     | `ChatType[]`                           | -                  | `[]`      | Array of chats for history                                                                                                                                                    |
+| `preserveDrafts`            | `boolean`                              | -                  | `false`   | Keep unsent text separately for each chat and for New chat.                                                                                                                   |
 | `activeChat`                | `ChatType \| null`                     | -                  | `null`    | Currently active chat                                                                                                                                                         |
 | `onSelectChat`              | `(chat: ChatType) => void`             | -                  | -         | Callback when user selects a chat from history                                                                                                                                |
 | `onCreateChat`              | `() => void`                           | -                  | -         | Callback when user creates a new chat                                                                                                                                         |
@@ -929,6 +930,30 @@ Override PromptInput component props (view, maxLength, etc.):
 />
 ```
 
+#### Chat drafts
+
+Enable `preserveDrafts` and update `activeChat` on selection. A stable `activeChat.id` identifies
+each draft. Passing `null` or `undefined` selects a separate **New chat** draft. Switches work
+independently of autofocus, including when the application changes `activeChat` directly.
+
+```tsx
+<ChatContainer
+  {...props}
+  preserveDrafts
+  activeChat={activeChat}
+  onSelectChat={setActiveChat}
+  onCreateChat={() => setActiveChat(undefined)}
+/>
+```
+
+Only unsent text is kept, including whitespace. Attachments and command selections are not
+restored. `promptInputProps.initialValue` seeds the initial conversation only. Sending clears
+the originating draft. A rejected send or a `false` result restores it unless it was edited
+in the meantime. Successful deletion from history discards that chat's draft.
+
+Drafts live in memory for the lifetime of the container. Use a different React `key` when
+switching accounts or workspaces. Disabling `preserveDrafts` discards cached drafts.
+
 #### bodyProps autofocus options
 
 Two opt-in flags control automatic focusing of the prompt input:
@@ -949,7 +974,7 @@ Two opt-in flags control automatic focusing of the prompt input:
 />
 ```
 
-When enabled, `ChatContainer` remounts the `PromptInput` at the appropriate moment, which both drops the draft left in the field and puts the cursor into it, so no extra user interaction is needed.
+These flags remount and focus `PromptInput` on the corresponding action. By default the remount clears the text. With `preserveDrafts`, the destination draft is restored instead.
 
 To keep the draft-clearing without the cursor - on a touch device the focus raises the on-screen keyboard over half the screen - leave the flags alone and pass `autoFocus: false`: an explicit value wins over the focus that comes with the remount.
 

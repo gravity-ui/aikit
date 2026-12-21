@@ -224,6 +224,8 @@ export interface ChatContainerProps extends ChatScreenNavigationProps {
     chats?: ChatType[];
     /** Currently active chat */
     activeChat?: ChatType | null;
+    /** Keep unsent text per chat and separately for New chat while this container is mounted. */
+    preserveDrafts?: boolean;
     /** Array of messages in current chat */
     messages?: TChatMessage[];
 

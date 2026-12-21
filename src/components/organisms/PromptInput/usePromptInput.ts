@@ -1,6 +1,11 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore} from 'react';
 
 import {ChatStatus, TSubmitData} from '../../../types';
+
+import {PromptDraftContext} from './promptDrafts';
+
+const noSubscription = () => () => {};
+const noDraft = () => undefined;
 
 /**
  * Hook props for managing PromptInput state
@@ -74,7 +79,14 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
         captureSubmission,
     } = props;
 
-    const [value, setValue] = useState(initialValue);
+    const draft = useContext(PromptDraftContext);
+    const [localValue, setLocalValue] = useState(initialValue);
+    const value =
+        useSyncExternalStore(
+            draft?.subscribe ?? noSubscription,
+            draft?.getSnapshot ?? noDraft,
+            draft?.getSnapshot ?? noDraft,
+        ) ?? localValue;
     const [sending, setSending] = useState(false);
     const [sendError, setSendError] = useState(false);
     const mounted = useRef(true);
@@ -101,10 +113,14 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
         (nextValue: string) => {
             revision.current++;
             setSendError(false);
-            setValue(nextValue);
+            if (!draft) {
+                setLocalValue(nextValue);
+            }
+            const entry = draft?.write(nextValue);
             onValueChange?.(nextValue);
+            return entry;
         },
-        [onValueChange],
+        [draft, onValueChange],
     );
     const isSubmitted = status === 'submitted' || sending;
 
@@ -175,16 +191,20 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
             setSendError(false);
             failedDraft.current = null;
             const selectionSnapshot = captureSubmission?.(content);
-            updateValue('');
+            const clearedDraft = updateValue('');
             updateAttachments([]);
             const clearedRevision = revision.current;
             const restore = () => {
-                if (
-                    !mounted.current ||
-                    revision.current !== clearedRevision ||
-                    selectionSnapshot?.hasChanged()
-                ) {
-                    return;
+                if (clearedDraft && !draft?.isCurrent(clearedDraft)) {
+                    return false;
+                }
+                if (!mounted.current) {
+                    // A different chat is mounted. Restore only the original chat's text.
+                    draft?.write(draftValue);
+                    return false;
+                }
+                if (revision.current !== clearedRevision || selectionSnapshot?.hasChanged()) {
+                    return false;
                 }
                 updateValue(draftValue);
                 updateAttachments(attachments);
@@ -225,6 +245,7 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
             disabled,
             isSubmitted,
             trimmedValue,
+            draft,
             value,
             attachments,
             onSend,

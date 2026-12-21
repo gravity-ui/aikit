@@ -1,5 +1,8 @@
+import type {ReactNode} from 'react';
+
 import {act, renderHook} from '@testing-library/react';
 
+import {PromptDraftContext, usePromptDrafts} from '../promptDrafts';
 import {usePromptInput} from '../usePromptInput';
 
 function pendingSend() {
@@ -102,4 +105,43 @@ it('does not restore an old draft over new typing after a late rejection', async
     await act(async () => send.reject(new Error('failed')));
     expect(result.current.value).toBe('new');
     expect(result.current.sendError).toBe(false);
+});
+
+it.each([
+    ['restore', 'original'],
+    ['edit', 'edited'],
+    ['delete', ''],
+])('handles a late failed submission after switching chats (%s)', async (operation, expected) => {
+    const send = pendingSend();
+    const drafts = renderHook((id: string | undefined) => usePromptDrafts(true, id, 'original'), {
+        initialProps: 'new' as string | undefined,
+    });
+    const open = () => {
+        const {draft} = drafts.result.current;
+        return renderHook(() => usePromptInput({onSend: () => send.promise}), {
+            wrapper: ({children}: {children: ReactNode}) => (
+                <PromptDraftContext.Provider value={draft}>{children}</PromptDraftContext.Provider>
+            ),
+        });
+    };
+    const first = open();
+    act(() => {
+        first.result.current.handleSubmit();
+    });
+    first.unmount();
+    drafts.rerender(undefined);
+    const unsaved = open();
+    expect(unsaved.result.current.value).toBe('');
+    act(() => unsaved.result.current.handleChange('different'));
+    if (operation === 'delete') {
+        act(() => drafts.result.current.removeDraft?.('new'));
+    }
+    drafts.rerender('new');
+    const reopened = open();
+    if (operation === 'edit') {
+        act(() => reopened.result.current.handleChange('edited'));
+    }
+    await act(async () => send.reject(new Error('failed')));
+    expect(unsaved.result.current.value).toBe('different');
+    expect(reopened.result.current.value).toBe(expected);
 });

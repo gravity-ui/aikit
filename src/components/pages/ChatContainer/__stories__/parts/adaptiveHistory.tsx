@@ -170,3 +170,39 @@ export const HistoryActionRequired: Story = {
         );
     },
 };
+
+export const ChatDrafts: Story = {
+    args: {historyLayout: 'adaptive', isMobile: false, preserveDrafts: true},
+    render: (args) => {
+        const [activeChat, setActiveChat] = useState<ChatType>();
+        const [chats, setChats] = useState(initialChats);
+        const [messages, setMessages] = useState(mockChatMessages);
+        return (
+            <div style={{width: 800, maxWidth: '100vw', height: 560}}>
+                <ChatContainer
+                    {...args}
+                    chats={chats}
+                    activeChat={activeChat}
+                    onSelectChat={setActiveChat}
+                    onCreateChat={() => setActiveChat(undefined)}
+                    messages={activeChat ? messages[activeChat.id] : []}
+                    onSendMessage={async ({content}) => {
+                        const chat = activeChat ?? {
+                            id: 'draft-' + chats.length,
+                            name: content,
+                            createTime: new Date().toISOString(),
+                        };
+                        if (!activeChat) {
+                            setChats([chat, ...chats]);
+                            setActiveChat(chat);
+                        }
+                        setMessages((previous) => ({
+                            ...previous,
+                            [chat.id]: [...(previous[chat.id] ?? []), {role: 'user', content}],
+                        }));
+                    }}
+                />
+            </div>
+        );
+    },
+};
