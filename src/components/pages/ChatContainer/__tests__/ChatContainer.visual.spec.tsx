@@ -1428,6 +1428,13 @@ test(
         await expect(waiting).toHaveCount(0);
         await expect(unread).toBeVisible();
 
+        await history.getByText('That was a beautiful poem about autumn.').click();
+        await expect(story.getByText(/opening stanza/)).toBeVisible();
+        await expect(unread).toHaveCount(0);
+        await history.getByText('Thanks for explaining quantum entanglement!').click();
+        await expect(story.getByText(/two magic coins/)).toBeVisible();
+        await expect(unread).toHaveCount(0);
+
         const pause = story.getByRole('switch', {name: 'Pause generation for approval'});
         await pause.press('Space');
         await expect(waiting).toBeVisible();
