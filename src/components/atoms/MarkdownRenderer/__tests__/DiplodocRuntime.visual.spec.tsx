@@ -8,39 +8,54 @@ import {WideMessageUpdates} from './WideMessageUpdates';
 test.describe('Diplodoc runtime', {tag: '@MarkdownRenderer'}, () => {
     for (const runtime of ['external', 'builtin']) {
         test(`toggles a term once per click with the ${runtime} runtime`, async ({mount, page}) => {
+            const content = '[Term](*example)\n\n[*example]: Definition';
             const view = await mount(
                 <div>
                     {runtime === 'external' ? (
-                        <ExternalRuntime />
+                        <ExternalRuntime content={content} />
                     ) : (
                         <>
-                            <MarkdownRenderer content="**First**" />
+                            <MarkdownRenderer content={content} />
                             <MarkdownRenderer content="**Second**" />
                         </>
                     )}
-                    <div className="yfm">
-                        <button className="yfm-term_title" id="term" {...{'term-key': 'example'}}>
-                            Term
-                        </button>
-                        <div className="yfm-term_dfn" id="example_element">
-                            Definition
-                        </div>
-                    </div>
                 </div>,
             );
             if (runtime === 'builtin') {
                 await page.waitForFunction(() => 'patchAfterRender' in window);
-            } else {
-                await expect(view.locator('strong')).toHaveText('Host runtime');
             }
             const term = view.getByRole('button', {name: 'Term'});
-            const definition = view.locator('#example_element');
+            const definition = view.locator('.yfm-term_dfn');
+            await expect(definition).toHaveText('Definition');
+            await expect(definition).not.toHaveClass(/\bopen\b/);
             await term.click();
             await expect(definition).toHaveClass(/\bopen\b/);
             await term.click();
             await expect(definition).not.toHaveClass(/\bopen\b/);
         });
     }
+
+    test('keeps multiline cuts and tabs interactive', async ({mount, page}) => {
+        const view = await mount(
+            <div>
+                <MarkdownRenderer content={'{% cut "Open cut" %}\n\nHidden text\n\n{% endcut %}'} />
+                <MarkdownRenderer
+                    content={
+                        '{% list tabs %}\n\n- One\n\n    Content A\n\n- Two\n\n    Content B\n\n{% endlist %}'
+                    }
+                />
+            </div>,
+        );
+        await page.waitForFunction(() => 'patchAfterRender' in window);
+        await expect(view.getByText('Hidden text')).toBeHidden();
+        await view.getByText('Open cut', {exact: true}).click();
+        await expect(view.getByText('Hidden text')).toBeVisible();
+        await expect(view.getByText('Content A')).toBeVisible();
+        await expect(view.getByText('Content B')).toBeHidden();
+        await view.getByRole('tab', {name: 'Two'}).click();
+        await expect(view.getByText('Content B')).toBeVisible();
+        await expect(view.getByText('Content A')).toBeHidden();
+    });
 
     test('expands wide content when the built-in runtime loads after window load', async ({
         mount,
