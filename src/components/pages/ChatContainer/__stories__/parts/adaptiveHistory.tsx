@@ -120,6 +120,7 @@ export const HistoryActionRequired: Story = {
     render: (args) => {
         const [{store}] = useState(createExampleActivity);
         const [activeChat, setActiveChat] = useState<ChatType>();
+        const answer = activeChat?.id === unreadChat.id ? unreadResponse : undefined;
         const [first, setFirst] = useState(true);
         const [second, setSecond] = useState(true);
         const [paused, setPaused] = useState(false);
@@ -155,9 +156,15 @@ export const HistoryActionRequired: Story = {
                     chats={initialChats}
                     activeChat={activeChat}
                     onSelectChat={setActiveChat}
-                    messages={activeChat && mockChatMessages[activeChat.id]}
+                    onCreateChat={() => setActiveChat(undefined)}
+                    messages={
+                        answer
+                            ? [...mockChatMessages[unreadChat.id], answer]
+                            : activeChat && mockChatMessages[activeChat.id]
+                    }
                     onSendMessage={async () => false}
-                    historyProps={{activityStore: store, actionRequiredChatIds}}
+                    chatActivity={{store, isPanelVisible: true, renderedResponseId: answer?.id}}
+                    historyProps={{actionRequiredChatIds}}
                 />
             </StoryPlayground>
         );
