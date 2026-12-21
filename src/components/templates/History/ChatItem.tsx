@@ -21,6 +21,7 @@ export interface ChatItemProps {
     chat: ChatType;
     activity?: ChatActivity;
     showActivity?: boolean;
+    actionRequired?: boolean;
     showActions: boolean;
     pinned?: boolean;
     onPinnedChange?: (chatId: string, pinned: boolean) => void;
@@ -57,6 +58,7 @@ export function HistoryChatItem({
     chat,
     activity,
     showActivity,
+    actionRequired = false,
     showActions,
     isActive,
     onRenameClick,
@@ -89,10 +91,10 @@ export function HistoryChatItem({
     const chatLabel = preferChatName
         ? chat.name || chat.lastMessage
         : chat.lastMessage || chat.name;
-    const showGeneratingIndicator = Boolean(showActivity && activity?.isGenerating);
-    const showUnreadIndicator = Boolean(
-        showActivity && !showGeneratingIndicator && activity?.hasUnread,
-    );
+    const showGeneratingIndicator = !actionRequired && showActivity && activity?.isGenerating;
+    const showDot =
+        actionRequired || (showActivity && !showGeneratingIndicator && activity?.hasUnread);
+    const dotLabel = actionRequired ? i18n('activity-action-required') : i18n('activity-unread');
     const isMobile = useMobile();
     const actionSize = resolveMobileControlSize({
         size,
@@ -193,13 +195,13 @@ export function HistoryChatItem({
             )}
             <div className={b('chat-content')}>
                 {label}
-                {showUnreadIndicator && (
-                    <span className={b('activity-slot', {unread: true})}>
-                        <Tooltip content={i18n('activity-unread')}>
+                {showDot && (
+                    <span className={b('activity-slot', {dot: true})}>
+                        <Tooltip content={dotLabel}>
                             <span
-                                className={b('unread-dot')}
+                                className={b('activity-dot', {'action-required': actionRequired})}
                                 role="img"
-                                aria-label={i18n('activity-unread')}
+                                aria-label={dotLabel}
                             />
                         </Tooltip>
                     </span>
