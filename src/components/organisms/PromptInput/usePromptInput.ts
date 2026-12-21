@@ -81,12 +81,12 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
 
     const draft = useContext(PromptDraftContext);
     const [localValue, setLocalValue] = useState(initialValue);
-    const value =
-        useSyncExternalStore(
-            draft?.subscribe ?? noSubscription,
-            draft?.getSnapshot ?? noDraft,
-            draft?.getSnapshot ?? noDraft,
-        ) ?? localValue;
+    const entry = useSyncExternalStore(
+        draft?.subscribe ?? noSubscription,
+        draft?.getSnapshot ?? noDraft,
+        draft?.getSnapshot ?? noDraft,
+    );
+    const value = entry?.text ?? localValue;
     const [sending, setSending] = useState(false);
     const [sendError, setSendError] = useState(false);
     const mounted = useRef(true);
@@ -104,21 +104,25 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
         updateAttachments(files);
     }, []);
     const failedDraft = useRef<(() => boolean) | null>(null);
+    const previousResetKey = useRef(resetKey);
     useEffect(() => {
-        revision.current++;
-        failedDraft.current = null;
+        if (previousResetKey.current !== resetKey) {
+            previousResetKey.current = resetKey;
+            revision.current++;
+            failedDraft.current = null;
+        }
     }, [resetKey]);
 
     const updateValue = useCallback(
-        (nextValue: string) => {
+        (nextValue: string, failed = false) => {
             revision.current++;
             setSendError(false);
             if (!draft) {
                 setLocalValue(nextValue);
             }
-            const entry = draft?.write(nextValue);
+            const nextEntry = draft?.write(nextValue, failed);
             onValueChange?.(nextValue);
-            return entry;
+            return nextEntry;
         },
         [draft, onValueChange],
     );
@@ -200,13 +204,13 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
                 }
                 if (!mounted.current) {
                     // A different chat is mounted. Restore only the original chat's text.
-                    draft?.write(draftValue);
+                    draft?.write(draftValue, true);
                     return false;
                 }
                 if (revision.current !== clearedRevision || selectionSnapshot?.hasChanged()) {
                     return false;
                 }
-                updateValue(draftValue);
+                const restored = updateValue(draftValue, true);
                 updateAttachments(attachments);
                 selectionSnapshot?.restore();
                 const restoredRevision = revision.current;
@@ -214,6 +218,7 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
                     if (
                         !mounted.current ||
                         revision.current !== restoredRevision ||
+                        (restored && !draft?.isCurrent(restored)) ||
                         selectionSnapshot?.hasChanged()
                     ) {
                         return false;
@@ -257,8 +262,16 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
     const clearFailedDraft = useCallback(() => {
         const clear = failedDraft.current;
         failedDraft.current = null;
-        return clear?.() ?? false;
-    }, []);
+        if (clear) {
+            return clear();
+        }
+        // A remounted input inherits only text. Any local edit or reset invalidates Retry.
+        if (mounted.current && revision.current === 0 && entry?.failed && draft?.isCurrent(entry)) {
+            updateValue('');
+            return true;
+        }
+        return false;
+    }, [draft, entry, updateValue]);
 
     const handleSubmit = useCallback(async () => {
         if (submitButtonState === 'cancelable' && onCancel) {

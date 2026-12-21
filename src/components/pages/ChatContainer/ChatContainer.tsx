@@ -762,7 +762,7 @@ export function ChatContainer(props: ChatContainerProps) {
 
     // Draft identity follows controlled selection even when autofocus is disabled.
     const promptKey = draft
-        ? JSON.stringify([hookState.activeChat?.id, hookState.promptInputKey])
+        ? JSON.stringify([draft.id, hookState.promptInputKey])
         : hookState.promptInputKey;
 
     // Build props for PromptInput

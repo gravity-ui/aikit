@@ -110,6 +110,7 @@ it('does not restore an old draft over new typing after a late rejection', async
 it.each([
     ['restore', 'original'],
     ['edit', 'edited'],
+    ['edit after failure', 'original'],
     ['delete', ''],
 ])('handles a late failed submission after switching chats (%s)', async (operation, expected) => {
     const send = pendingSend();
@@ -144,4 +145,13 @@ it.each([
     await act(async () => send.reject(new Error('failed')));
     expect(unsaved.result.current.value).toBe('different');
     expect(reopened.result.current.value).toBe(expected);
+    if (operation === 'edit after failure') {
+        act(() => reopened.result.current.handleChange('edited'));
+        act(() => reopened.result.current.handleChange('original'));
+    }
+    act(() => {
+        expect(reopened.result.current.clearFailedDraft()).toBe(operation === 'restore');
+    });
+    expect(reopened.result.current.value).toBe(operation === 'restore' ? '' : expected);
+    expect(unsaved.result.current.value).toBe('different');
 });

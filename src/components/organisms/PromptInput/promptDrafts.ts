@@ -1,7 +1,11 @@
-import {createContext, useMemo, useState} from 'react';
+import {createContext, useContext, useMemo, useState} from 'react';
 
 type DraftId = string | undefined;
-type Draft = {text: string};
+type Draft = {text: string; failed?: boolean};
+const emptyDraft: Draft = {text: ''};
+
+// AIStudioChat reserves the ID before its first send so assigning it preserves the composer.
+export const NewChatDraftIdContext = createContext<DraftId>(undefined);
 
 function createDrafts(initialId: DraftId, initialValue = '') {
     // undefined is the unsaved conversation and cannot collide with a real chat ID.
@@ -11,8 +15,8 @@ function createDrafts(initialId: DraftId, initialValue = '') {
     }
     const listeners = new Set<() => void>();
 
-    function write(id: DraftId, text: string) {
-        const entry = {text};
+    function write(id: DraftId, text: string, failed: boolean) {
+        const entry = {text, failed};
         entries.set(id, entry);
         listeners.forEach((notify) => notify());
         return entry;
@@ -31,8 +35,9 @@ function createDrafts(initialId: DraftId, initialValue = '') {
         },
         forChat(id: DraftId) {
             return {
-                getSnapshot: () => entries.get(id)?.text ?? '',
-                write: (text: string) => write(id, text),
+                id,
+                getSnapshot: () => entries.get(id) ?? emptyDraft,
+                write: (text: string, failed = false) => write(id, text, failed),
                 // A newer edit, another send or deletion supersedes this request.
                 isCurrent: (entry: Draft) => entries.get(id) === entry,
             };
@@ -40,7 +45,9 @@ function createDrafts(initialId: DraftId, initialValue = '') {
     };
 }
 
-export function usePromptDrafts(enabled: boolean, chatId: DraftId, initialValue?: string) {
+export function usePromptDrafts(enabled: boolean, activeId: DraftId, initialValue?: string) {
+    const newChatId = useContext(NewChatDraftIdContext);
+    const chatId = activeId ?? newChatId;
     // Seed only the initial chat. Changing the active chat selects an existing slot.
     const [drafts, setDrafts] = useState(() =>
         enabled ? createDrafts(chatId, initialValue) : undefined,
