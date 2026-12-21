@@ -2,6 +2,8 @@ import {Lexer} from 'marked';
 
 const footnoteReferencePattern = /\[\^[^\]\s]{1,200}\](?!:)/;
 const footnoteDefinitionPattern = /\[\^[^\]\s]{1,200}\]:/;
+// YFM term definitions and container directives depend on other blocks in the same document.
+const yfmDocumentPattern = /^[ \t]*(?:\[\*[^\]\n]+\]:|\{%\s*(?:cut\b|list\s+tabs\b))/m;
 const closingTagPattern = /<\/(\w+)>/;
 const openingTagPattern = /<(\w+)[\s>]/;
 
@@ -51,7 +53,7 @@ export const parseMarkdownIntoBlocks = (markdown: string): string[] => {
     const hasFootnoteReference = footnoteReferencePattern.test(markdown);
     const hasFootnoteDefinition = footnoteDefinitionPattern.test(markdown);
 
-    if (hasFootnoteReference || hasFootnoteDefinition) {
+    if (hasFootnoteReference || hasFootnoteDefinition || yfmDocumentPattern.test(markdown)) {
         return [markdown];
     }
 
