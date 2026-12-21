@@ -1362,6 +1362,14 @@ test(
         await expect(waiting).toBeVisible();
         await story.getByRole('switch', {name: 'Second confirmation pending'}).press('Space');
         await expect(waiting).toHaveCount(0);
+        const request = story.getByRole('switch', {name: 'Request approval in unread chat'});
+        await request.press('Space');
+        await expect(unread).toHaveCount(0);
+        await expect(waiting).toHaveCSS('background-color', 'rgb(250, 210, 40)');
+        await request.press('Space');
+        await expect(waiting).toHaveCount(0);
+        await expect(unread).toBeVisible();
+
         const pause = story.getByRole('switch', {name: 'Pause generation for approval'});
         await pause.press('Space');
         await expect(waiting).toBeVisible();

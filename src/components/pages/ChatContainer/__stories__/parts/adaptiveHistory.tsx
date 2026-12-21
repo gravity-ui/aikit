@@ -123,9 +123,11 @@ export const HistoryActionRequired: Story = {
         const [first, setFirst] = useState(true);
         const [second, setSecond] = useState(true);
         const [paused, setPaused] = useState(false);
+        const [unreadNeedsAction, setUnreadNeedsAction] = useState(false);
         const actionRequiredChatIds = [
             ...(first || second ? [initialChats[0].id] : []),
             ...(paused ? [backgroundChat.id] : []),
+            ...(unreadNeedsAction ? [unreadChat.id] : []),
         ];
 
         return (
@@ -138,6 +140,9 @@ export const HistoryActionRequired: Story = {
                         </Switch>
                         <Switch checked={second} onUpdate={setSecond}>
                             Second confirmation pending
+                        </Switch>
+                        <Switch checked={unreadNeedsAction} onUpdate={setUnreadNeedsAction}>
+                            Request approval in unread chat
                         </Switch>
                         <Switch checked={paused} onUpdate={setPaused}>
                             Pause generation for approval
