@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.47.1](https://github.com/gravity-ui/aikit/compare/v2.47.0...v2.47.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **markdown:** render YFM terms, cuts and tabs as a single document ([#447](https://github.com/gravity-ui/aikit/issues/447)) ([#448](https://github.com/gravity-ui/aikit/issues/448)) ([c93308b](https://github.com/gravity-ui/aikit/commit/c93308b8cbfa792ae8071d6f0920831577f924a3))
+
 ## [2.47.0](https://github.com/gravity-ui/aikit/compare/v2.46.1...v2.47.0) (2026-12-21)
 
 
