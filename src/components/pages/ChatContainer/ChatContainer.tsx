@@ -25,6 +25,7 @@ import {getMascotAnimationType, useKeyboardViewportFit} from '../../../hooks';
 import {ChatViewActivityContext} from '../../../hooks/ChatViewActivity';
 import {useChatActivity} from '../../../hooks/useChatActivity';
 import {getControlIconSize} from '../../../hooks/useMobileControlSize';
+import type {ChatType} from '../../../types/chat';
 import type {TSuggestionContext} from '../../../types/messages';
 import {block} from '../../../utils/cn';
 import {getMascotNode, resolveMascotAssets, resolveMascotCollection} from '../../../utils/mascot';
@@ -37,6 +38,7 @@ import {
     type PromptInputHandle,
     type PromptInputProps,
 } from '../../organisms/PromptInput';
+import {PromptDraftContext, usePromptDrafts} from '../../organisms/PromptInput/promptDrafts';
 import {ChatContent} from '../../templates/ChatContent/ChatContent';
 import {History} from '../../templates/History';
 
@@ -127,7 +129,7 @@ function buildFinalPromptInputProps(args: {
     showContextIndicator: ChatContainerProps['showContextIndicator'];
     contextIndicatorProps: ChatContainerProps['contextIndicatorProps'];
     texts: ChatContainerTexts;
-    promptInputKey: number;
+    focusOnRemount: boolean;
     commandsResetKey: string | number;
     qaMap: NormalizedChatContainerQa;
     onValueChange?: (value: string) => void;
@@ -141,7 +143,7 @@ function buildFinalPromptInputProps(args: {
         showContextIndicator,
         contextIndicatorProps,
         texts: textsArg,
-        promptInputKey,
+        focusOnRemount,
         commandsResetKey,
         qaMap,
         onValueChange,
@@ -189,10 +191,9 @@ function buildFinalPromptInputProps(args: {
             placeholder:
                 texts.promptPlaceholder || restBodyProps?.placeholder || i18n('prompt-placeholder'),
             // The remount that clears the draft on a new or a freshly picked chat also puts the
-            // cursor in the field. On a touch device that raises the keyboard over half the
-            // screen, so a consumer that asked for no auto focus is taken at its word and keeps
-            // the clearing without the cursor.
-            autoFocus: restBodyProps?.autoFocus ?? promptInputKey > 0,
+            // cursor in the field by default. When drafts are restored, explicit autofocus
+            // preferences still take precedence, especially on devices with a touch keyboard.
+            autoFocus: restBodyProps?.autoFocus ?? focusOnRemount,
             qa:
                 resolveChatContainerQa(qaMap, 'promptInputBody', 'prompt-input-body') ??
                 restBodyProps?.qa,
@@ -331,6 +332,11 @@ export function ChatContainer(props: ChatContainerProps) {
     );
 
     const hookState = useChatContainer(props);
+    const {draft, removeDraft} = usePromptDrafts(
+        Boolean(props.preserveDrafts),
+        hookState.activeChat?.id,
+        promptInputProps?.initialValue,
+    );
     const chatActivity = useChatActivity(props.chatActivity?.store, {
         chatId: hookState.activeChat?.id,
         isPanelVisible: isChatVisible && (props.chatActivity?.isPanelVisible ?? false),
@@ -753,7 +759,16 @@ export function ChatContainer(props: ChatContainerProps) {
         ],
     );
 
+    // Draft identity follows controlled selection even when autofocus is disabled.
+    const promptKey = draft
+        ? JSON.stringify([draft.id, hookState.promptInputKey])
+        : hookState.promptInputKey;
+
     // Build props for PromptInput
+    const focusOnSwitch = hookState.activeChat
+        ? promptInputProps?.bodyProps?.autoFocusOnChatSelect
+        : promptInputProps?.bodyProps?.autoFocusOnNewChat;
+    const focusOnRemount = hookState.promptInputKey > 0 && (!draft || focusOnSwitch !== false);
     const finalPromptInputProps = useMemo(
         () =>
             buildFinalPromptInputProps({
@@ -769,7 +784,7 @@ export function ChatContainer(props: ChatContainerProps) {
                 showContextIndicator,
                 contextIndicatorProps,
                 texts,
-                promptInputKey: hookState.promptInputKey,
+                focusOnRemount,
                 commandsResetKey: hookState.commandsResetKey,
                 qaMap,
                 onValueChange: mascotConfig ? mascotState.handleValueChange : undefined,
@@ -784,7 +799,7 @@ export function ChatContainer(props: ChatContainerProps) {
             promptInputProps,
             mergedPromptApiRef,
             mergedPromptInputRef,
-            hookState.promptInputKey,
+            focusOnRemount,
             hookState.commandsResetKey,
             qaMap,
             texts.promptPlaceholder,
@@ -836,7 +851,13 @@ export function ChatContainer(props: ChatContainerProps) {
             activityStore: props.chatActivity?.store ?? historyProps.activityStore,
             selectedChat: hookState.activeChat,
             onSelectChat: hookState.handleSelectChat,
-            onDeleteChat,
+            onDeleteChat:
+                onDeleteChat && removeDraft
+                    ? async (chat: ChatType) => {
+                          await onDeleteChat(chat);
+                          removeDraft(chat.id);
+                      }
+                    : onDeleteChat,
             open: hookState.isHistoryOpen,
             onOpenChange: (open: boolean) => {
                 historyProps.onOpenChange?.(open);
@@ -859,6 +880,7 @@ export function ChatContainer(props: ChatContainerProps) {
             hookState.activeChat,
             hookState.handleSelectChat,
             onDeleteChat,
+            removeDraft,
             hookState.isHistoryOpen,
             hookState.handleHistoryOpenChange,
             hookState.historyButtonRef,
@@ -1034,10 +1056,9 @@ export function ChatContainer(props: ChatContainerProps) {
                         content={<ChatContent {...finalContentProps} />}
                         footer={
                             <>
-                                <PromptInput
-                                    key={hookState.promptInputKey}
-                                    {...finalPromptInputProps}
-                                />
+                                <PromptDraftContext.Provider value={draft}>
+                                    <PromptInput key={promptKey} {...finalPromptInputProps} />
+                                </PromptDraftContext.Provider>
                                 <Disclaimer {...finalDisclaimerProps} />
                             </>
                         }

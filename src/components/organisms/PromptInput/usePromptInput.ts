@@ -1,6 +1,11 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore} from 'react';
 
 import {ChatStatus, TSubmitData} from '../../../types';
+
+import {PromptDraftContext} from './promptDrafts';
+
+const noSubscription = () => () => {};
+const noDraft = () => undefined;
 
 /**
  * Hook props for managing PromptInput state
@@ -74,7 +79,14 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
         captureSubmission,
     } = props;
 
-    const [value, setValue] = useState(initialValue);
+    const draft = useContext(PromptDraftContext);
+    const [localValue, setLocalValue] = useState(initialValue);
+    const entry = useSyncExternalStore(
+        draft?.subscribe ?? noSubscription,
+        draft?.getSnapshot ?? noDraft,
+        draft?.getSnapshot ?? noDraft,
+    );
+    const value = entry?.text ?? localValue;
     const [sending, setSending] = useState(false);
     const [sendError, setSendError] = useState(false);
     const mounted = useRef(true);
@@ -92,19 +104,27 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
         updateAttachments(files);
     }, []);
     const failedDraft = useRef<(() => boolean) | null>(null);
+    const previousResetKey = useRef(resetKey);
     useEffect(() => {
-        revision.current++;
-        failedDraft.current = null;
+        if (previousResetKey.current !== resetKey) {
+            previousResetKey.current = resetKey;
+            revision.current++;
+            failedDraft.current = null;
+        }
     }, [resetKey]);
 
     const updateValue = useCallback(
-        (nextValue: string) => {
+        (nextValue: string, failed = false) => {
             revision.current++;
             setSendError(false);
-            setValue(nextValue);
+            if (!draft) {
+                setLocalValue(nextValue);
+            }
+            const nextEntry = draft?.write(nextValue, failed);
             onValueChange?.(nextValue);
+            return nextEntry;
         },
-        [onValueChange],
+        [draft, onValueChange],
     );
     const isSubmitted = status === 'submitted' || sending;
 
@@ -175,18 +195,22 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
             setSendError(false);
             failedDraft.current = null;
             const selectionSnapshot = captureSubmission?.(content);
-            updateValue('');
+            const clearedDraft = updateValue('');
             updateAttachments([]);
             const clearedRevision = revision.current;
             const restore = () => {
-                if (
-                    !mounted.current ||
-                    revision.current !== clearedRevision ||
-                    selectionSnapshot?.hasChanged()
-                ) {
-                    return;
+                if (clearedDraft && !draft?.isCurrent(clearedDraft)) {
+                    return false;
                 }
-                updateValue(draftValue);
+                if (!mounted.current) {
+                    // A different chat is mounted. Restore only the original chat's text.
+                    draft?.write(draftValue, true);
+                    return false;
+                }
+                if (revision.current !== clearedRevision || selectionSnapshot?.hasChanged()) {
+                    return false;
+                }
+                const restored = updateValue(draftValue, true);
                 updateAttachments(attachments);
                 selectionSnapshot?.restore();
                 const restoredRevision = revision.current;
@@ -194,6 +218,7 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
                     if (
                         !mounted.current ||
                         revision.current !== restoredRevision ||
+                        (restored && !draft?.isCurrent(restored)) ||
                         selectionSnapshot?.hasChanged()
                     ) {
                         return false;
@@ -225,6 +250,7 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
             disabled,
             isSubmitted,
             trimmedValue,
+            draft,
             value,
             attachments,
             onSend,
@@ -236,8 +262,16 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
     const clearFailedDraft = useCallback(() => {
         const clear = failedDraft.current;
         failedDraft.current = null;
-        return clear?.() ?? false;
-    }, []);
+        if (clear) {
+            return clear();
+        }
+        // A remounted input inherits only text. Any local edit or reset invalidates Retry.
+        if (mounted.current && revision.current === 0 && entry?.failed && draft?.isCurrent(entry)) {
+            updateValue('');
+            return true;
+        }
+        return false;
+    }, [draft, entry, updateValue]);
 
     const handleSubmit = useCallback(async () => {
         if (submitButtonState === 'cancelable' && onCancel) {

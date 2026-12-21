@@ -25,6 +25,7 @@ import {
 } from '../../../utils/messageTypeRegistry';
 import {InputContextProvider, useInputContext} from '../../molecules/InputContext';
 import type {PromptInputHandle} from '../../organisms/PromptInput';
+import {NewChatDraftIdContext} from '../../organisms/PromptInput/promptDrafts';
 import type {MessageListConfig} from '../ChatContainer';
 import {ChatContainer} from '../ChatContainer/ChatContainer';
 
@@ -184,6 +185,14 @@ function AIStudioChatInner(props: AIStudioChatInnerProps) {
     // Multi-chat state (used when showHistory=true)
     const [chats, setChats] = useState<ChatType[]>([]);
     const [activeChat, setActiveChat] = useState<ChatType | null>(null);
+
+    // Keep the first send on the same draft even before the chat appears in history.
+    const [reservedId, setReservedId] = useState<string>();
+    const reserveDraft = showHistory && chatContainerProps.preserveDrafts;
+    if (reserveDraft && !activeChat && !reservedId) {
+        setReservedId(uuidv4());
+    }
+    const newChatDraftId = reserveDraft ? reservedId : undefined;
 
     // Per-chat message store (ref to avoid unnecessary re-renders on switch)
     const chatMessagesRef = useRef<Record<string, TChatMessage[]>>({});
@@ -347,13 +356,14 @@ function AIStudioChatInner(props: AIStudioChatInnerProps) {
                 // Auto-create a chat when history is enabled and no chat is active yet
                 if (showHistory && !activeChatRef.current) {
                     const newChat: ChatType = {
-                        id: uuidv4(),
+                        id: newChatDraftId ?? uuidv4(),
                         name: deriveChatName(content),
                         createTime: new Date().toISOString(),
                     };
                     chatMessagesRef.current[newChat.id] = [];
                     activeChatRef.current = newChat;
                     setActiveChat(newChat);
+                    setReservedId(undefined);
                     setChats((prev) => [newChat, ...prev]);
                 }
 
@@ -415,7 +425,15 @@ function AIStudioChatInner(props: AIStudioChatInnerProps) {
                 }
             }
         },
-        [showHistory, systemPrompt, requestInit, apiUrl, extraRequestParams, transformRequest],
+        [
+            showHistory,
+            newChatDraftId,
+            systemPrompt,
+            requestInit,
+            apiUrl,
+            extraRequestParams,
+            transformRequest,
+        ],
     );
 
     const handleSendMessage = useCallback(
@@ -655,7 +673,7 @@ function AIStudioChatInner(props: AIStudioChatInnerProps) {
         };
     }, [chatContainerProps.messageListConfig, setUserRating]);
 
-    return (
+    const chat = (
         <ChatContainer
             {...chatContainerProps}
             messageListConfig={messageListConfig}
@@ -699,5 +717,10 @@ function AIStudioChatInner(props: AIStudioChatInnerProps) {
                 },
             }}
         />
+    );
+    return (
+        <NewChatDraftIdContext.Provider value={newChatDraftId}>
+            {chat}
+        </NewChatDraftIdContext.Provider>
     );
 }
