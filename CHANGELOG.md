@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.47.0](https://github.com/gravity-ui/aikit/compare/v2.46.1...v2.47.0) (2026-12-21)
+
+
+### Features
+
+* **chat:** preserve unsent drafts per conversation and for new chats ([#446](https://github.com/gravity-ui/aikit/issues/446)) ([4bd28d0](https://github.com/gravity-ui/aikit/commit/4bd28d060f427d8524b80284b4e0dc5540694d08))
+* **history:** indicate chats waiting for user action (2.x) ([#443](https://github.com/gravity-ui/aikit/issues/443)) ([9e05ec0](https://github.com/gravity-ui/aikit/commit/9e05ec07d8ceb1e67075dc58c6f0428dfd4fd67c))
+* **message-list:** support persistent chat alerts ([#433](https://github.com/gravity-ui/aikit/issues/433)) ([#435](https://github.com/gravity-ui/aikit/issues/435)) ([733a619](https://github.com/gravity-ui/aikit/commit/733a61983dbe95ab7bf6f44b682a064e8b772a3c))
+* Reusable html blocks in MarkdownRenderer ([#423](https://github.com/gravity-ui/aikit/issues/423)) ([#437](https://github.com/gravity-ui/aikit/issues/437)) ([d0d6a17](https://github.com/gravity-ui/aikit/commit/d0d6a175d7f415484ab67a7c837b2ca7025ec575))
+
+
+### Bug Fixes
+
+* **chat:** show the history dot only for unread background responses ([#440](https://github.com/gravity-ui/aikit/issues/440)) ([#441](https://github.com/gravity-ui/aikit/issues/441)) ([4b16b5f](https://github.com/gravity-ui/aikit/commit/4b16b5fe9ea865d539fffdeeeb1be8a3218a6bd3))
+* **markdown:** allow apps to supply the Diplodoc runtime ([#434](https://github.com/gravity-ui/aikit/issues/434)) ([#439](https://github.com/gravity-ui/aikit/issues/439)) ([11df0b5](https://github.com/gravity-ui/aikit/commit/11df0b5063acadc9ff1afe0dca617a9f98228b91))
+
 ## [2.46.1](https://github.com/gravity-ui/aikit/compare/v2.46.0...v2.46.1) (2026-12-16)
 
 
