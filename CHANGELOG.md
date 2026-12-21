@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.19.1](https://github.com/gravity-ui/aikit/compare/v3.19.0...v3.19.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **markdown:** render YFM terms, cuts and tabs as a single document ([#447](https://github.com/gravity-ui/aikit/issues/447)) ([3992ad0](https://github.com/gravity-ui/aikit/commit/3992ad0d9ecc5329329bfc338f3e7e76cf123431))
+
 ## [3.19.0](https://github.com/gravity-ui/aikit/compare/v3.18.1...v3.19.0) (2026-12-21)
 
 
