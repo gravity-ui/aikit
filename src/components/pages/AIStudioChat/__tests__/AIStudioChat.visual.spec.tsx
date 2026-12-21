@@ -21,6 +21,47 @@ test.describe('AIStudioChat', {tag: '@AIStudioChat'}, () => {
         await expectScreenshot();
     });
 
+    test('restores the first failed draft in its assigned chat and clears it on Retry', async ({
+        mount,
+        page,
+    }) => {
+        await page.setViewportSize({width: 1200, height: 800});
+        await page.route('**/draft-retry', (route) =>
+            route.fulfill({
+                status: 200,
+                contentType: 'text/event-stream',
+                body: 'data: {"type":"response.output_text.delta","delta":"Accepted"}\n\ndata: [DONE]\n\n',
+            }),
+        );
+        await page.route('**/draft-retry', (route) => route.fulfill({status: 503}), {times: 1});
+        const chat = await mount(
+            <AIStudioChatStories.WithHistory
+                apiUrl="/draft-retry"
+                initialMessages={[]}
+                preserveDrafts
+            />,
+        );
+        const input = chat.locator('textarea').first();
+        await input.fill('First request');
+        await input.press('Enter');
+        const retry = chat.getByRole('button', {name: 'Retry'});
+        await expect(retry).toBeVisible();
+        await expect(input).toHaveValue('First request');
+        await retry.click();
+        await expect(chat.getByText('Accepted', {exact: true})).toBeVisible();
+        await expect(input).toHaveValue('');
+        await chat.getByRole('button', {name: 'History'}).click();
+        const history = page.getByRole('dialog', {name: 'Chat history'});
+        const row = history.getByRole('listitem').filter({
+            has: page.getByText('Accepted', {exact: true}),
+        });
+        await row.hover();
+        await row.getByRole('button', {name: 'Chat actions'}).click();
+        await page.getByRole('menuitem', {name: 'Delete chat'}).click();
+        await expect(chat.getByText('Accepted', {exact: true})).toHaveCount(0);
+        await expect(input).toHaveValue('');
+    });
+
     test('should render with welcome config', async ({mount, expectScreenshot}) => {
         await mount(<AIStudioChatStories.WithWelcomeConfig />);
 
