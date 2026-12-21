@@ -51,7 +51,10 @@ test.describe('AIStudioChat', {tag: '@AIStudioChat'}, () => {
         await expect(chat.getByText('Accepted', {exact: true})).toBeVisible();
         await expect(input).toHaveValue('');
         await chat.getByRole('button', {name: 'History'}).click();
-        const row = page.getByRole('row', {selected: true});
+        const history = page.getByRole('dialog', {name: 'Chat history'});
+        const row = history.getByRole('listitem').filter({
+            has: page.getByText('Accepted', {exact: true}),
+        });
         await row.hover();
         await row.getByRole('button', {name: 'Chat actions'}).click();
         await page.getByRole('menuitem', {name: 'Delete chat'}).click();
