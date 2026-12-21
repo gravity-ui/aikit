@@ -1,15 +1,15 @@
 import '@diplodoc/transform/dist/js/_yfm-only.js';
 import '@diplodoc/transform/dist/js/base.js';
 
-import {MarkdownProvider} from '../../../../markdown/MarkdownProvider';
+import {DiplodocProvider} from '../../../../markdown/diplodoc';
 import {MarkdownRenderer} from '../MarkdownRenderer';
 
 export function ExternalRuntime() {
     return (
-        <MarkdownProvider renderer={MarkdownRenderer} diplodocRuntime="external">
-            <MarkdownProvider renderer={MarkdownRenderer}>
+        <DiplodocProvider runtime="external">
+            <DiplodocProvider>
                 <MarkdownRenderer content="**Host runtime**" />
-            </MarkdownProvider>
-        </MarkdownProvider>
+            </DiplodocProvider>
+        </DiplodocProvider>
     );
 }

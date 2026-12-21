@@ -5,7 +5,6 @@ import {type ReactNode, useContext, useState} from 'react';
 import {CircleCheck, CircleExclamation, CircleStop, Hand, Pause} from '@gravity-ui/icons';
 import {Icon} from '@gravity-ui/uikit';
 
-import {withDefaultMarkdown} from '../../../markdown/withDefaultMarkdown';
 import type {ToolMessageProps} from '../../../types/tool';
 import {block} from '../../../utils/cn';
 import {CompactRow} from '../../internal/CompactRow/CompactRow';
@@ -20,7 +19,6 @@ import {i18n} from './i18n';
 import './RunActivity.scss';
 
 const b = block('run-activity');
-const ThinkingStep = withDefaultMarkdown(ThinkingMessageView);
 
 /** @experimental May change or be removed in minor releases. */
 export type RunActivityState =
@@ -97,7 +95,7 @@ export function RunActivity({
     function renderDefaultStep(step: RunActivityStep) {
         if (step.kind === 'thinking') {
             return (
-                <ThinkingStep
+                <ThinkingMessageView
                     format={markdownOptions ? 'markdown' : undefined}
                     {...step.props}
                     transformOptions={

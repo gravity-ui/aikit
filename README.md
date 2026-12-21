@@ -63,8 +63,12 @@ Upgrading from v2? Read the [migration guide](./docs/migration-to-v3.md) ([Ру�
 
 ## Quick Start
 
+The examples below use the [v4 preview Markdown provider](./docs/custom-markdown.md). Published v3 installs the default renderer automatically. Keep the provider above all chat examples.
+
 ```typescript
+import {useState} from 'react';
 import { ChatContainer } from '@gravity-ui/aikit';
+import {DiplodocProvider} from '@gravity-ui/aikit/markdown/diplodoc';
 import type { ChatType, TChatMessage } from '@gravity-ui/aikit';
 
 function App() {
@@ -73,22 +77,24 @@ function App() {
     const [activeChat, setActiveChat] = useState<ChatType | null>(null);
 
     return (
-        <ChatContainer
-            chats={chats}
-            activeChat={activeChat}
-            messages={messages}
-            onSendMessage={async (data) => {
-                // Your sending logic
-                console.log('Message:', data.content);
-            }}
-            onSelectChat={setActiveChat}
-            onCreateChat={() => {
-                // Create new chat
-            }}
-            onDeleteChat={(chat) => {
-                // Delete chat
-            }}
-        />
+        <DiplodocProvider>
+            <ChatContainer
+                chats={chats}
+                activeChat={activeChat}
+                messages={messages}
+                onSendMessage={async (data) => {
+                    // Your sending logic
+                    console.log('Message:', data.content);
+                }}
+                onSelectChat={setActiveChat}
+                onCreateChat={() => {
+                    // Create new chat
+                }}
+                onDeleteChat={async (chat) => {
+                    // Delete chat
+                }}
+            />
+        </DiplodocProvider>
     );
 }
 ```

@@ -5,7 +5,7 @@ import {useId, useState} from 'react';
 import {Copy} from '@gravity-ui/icons';
 import {Button, Icon, Text} from '@gravity-ui/uikit';
 
-import {MarkdownContent} from '../../../markdown/MarkdownProvider';
+import {MarkdownContent} from '../../../markdown/MarkdownContent';
 import {copyToClipboard} from '../../../utils/clipboardUtils';
 import {block} from '../../../utils/cn';
 import {ActionButton} from '../../atoms/ActionButton';

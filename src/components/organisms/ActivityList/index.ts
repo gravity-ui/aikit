@@ -1,10 +1,6 @@
 'use client';
 
-import {withDefaultMarkdown} from '../../../markdown/withDefaultMarkdown';
-
-import {ActivityList as ActivityListCore} from './ActivityList';
-
-export const ActivityList = withDefaultMarkdown(ActivityListCore);
+export {ActivityList} from './ActivityList';
 
 export type {ActivityListProps, ActivityStep, ActivityStepStatus, ActivityStepType} from './types';
 export {thinkingMessageToStep, groupThinkingMessages} from './utils';

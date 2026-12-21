@@ -1,5 +1,6 @@
 import type {Preview} from '@storybook/react-webpack5';
 import React from 'react';
+import {DiplodocProvider} from '../src/markdown/diplodoc';
 import {DocsDecorator} from '../src/demo/DocsDecorator/DocsDecorator';
 import {ThemeContext} from '../src/demo/DocsDecorator/ThemeContext';
 
@@ -30,7 +31,9 @@ const ThemeDecorator = (Story: any, context: any) => {
 
     return (
         <ThemeContext.Provider value={theme}>
-            <Story />
+            <DiplodocProvider>
+                <Story />
+            </DiplodocProvider>
         </ThemeContext.Provider>
     );
 };

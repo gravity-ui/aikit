@@ -8,6 +8,21 @@ For flat copy overrides, use the **`texts`** prop (`ChatContainerTexts`); see th
 
 <Markdown>{Readme}</Markdown>
 
+## Choose a Markdown renderer
+
+Storybook installs the Diplodoc adapter for all examples. To reproduce this setup in your app,
+wrap the chat once. For a custom engine use `MarkdownProvider` from the package root with
+`renderer={YourRenderer}` instead.
+
+```tsx
+import {ChatContainer} from '@gravity-ui/aikit';
+import {DiplodocProvider} from '@gravity-ui/aikit/markdown/diplodoc';
+
+<DiplodocProvider>
+    <ChatContainer {...chatProps} />
+</DiplodocProvider>;
+```
+
 ## Playground
 
 <Canvas of={Stories.Playground} />

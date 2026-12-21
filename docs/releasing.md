@@ -7,6 +7,35 @@
 
 Versions and changelogs advance independently. A shared feature can ship as 3.1.0 and 2.29.0. Releases are not an atomic operation across branches.
 
+## Proposed v4 cutover
+
+Keep the v4 integration PR in draft. The table above applies until the cutover.
+Do not merge the breaking changes or label them for backport while the current
+3.x and 2.x releases are being prepared.
+
+1. Complete the pending 3.x and 2.x releases independently. Verify each Git tag,
+   npm version and distribution tag. Record the last published v3 commit.
+2. Before the first v4 merge, create and protect `release/v3` from that verified
+   v3 tag. Preserve its manifests, changelog and UIKit 8 test matrix. Require the
+   aggregate Tests check on that branch. Keep `release/v2` on UIKit 7.
+3. Prepare the release changes separately. Update branch filters, release-please,
+   the major guard and its base-version tests, prereleases, recovery, GitHub Latest
+   selection and backport routing. Explicitly map every branch and reject unknown
+   branches. The existing fallback to `release-v2` cannot handle a third line.
+4. Test the transition on the proposed merge commit before enabling publication.
+   The major guard must accept the approved 3-to-4 transition only once and reject
+   cross-major bumps on maintenance branches. Verify both manifest versions,
+   including the lockfile root, and keep release auto-merge off during cutover.
+5. After release approval, publish a v4 preview first. Verify the packed consumer
+   tests and a downstream upgrade before promoting v4 to `latest`. Verify that
+   recovery and maintenance publications preserve the latest stable v4 release.
+
+| Proposed branch | Stable npm tag | Preview npm tag |
+| --------------- | -------------- | --------------- |
+| `main`          | `latest`       | `beta-v4`       |
+| `release/v3`    | `release-v3`   | `beta-v3`       |
+| `release/v2`    | `release-v2`   | `beta-v2`       |
+
 ## One-time setup
 
 1. Apply the workflow changes to the current `main` (AIKit 3), not the old 2.28.0 checkout.

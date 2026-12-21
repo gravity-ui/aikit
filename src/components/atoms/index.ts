@@ -9,7 +9,6 @@ export * from './Disclaimer';
 export * from './InlineCitation';
 export * from './IntersectionContainer';
 export * from './Loader';
-export * from './MarkdownRenderer';
 export * from './MessageBalloon';
 export * from './Shimmer';
 export * from './SubmitButton';

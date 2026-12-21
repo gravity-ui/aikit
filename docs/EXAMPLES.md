@@ -1,5 +1,7 @@
 # Examples
 
+These examples assume a [Markdown provider](./custom-markdown.md) above the component.
+
 Practical patterns for common AIKit integrations.
 
 ## 1. Streaming Assistant Responses

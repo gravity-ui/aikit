@@ -1,9 +1,6 @@
 'use client';
 
-import {ActivityList} from '../ActivityList';
-
-/** @deprecated Use ActivityList instead. */
-export const ThinkingMessageGroup = ActivityList;
+export {ThinkingMessageGroup} from './ThinkingMessageGroup';
 
 export type {
     ThinkingMessageGroupProps,

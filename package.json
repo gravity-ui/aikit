@@ -724,6 +724,16 @@
         "default": "./build/server/cjs/openai/index.js"
       }
     },
+    "./markdown/diplodoc": {
+      "import": {
+        "types": "./build/esm/markdown/diplodoc/index.d.ts",
+        "default": "./build/esm/markdown/diplodoc/index.js"
+      },
+      "require": {
+        "types": "./build/cjs/markdown/diplodoc/index.d.ts",
+        "default": "./build/cjs/markdown/diplodoc/index.js"
+      }
+    },
     "./custom-markdown": {
       "import": {
         "types": "./build/esm/custom-markdown/index.d.ts",
@@ -778,6 +788,8 @@
     "generate:exports:check": "node scripts/generate-exports.js --check && npm run check:experimental",
     "clean": "gulp clean",
     "build": "gulp && npm run build:server",
+    "test:markdown-package": "npm run build && node scripts/markdown-smoke/build.cjs && ./playwright/run-docker-command.sh node scripts/markdown-smoke/browser.cjs",
+    "check:markdown-bundle": "node scripts/check-markdown-bundle.cjs",
     "build:docs": "gulp copy-docs",
     "build:server": "tsc -p src/server/tsconfig.esm.json && tsc -p src/server/tsconfig.cjs.json",
     "start": "TS_NODE_PROJECT=.storybook/tsconfig.json storybook dev",
@@ -830,6 +842,7 @@
     "@types/uuid": "^11.0.0",
     "babel-jest": "^29.7.0",
     "chroma-js": "^3.2.0",
+    "esbuild": "0.25.12",
     "eslint": "^8.57.0",
     "eslint-plugin-storybook": "^9.0.5",
     "gulp": "^5.0.1",

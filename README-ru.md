@@ -63,8 +63,12 @@ AIKit 3 требует `@gravity-ui/uikit@^8.0.0`, React/React DOM 18 или 19 
 
 ## Быстрый старт
 
+В примере используется [явный провайдер Markdown из будущей v4](./docs/custom-markdown.md). В опубликованной v3 рендерер подключается автоматически.
+
 ```typescript
+import {useState} from 'react';
 import { ChatContainer } from '@gravity-ui/aikit';
+import {DiplodocProvider} from '@gravity-ui/aikit/markdown/diplodoc';
 import type { ChatType, TChatMessage } from '@gravity-ui/aikit';
 
 function App() {
@@ -73,22 +77,24 @@ function App() {
     const [activeChat, setActiveChat] = useState<ChatType | null>(null);
 
     return (
-        <ChatContainer
-            chats={chats}
-            activeChat={activeChat}
-            messages={messages}
-            onSendMessage={async (data) => {
-                // Ваша логика отправки
-                console.log('Сообщение:', data.content);
-            }}
-            onSelectChat={setActiveChat}
-            onCreateChat={() => {
-                // Создание нового чата
-            }}
-            onDeleteChat={(chat) => {
-                // Удаление чата
-            }}
-        />
+        <DiplodocProvider>
+            <ChatContainer
+                chats={chats}
+                activeChat={activeChat}
+                messages={messages}
+                onSendMessage={async (data) => {
+                    // Ваша логика отправки
+                    console.log('Сообщение:', data.content);
+                }}
+                onSelectChat={setActiveChat}
+                onCreateChat={() => {
+                    // Создание нового чата
+                }}
+                onDeleteChat={async (chat) => {
+                    // Удаление чата
+                }}
+            />
+        </DiplodocProvider>
     );
 }
 ```

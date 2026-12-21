@@ -1,5 +1,7 @@
 # ChatContainer
 
+These examples assume a [Markdown provider](../../../../docs/custom-markdown.md) above the component.
+
 A fully assembled chat component - the main exportable component of the library that integrates Header, ChatContent, and History.
 
 ## Features

@@ -13,7 +13,7 @@ A MarkdownRenderer component for rendering Yandex Flavored Markdown (YFM) conten
 ## Usage
 
 ```tsx
-import {MarkdownRenderer} from '@/components/atoms/MarkdownRenderer';
+import {MarkdownRenderer} from '@gravity-ui/aikit/markdown/diplodoc';
 import type {OptionsType} from '@diplodoc/transform/lib/typings';
 
 <MarkdownRenderer content="# Hello World\n\nThis is **bold** text." />;
@@ -33,11 +33,12 @@ already imports `yfm.js` or the separate `base.js` and `_yfm-only.js` scripts, l
 document-wide handlers. Loading both bundles can open and immediately close a term on one click.
 
 ```tsx
-import {ChatContainer, MarkdownProvider, MarkdownRenderer} from '@gravity-ui/aikit';
+import {ChatContainer} from '@gravity-ui/aikit';
+import {DiplodocProvider} from '@gravity-ui/aikit/markdown/diplodoc';
 
-<MarkdownProvider renderer={MarkdownRenderer} diplodocRuntime="external">
+<DiplodocProvider runtime="external">
   <ChatContainer {...chatProps} />
-</MarkdownProvider>;
+</DiplodocProvider>;
 ```
 
 Wrap all AIKit renderers before the first render. Nested providers inherit this setting.
@@ -103,7 +104,7 @@ enables MDX processing (powered by [`@diplodoc/mdx-extension`](https://www.npmjs
 > **Security** — Providing `mdxOptions`, including an empty object, enables MDX that can execute JavaScript in the page. Enable it only for content your application authors and controls. Omit `mdxOptions` for user input, LLM responses, and content retrieved from external sources.
 
 ```tsx
-import {MarkdownRenderer} from '@/components/atoms/MarkdownRenderer';
+import {MarkdownRenderer} from '@gravity-ui/aikit/markdown/diplodoc';
 
 const Callout = ({title, children}: {title?: string; children?: React.ReactNode}) => (
   <div className="callout">
@@ -151,7 +152,7 @@ React context provider whose value is the `mdxContext` prop, and embedded compon
 naturally scoped per message.
 
 ```tsx
-import {MarkdownRenderer, useMdxContext} from '@/components/atoms/MarkdownRenderer';
+import {MarkdownRenderer, useMdxContext} from '@gravity-ui/aikit/markdown/diplodoc';
 
 type MessageMdxContext = {messageId: string; onAction: (id: string) => void};
 

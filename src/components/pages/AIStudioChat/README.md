@@ -1,5 +1,7 @@
 # AIStudioChat Experiment
 
+These examples assume a [Markdown provider](../../../../docs/custom-markdown.md) above the component.
+
 A ready-to-use chat component with built-in OpenAI streaming support. Wraps `ChatContainer` and manages all internal state — requires only an API URL to start working.
 
 ## Features

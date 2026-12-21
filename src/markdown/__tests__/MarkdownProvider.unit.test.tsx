@@ -1,5 +1,6 @@
 import {render, screen} from '@testing-library/react';
 
+import {MarkdownRenderer} from '../../components/atoms/MarkdownRenderer';
 import {UserMessage as DefaultUserMessage} from '../../components/organisms/UserMessage';
 import {McpToolRenderer} from '../../components/pages/AIStudioChat/McpToolRenderer';
 import {
@@ -9,11 +10,12 @@ import {
     ThinkingMessage,
     ThinkingMessageGroup,
     UserMessage,
-} from '../../custom-markdown';
-import {MarkdownContent} from '../MarkdownProvider';
+} from '../../index';
+import {MarkdownContent} from '../MarkdownContent';
+import {DiplodocProvider} from '../diplodoc';
 
 jest.mock('../../components/atoms/MarkdownRenderer', () => ({
-    MarkdownRenderer: ({content}: {content: string}) => <div>Built-in: {content}</div>,
+    MarkdownRenderer: jest.fn(({content}: {content: string}) => <div>Built-in: {content}</div>),
 }));
 
 jest.mock('uuid', () => ({v4: () => 'test-id'}));
@@ -65,18 +67,21 @@ describe('MarkdownProvider', () => {
             content: 'Nested',
             className: 'markdown',
             qa: 'content',
-            transformOptions: {breaks: true},
             shouldParseIncompleteMarkdown: true,
             openLinksInNewTab: true,
-            mdxOptions: {components: {}},
-            mdxContext: {messageId: 'message'},
+            context: {messageId: 'message'},
             extraProps: {'aria-label': 'answer'},
         };
         const outerRenderer = jest.fn(() => null);
         render(
             <MarkdownProvider renderer={outerRenderer}>
                 <MarkdownProvider renderer={renderer}>
-                    <MarkdownContent {...options} />
+                    <MarkdownContent
+                        {...options}
+                        mdxContext={options.context}
+                        transformOptions={{breaks: true}}
+                        mdxOptions={{components: {}}}
+                    />
                 </MarkdownProvider>
             </MarkdownProvider>,
         );
@@ -84,8 +89,27 @@ describe('MarkdownProvider', () => {
         expect(outerRenderer).not.toHaveBeenCalled();
     });
 
-    test('preserves the built-in renderer for the existing component entry', () => {
-        render(<DefaultUserMessage content="Default text" format="markdown" />);
+    test('requires a provider only for Markdown', () => {
+        render(<DefaultUserMessage content="Plain text" format="plain" />);
+        expect(screen.getByText('Plain text')).toBeTruthy();
+        expect(() =>
+            render(<DefaultUserMessage content="Needs renderer" format="markdown" />),
+        ).toThrow(/MarkdownProvider.*markdown\/diplodoc/);
+    });
+
+    test('selects the explicit Diplodoc adapter', () => {
+        const options = {
+            transformOptions: {breaks: true},
+            mermaidOptions: {load: jest.fn()},
+            mdxOptions: {components: {}},
+            mdxContext: {messageId: 'message'},
+        };
+        render(
+            <DiplodocProvider>
+                <AssistantMessage id="answer" content="Default text" {...options} />
+            </DiplodocProvider>,
+        );
+        expect(jest.mocked(MarkdownRenderer).mock.calls[0][0]).toMatchObject(options);
         expect(screen.getByText('Built-in: Default text')).toBeTruthy();
     });
 

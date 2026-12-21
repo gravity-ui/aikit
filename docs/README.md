@@ -6,6 +6,7 @@ This directory contains all `@gravity-ui/aikit` documentation.
 
 Start here if you're integrating AIKit into your application.
 
+- [Markdown migration from v3 to v4](./custom-markdown.md) — select Diplodoc or bring your own renderer
 - [**GETTING_STARTED.md**](./GETTING_STARTED.md) — install, render `ChatContainer`, customize via organisms
 - [**COMPONENTS.md**](./COMPONENTS.md) — catalog of all 49 components with one-line descriptions
 - [**HOOKS.md**](./HOOKS.md) — public hooks reference

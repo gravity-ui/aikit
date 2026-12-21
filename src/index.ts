@@ -30,4 +30,4 @@ export * from './hooks';
 export * from './utils';
 
 export {MarkdownProvider} from './markdown/MarkdownProvider';
-export type {MarkdownProviderProps} from './markdown/MarkdownProvider';
+export type {MarkdownProviderProps, MarkdownRendererProps} from './markdown/MarkdownProvider';
