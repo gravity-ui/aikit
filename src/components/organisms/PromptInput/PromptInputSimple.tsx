@@ -47,6 +47,8 @@ export function PromptInputSimple(props: PromptInputSimpleProps) {
 
     const {
         placeholder = 'Plan, code, build and test anything',
+        suggestion,
+        onSuggestionAccept,
         size: bodySize,
         minRows = 1,
         maxRows = 15,
@@ -87,6 +89,8 @@ export function PromptInputSimple(props: PromptInputSimpleProps) {
                     value={value}
                     inlineContextRanges={inlineContextRanges}
                     placeholder={placeholder}
+                    suggestion={suggestion}
+                    onSuggestionAccept={onSuggestionAccept}
                     size={bodySize}
                     minRows={minRows}
                     maxRows={maxRows}
