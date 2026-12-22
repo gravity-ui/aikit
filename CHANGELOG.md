@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.48.0](https://github.com/gravity-ui/aikit/compare/v2.47.1...v2.48.0) (2026-12-22)
+
+
+### Features
+
+* **prompt-input:** accept a suggested prompt from the keyboard ([#452](https://github.com/gravity-ui/aikit/issues/452)) ([7612a1d](https://github.com/gravity-ui/aikit/commit/7612a1dcb065f941b7d0934b9098f928756771c9))
+
 ## [2.47.1](https://github.com/gravity-ui/aikit/compare/v2.47.0...v2.47.1) (2026-12-21)
 
 
