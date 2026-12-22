@@ -4,6 +4,7 @@ import type {ButtonButtonProps, TextAreaProps} from '@gravity-ui/uikit';
 
 import type {SuggestionClickHandler, SuggestionsItem} from '../../../types/common';
 import type {SubmitButtonProps} from '../../atoms/SubmitButton';
+import type {PromptSuggestionAcceptKey} from '../../molecules/PromptInputBody';
 import {PromptInputHeaderProps} from '../../molecules/PromptInputHeader';
 import type {SuggestionsProps} from '../../molecules/Suggestions';
 
@@ -59,8 +60,12 @@ export type PromptInputBodyConfig = {
     inputRef?: Ref<HTMLTextAreaElement>;
     /** Placeholder text for textarea */
     placeholder?: string;
-    /** Suggested prompt shown instead of the placeholder; Tab or ArrowRight inserts it into the empty input */
+    /** Suggested prompt shown instead of the placeholder; Tab, ArrowRight, or Space on touch devices inserts it into the empty input */
     suggestion?: string;
+    /** Hint shown on a separate line below the suggestion */
+    suggestionHint?: string;
+    /** Called when the suggestion is inserted */
+    onSuggestionAccept?: (key: PromptSuggestionAcceptKey) => void;
     /** Size of the textarea. Defaults to `l`, or `xl` in mobile mode */
     size?: TextAreaProps['size'];
     /** Minimum number of textarea rows */

@@ -49,23 +49,25 @@ import {PromptInputBody} from '@gravity-ui/aikit';
 
 ## Props
 
-| Prop            | Type                                                        | Required | Default                       | Description                                                     |
-| --------------- | ----------------------------------------------------------- | -------- | ----------------------------- | --------------------------------------------------------------- |
-| `controlProps`  | `TextAreaProps['controlProps']`                             | -        | -                             | Native textarea attributes, including ARIA and selection events |
-| `value`         | `string`                                                    | -        | -                             | Value of the textarea                                           |
-| `placeholder`   | `string`                                                    | -        | -                             | Placeholder text                                                |
-| `suggestion`    | `string`                                                    | -        | -                             | Suggested prompt, Tab/ArrowRight inserts it                     |
-| `maxLength`     | `number`                                                    | -        | -                             | Maximum length of input                                         |
-| `size`          | `TextAreaProps['size']`                                     | -        | `'l'` (`'xl'` in mobile mode) | Size of the textarea                                            |
-| `minRows`       | `number`                                                    | -        | `1`                           | Minimum number of rows                                          |
-| `maxRows`       | `number`                                                    | -        | `15`                          | Maximum number of rows                                          |
-| `autoFocus`     | `boolean`                                                   | -        | `false`                       | Auto focus on mount                                             |
-| `disabledInput` | `boolean`                                                   | -        | `false`                       | Disabled state for input                                        |
-| `onChange`      | `(value: string) => void`                                   | -        | -                             | Change handler                                                  |
-| `onKeyDown`     | `(event: React.KeyboardEvent<HTMLTextAreaElement>) => void` | -        | -                             | Key down handler                                                |
-| `children`      | `ReactNode`                                                 | -        | -                             | Custom content to replace the default textarea                  |
-| `className`     | `string`                                                    | -        | -                             | Additional CSS class                                            |
-| `qa`            | `string`                                                    | -        | -                             | QA/test identifier                                              |
+| Prop                 | Type                                                        | Required | Default                       | Description                                                     |
+| -------------------- | ----------------------------------------------------------- | -------- | ----------------------------- | --------------------------------------------------------------- |
+| `controlProps`       | `TextAreaProps['controlProps']`                             | -        | -                             | Native textarea attributes, including ARIA and selection events |
+| `value`              | `string`                                                    | -        | -                             | Value of the textarea                                           |
+| `placeholder`        | `string`                                                    | -        | -                             | Placeholder text                                                |
+| `suggestion`         | `string`                                                    | -        | -                             | Suggestion for Tab, ArrowRight, or Space on touch               |
+| `suggestionHint`     | `string`                                                    | -        | -                             | Hint shown below the suggestion                                 |
+| `onSuggestionAccept` | `(key) => void`                                             | -        | -                             | Called when the suggestion is inserted                          |
+| `maxLength`          | `number`                                                    | -        | -                             | Maximum length of input                                         |
+| `size`               | `TextAreaProps['size']`                                     | -        | `'l'` (`'xl'` in mobile mode) | Size of the textarea                                            |
+| `minRows`            | `number`                                                    | -        | `1`                           | Minimum number of rows                                          |
+| `maxRows`            | `number`                                                    | -        | `15`                          | Maximum number of rows                                          |
+| `autoFocus`          | `boolean`                                                   | -        | `false`                       | Auto focus on mount                                             |
+| `disabledInput`      | `boolean`                                                   | -        | `false`                       | Disabled state for input                                        |
+| `onChange`           | `(value: string) => void`                                   | -        | -                             | Change handler                                                  |
+| `onKeyDown`          | `(event: React.KeyboardEvent<HTMLTextAreaElement>) => void` | -        | -                             | Key down handler                                                |
+| `children`           | `ReactNode`                                                 | -        | -                             | Custom content to replace the default textarea                  |
+| `className`          | `string`                                                    | -        | -                             | Additional CSS class                                            |
+| `qa`                 | `string`                                                    | -        | -                             | QA/test identifier                                              |
 
 ## Styling
 
