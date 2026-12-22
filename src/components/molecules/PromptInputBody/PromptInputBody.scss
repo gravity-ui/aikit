@@ -47,6 +47,14 @@ $block: '.#{variables.$ns}prompt-input-body';
         max-height: var(--g-aikit-prompt-input-body-textarea-max-height, none);
     }
 
+    // WebKit leaves the bottom padding out of scrollHeight while only the placeholder is shown,
+    // so a multiline suggestion would get a field that is too short.
+    @supports (font: -apple-system-body) {
+        &__textarea-control::placeholder {
+            padding-bottom: inherit;
+        }
+    }
+
     .g-text-area_disabled {
         --_--background-color: none;
     }
