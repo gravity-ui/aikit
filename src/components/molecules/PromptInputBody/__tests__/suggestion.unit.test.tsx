@@ -9,13 +9,11 @@ const SUGGESTION = 'Create the simplest VM for testing';
 function ControlledBody({
     initialValue = '',
     suggestion = SUGGESTION,
-    suggestionHint,
     onKeyDown,
     onSuggestionAccept,
 }: {
     initialValue?: string;
     suggestion?: string;
-    suggestionHint?: string;
     onKeyDown?: jest.Mock;
     onSuggestionAccept?: jest.Mock;
 }) {
@@ -28,7 +26,6 @@ function ControlledBody({
             suggestion={suggestion}
             onChange={setValue}
             onKeyDown={onKeyDown}
-            suggestionHint={suggestionHint}
             onSuggestionAccept={onSuggestionAccept}
         />
     );
@@ -104,17 +101,6 @@ describe('PromptInputBody suggestion', () => {
             expect(input.value).toBe(expected);
             expect(onSuggestionAccept.mock.calls).toEqual(isCoarse ? [['Space']] : []);
         });
-    });
-
-    it('shows the hint only together with the suggestion', () => {
-        const {rerender} = render(<ControlledBody suggestionHint="Press Space to insert" />);
-        const input = screen.getByRole('textbox');
-
-        expect(input.getAttribute('placeholder')).toBe(`${SUGGESTION}\nPress Space to insert`);
-
-        rerender(<ControlledBody suggestion="" suggestionHint="Press Space to insert" />);
-
-        expect(input.getAttribute('placeholder')).toBe('Ask anything');
     });
 
     it.each([

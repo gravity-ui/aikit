@@ -62,8 +62,6 @@ export type PromptInputBodyConfig = {
     placeholder?: string;
     /** Suggested prompt shown instead of the placeholder; Tab, ArrowRight, or Space on touch devices inserts it into the empty input */
     suggestion?: string;
-    /** Hint shown on a separate line below the suggestion */
-    suggestionHint?: string;
     /** Called when the suggestion is inserted */
     onSuggestionAccept?: (key: PromptSuggestionAcceptKey) => void;
     /** Size of the textarea. Defaults to `l`, or `xl` in mobile mode */

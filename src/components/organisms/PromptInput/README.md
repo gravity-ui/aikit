@@ -158,7 +158,6 @@ import {PromptInput} from '@gravity-ui/aikit';
 | `inputRef`              | `Ref<HTMLTextAreaElement>`                        | -        | -                                       | Ref to the textarea input                   |
 | `placeholder`           | `string`                                          | -        | `'Plan, code, build and test anything'` | Placeholder text for textarea               |
 | `suggestion`            | `string`                                          | -        | -                                       | Prompt for Tab, ArrowRight, Space on touch  |
-| `suggestionHint`        | `string`                                          | -        | -                                       | Hint shown below the suggestion             |
 | `onSuggestionAccept`    | `(key: 'Tab' \| 'ArrowRight' \| 'Space') => void` | -        | -                                       | Called when the suggestion is inserted      |
 | `size`                  | `TextAreaProps['size']`                           | -        | `'l'` (`'xl'` in mobile mode)           | Size of the textarea                        |
 | `minRows`               | `number`                                          | -        | `1`                                     | Minimum number of textarea rows             |

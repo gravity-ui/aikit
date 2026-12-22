@@ -43,8 +43,6 @@ export type PromptInputBodyProps = {
     placeholder?: string;
     /** Suggested prompt shown instead of the placeholder; Tab, ArrowRight, or Space on touch devices inserts it into the empty input */
     suggestion?: string;
-    /** Hint shown on a separate line below the suggestion */
-    suggestionHint?: string;
     /** Called when the suggestion is inserted */
     onSuggestionAccept?: (key: PromptSuggestionAcceptKey) => void;
     /** Maximum length of input */
@@ -89,7 +87,6 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             inlineContextRanges,
             placeholder,
             suggestion,
-            suggestionHint,
             onSuggestionAccept,
             maxLength,
             size,
@@ -189,10 +186,6 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             onChange?.(nextValue);
         };
 
-        const suggestionPlaceholder = [availableSuggestion, availableSuggestion && suggestionHint]
-            .filter(Boolean)
-            .join('\n');
-
         // If custom content is provided, render it
         if (children) {
             return (
@@ -220,7 +213,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                     id={controlProps?.id}
                     size={resolvedSize}
                     value={value}
-                    placeholder={suggestionPlaceholder || placeholder}
+                    placeholder={availableSuggestion || placeholder}
                     minRows={minRows}
                     maxRows={maxRows}
                     autoFocus={autoFocus}
@@ -233,7 +226,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                     controlProps={{
                         // A native title is a fallback for an unlabeled field without its own placeholder.
                         title:
-                            placeholder?.trim() && !suggestionPlaceholder
+                            placeholder?.trim() && !availableSuggestion
                                 ? undefined
                                 : placeholder?.trim() || t('message'),
                         ...controlProps,
