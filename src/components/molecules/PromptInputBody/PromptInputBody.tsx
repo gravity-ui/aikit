@@ -152,14 +152,20 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             }
         };
 
-        const activeSuggestion = value ? undefined : suggestion;
+        const availableSuggestion =
+            suggestion?.trim() && suggestion.length <= (maxLength ?? Infinity)
+                ? suggestion
+                : undefined;
+        const activeSuggestion = value ? undefined : availableSuggestion;
 
         const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-            const {key} = event;
+            const {key, currentTarget} = event;
             const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
 
             if (
                 activeSuggestion &&
+                !currentTarget.value &&
+                !currentTarget.readOnly &&
                 (key === 'Tab' || key === 'ArrowRight') &&
                 !hasModifier &&
                 !event.nativeEvent.isComposing
@@ -183,7 +189,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             onChange?.(nextValue);
         };
 
-        const suggestionPlaceholder = [suggestion, suggestion && suggestionHint]
+        const suggestionPlaceholder = [availableSuggestion, availableSuggestion && suggestionHint]
             .filter(Boolean)
             .join('\n');
 
@@ -225,8 +231,11 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                     view="clear"
                     className={b('textarea')}
                     controlProps={{
-                        // A native title is a fallback for an unlabeled, placeholder-less field.
-                        title: placeholder?.trim() ? undefined : t('message'),
+                        // A native title is a fallback for an unlabeled field without its own placeholder.
+                        title:
+                            placeholder?.trim() && !suggestionPlaceholder
+                                ? undefined
+                                : placeholder?.trim() || t('message'),
                         ...controlProps,
                         className: b('textarea-control', inputClassName),
                         maxLength,

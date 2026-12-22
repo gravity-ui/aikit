@@ -9,7 +9,7 @@ A body component for prompt input that displays a textarea with auto-growing cap
 - **Maximum Length**: Optional character limit
 - **Custom Content**: Replace default textarea with any custom React content
 - **Keyboard Support**: Full keyboard event handling
-- **Suggested Prompt**: Shows `suggestion` instead of the placeholder and inserts it into the empty input on `Tab`, `ArrowRight`, or `Space` on touch devices
+- **Suggested Prompt**: Shows `suggestion` instead of the placeholder and inserts it into the empty input on `Tab`, `ArrowRight`, or `Space` on touch devices. A suggestion longer than `maxLength` is not shown
 
 ## Usage
 
