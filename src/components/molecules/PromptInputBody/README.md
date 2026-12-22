@@ -9,6 +9,7 @@ A body component for prompt input that displays a textarea with auto-growing cap
 - **Maximum Length**: Optional character limit
 - **Custom Content**: Replace default textarea with any custom React content
 - **Keyboard Support**: Full keyboard event handling
+- **Suggested Prompt**: Shows `suggestion` instead of the placeholder and inserts it into the empty input on `Tab`, `ArrowRight`, or `Space` on touch devices. A suggestion longer than `maxLength` is not shown
 
 ## Usage
 
@@ -41,6 +42,15 @@ import {PromptInputBody} from '@gravity-ui/aikit';
   disabledInput={true}
 />
 
+// With a suggested prompt
+<PromptInputBody
+  value={value}
+  onChange={setValue}
+  placeholder="Type your message..."
+  suggestion="Create the simplest VM for testing"
+  onSuggestionAccept={(key) => console.log('Accepted with', key)}
+/>
+
 // With custom content
 <PromptInputBody>
   <div>Custom body content</div>
@@ -49,22 +59,24 @@ import {PromptInputBody} from '@gravity-ui/aikit';
 
 ## Props
 
-| Prop            | Type                                                        | Required | Default                       | Description                                                     |
-| --------------- | ----------------------------------------------------------- | -------- | ----------------------------- | --------------------------------------------------------------- |
-| `controlProps`  | `TextAreaProps['controlProps']`                             | -        | -                             | Native textarea attributes, including ARIA and selection events |
-| `value`         | `string`                                                    | -        | -                             | Value of the textarea                                           |
-| `placeholder`   | `string`                                                    | -        | -                             | Placeholder text                                                |
-| `maxLength`     | `number`                                                    | -        | -                             | Maximum length of input                                         |
-| `size`          | `TextAreaProps['size']`                                     | -        | `'l'` (`'xl'` in mobile mode) | Size of the textarea                                            |
-| `minRows`       | `number`                                                    | -        | `1`                           | Minimum number of rows                                          |
-| `maxRows`       | `number`                                                    | -        | `15`                          | Maximum number of rows                                          |
-| `autoFocus`     | `boolean`                                                   | -        | `false`                       | Auto focus on mount                                             |
-| `disabledInput` | `boolean`                                                   | -        | `false`                       | Disabled state for input                                        |
-| `onChange`      | `(value: string) => void`                                   | -        | -                             | Change handler                                                  |
-| `onKeyDown`     | `(event: React.KeyboardEvent<HTMLTextAreaElement>) => void` | -        | -                             | Key down handler                                                |
-| `children`      | `ReactNode`                                                 | -        | -                             | Custom content to replace the default textarea                  |
-| `className`     | `string`                                                    | -        | -                             | Additional CSS class                                            |
-| `qa`            | `string`                                                    | -        | -                             | QA/test identifier                                              |
+| Prop                 | Type                                                        | Required | Default                       | Description                                                     |
+| -------------------- | ----------------------------------------------------------- | -------- | ----------------------------- | --------------------------------------------------------------- |
+| `controlProps`       | `TextAreaProps['controlProps']`                             | -        | -                             | Native textarea attributes, including ARIA and selection events |
+| `value`              | `string`                                                    | -        | -                             | Value of the textarea                                           |
+| `placeholder`        | `string`                                                    | -        | -                             | Placeholder text                                                |
+| `suggestion`         | `string`                                                    | -        | -                             | Suggestion for Tab, ArrowRight, or Space on touch               |
+| `onSuggestionAccept` | `(key: 'Tab' \| 'ArrowRight' \| 'Space') => void`           | -        | -                             | Called when the suggestion is inserted                          |
+| `maxLength`          | `number`                                                    | -        | -                             | Maximum length of input                                         |
+| `size`               | `TextAreaProps['size']`                                     | -        | `'l'` (`'xl'` in mobile mode) | Size of the textarea                                            |
+| `minRows`            | `number`                                                    | -        | `1`                           | Minimum number of rows                                          |
+| `maxRows`            | `number`                                                    | -        | `15`                          | Maximum number of rows                                          |
+| `autoFocus`          | `boolean`                                                   | -        | `false`                       | Auto focus on mount                                             |
+| `disabledInput`      | `boolean`                                                   | -        | `false`                       | Disabled state for input                                        |
+| `onChange`           | `(value: string) => void`                                   | -        | -                             | Change handler                                                  |
+| `onKeyDown`          | `(event: React.KeyboardEvent<HTMLTextAreaElement>) => void` | -        | -                             | Key down handler                                                |
+| `children`           | `ReactNode`                                                 | -        | -                             | Custom content to replace the default textarea                  |
+| `className`          | `string`                                                    | -        | -                             | Additional CSS class                                            |
+| `qa`                 | `string`                                                    | -        | -                             | QA/test identifier                                              |
 
 ## Styling
 

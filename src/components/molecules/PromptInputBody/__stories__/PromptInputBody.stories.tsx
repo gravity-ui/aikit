@@ -96,6 +96,22 @@ export const WithMaxLength: Story = {
     decorators: defaultDecorators,
 };
 
+export const WithSuggestion: Story = {
+    render: (args) => {
+        const [value, setValue] = useState('');
+        return (
+            <PromptInputBody
+                {...args}
+                value={value}
+                onChange={setValue}
+                placeholder="Plan, code, build and test anything"
+                suggestion="Create the simplest VM for testing"
+            />
+        );
+    },
+    decorators: defaultDecorators,
+};
+
 export const WithCustomContent: Story = {
     args: {
         children: <SwapArea />,

@@ -1,7 +1,7 @@
 import {ReactNode, forwardRef, useRef, useState} from 'react';
 
 import type {TextAreaProps} from '@gravity-ui/uikit';
-import {TextArea, useForkRef} from '@gravity-ui/uikit';
+import {TextArea, useControlledState, useForkRef} from '@gravity-ui/uikit';
 
 import {useMobileControlSize} from '../../../hooks/useMobileControlSize';
 import type {PromptInlineContextRange} from '../../../types';
@@ -13,6 +13,12 @@ import {i18n} from './i18n';
 import './PromptInputBody.scss';
 
 const b = block('prompt-input-body');
+
+export type PromptSuggestionAcceptKey = 'Tab' | 'ArrowRight' | 'Space';
+
+const INSERTED_CONTENT_INPUT_TYPES = ['insertFromPaste', 'insertFromDrop'];
+
+const isTouchDevice = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches);
 
 const scheduleCaretAtEndIfCollapsed = (textarea: HTMLTextAreaElement) => {
     requestAnimationFrame(() => {
@@ -37,6 +43,10 @@ export type PromptInputBodyProps = {
     inlineContextRanges?: readonly PromptInlineContextRange[];
     /** Placeholder text */
     placeholder?: string;
+    /** Suggested prompt shown instead of the placeholder; Tab, ArrowRight, or Space on touch devices inserts it into the empty input */
+    suggestion?: string;
+    /** Called when the suggestion is inserted */
+    onSuggestionAccept?: (key: PromptSuggestionAcceptKey) => void;
     /** Maximum length of input */
     maxLength?: number;
     /** Size of the textarea. Defaults to `l`, or `xl` in mobile mode */
@@ -75,9 +85,11 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
     (props, ref) => {
         const {
             controlProps,
-            value,
+            value: valueProp,
             inlineContextRanges,
             placeholder,
+            suggestion,
+            onSuggestionAccept,
             maxLength,
             size,
             minRows = 1,
@@ -94,6 +106,8 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
 
         const {t} = i18n.useTranslation();
         const resolvedSize = useMobileControlSize(size, 'l', 'xl');
+        const [value, setValue] = useControlledState(valueProp, '', onChange);
+        const isInsertedContentRef = useRef(false);
         const [input, setInput] = useState<HTMLTextAreaElement | null>(null);
         const mergedInputRef = useForkRef(setInput, ref);
         const hasHandledInitialFocusRef = useRef(false);
@@ -139,6 +153,50 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             }
         };
 
+        const availableSuggestion =
+            suggestion?.trim() && suggestion.length <= (maxLength ?? Infinity)
+                ? suggestion
+                : undefined;
+        const activeSuggestion = value ? undefined : availableSuggestion;
+
+        const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+            const {key, currentTarget} = event;
+            const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+
+            if (
+                activeSuggestion &&
+                !currentTarget.readOnly &&
+                (key === 'Tab' || key === 'ArrowRight') &&
+                !hasModifier &&
+                !event.nativeEvent.isComposing
+            ) {
+                event.preventDefault();
+                setValue(activeSuggestion);
+                onSuggestionAccept?.(key);
+                return;
+            }
+
+            onKeyDown?.(event);
+        };
+
+        const handleInputCapture = ({nativeEvent}: React.FormEvent) => {
+            isInsertedContentRef.current =
+                nativeEvent instanceof InputEvent &&
+                INSERTED_CONTENT_INPUT_TYPES.includes(nativeEvent.inputType);
+        };
+
+        const handleUpdate = (nextValue: string) => {
+            const isSpaceTyped = nextValue === ' ' && !isInsertedContentRef.current;
+
+            if (activeSuggestion && isSpaceTyped && isTouchDevice()) {
+                setValue(activeSuggestion);
+                onSuggestionAccept?.('Space');
+                return;
+            }
+
+            setValue(nextValue);
+        };
+
         // If custom content is provided, render it
         if (children) {
             return (
@@ -153,6 +211,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             <div
                 className={b({'with-highlights': Boolean(inlineContextRanges?.length)}, className)}
                 data-qa={qa}
+                onInputCapture={handleInputCapture}
             >
                 {input && Boolean(inlineContextRanges?.length) && value && (
                     <PromptInputHighlights
@@ -166,19 +225,22 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                     id={controlProps?.id}
                     size={resolvedSize}
                     value={value}
-                    placeholder={placeholder}
+                    placeholder={availableSuggestion || placeholder}
                     minRows={minRows}
                     maxRows={maxRows}
                     autoFocus={autoFocus}
                     disabled={disabledInput}
-                    onUpdate={onChange}
+                    onUpdate={handleUpdate}
                     onFocus={handleFocus}
-                    onKeyDown={onKeyDown}
+                    onKeyDown={handleKeyDown}
                     view="clear"
                     className={b('textarea')}
                     controlProps={{
-                        // A native title is a fallback for an unlabeled, placeholder-less field.
-                        title: placeholder?.trim() ? undefined : t('message'),
+                        // A native title is a fallback for an unlabeled field without its own placeholder.
+                        title:
+                            placeholder?.trim() && !availableSuggestion
+                                ? undefined
+                                : placeholder?.trim() || t('message'),
                         ...controlProps,
                         className: b('textarea-control', inputClassName),
                         maxLength,
