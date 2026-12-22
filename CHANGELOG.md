@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.49.0](https://github.com/gravity-ui/aikit/compare/v2.48.0...v2.49.0) (2026-12-22)
+
+
+### Features
+
+* **prompt-input:** show a suffix after the suggested prompt ([#456](https://github.com/gravity-ui/aikit/issues/456)) ([40e7b0f](https://github.com/gravity-ui/aikit/commit/40e7b0f769b0a9d790b6ef900e7dc175fa84f0d4))
+
 ## [2.48.0](https://github.com/gravity-ui/aikit/compare/v2.47.1...v2.48.0) (2026-12-22)
 
 
