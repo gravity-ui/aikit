@@ -65,6 +65,7 @@ import {PromptInputBody} from '@gravity-ui/aikit';
 | `value`              | `string`                                                    | -        | -                             | Value of the textarea                                           |
 | `placeholder`        | `string`                                                    | -        | -                             | Placeholder text                                                |
 | `suggestion`         | `string`                                                    | -        | -                             | Suggestion for Tab, ArrowRight, or Space on touch               |
+| `suggestionSuffix`   | `string`                                                    | -        | -                             | Text after the suggestion, not inserted                         |
 | `onSuggestionAccept` | `(key: 'Tab' \| 'ArrowRight' \| 'Space') => void`           | -        | -                             | Called when the suggestion is inserted                          |
 | `maxLength`          | `number`                                                    | -        | -                             | Maximum length of input                                         |
 | `size`               | `TextAreaProps['size']`                                     | -        | `'l'` (`'xl'` in mobile mode) | Size of the textarea                                            |

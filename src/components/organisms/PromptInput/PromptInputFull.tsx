@@ -59,6 +59,7 @@ export function PromptInputFull(props: PromptInputFullProps) {
     const {
         placeholder = 'Plan, code, build and test anything',
         suggestion,
+        suggestionSuffix,
         onSuggestionAccept,
         size: bodySize,
         minRows = 1,
@@ -115,6 +116,7 @@ export function PromptInputFull(props: PromptInputFullProps) {
                 inlineContextRanges={inlineContextRanges}
                 placeholder={placeholder}
                 suggestion={suggestion}
+                suggestionSuffix={suggestionSuffix}
                 onSuggestionAccept={onSuggestionAccept}
                 size={bodySize}
                 minRows={minRows}
