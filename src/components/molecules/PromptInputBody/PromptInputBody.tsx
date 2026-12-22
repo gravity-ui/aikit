@@ -45,6 +45,8 @@ export type PromptInputBodyProps = {
     placeholder?: string;
     /** Suggested prompt shown instead of the placeholder; Tab, ArrowRight, or Space on touch devices inserts it into the empty input */
     suggestion?: string;
+    /** Text shown after the suggestion, separated by a space, such as `>`; it is not inserted into the input */
+    suggestionSuffix?: string;
     /** Called when the suggestion is inserted */
     onSuggestionAccept?: (key: PromptSuggestionAcceptKey) => void;
     /** Maximum length of input */
@@ -89,6 +91,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             inlineContextRanges,
             placeholder,
             suggestion,
+            suggestionSuffix,
             onSuggestionAccept,
             maxLength,
             size,
@@ -157,6 +160,10 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             suggestion?.trim() && suggestion.length <= (maxLength ?? Infinity)
                 ? suggestion
                 : undefined;
+        const shownSuggestion =
+            availableSuggestion && suggestionSuffix
+                ? `${availableSuggestion}\u00A0${suggestionSuffix}`
+                : availableSuggestion;
         const activeSuggestion = value ? undefined : availableSuggestion;
 
         const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -225,7 +232,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                     id={controlProps?.id}
                     size={resolvedSize}
                     value={value}
-                    placeholder={availableSuggestion || placeholder}
+                    placeholder={shownSuggestion || placeholder}
                     minRows={minRows}
                     maxRows={maxRows}
                     autoFocus={autoFocus}

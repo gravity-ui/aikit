@@ -42,6 +42,17 @@ describe('PromptInputBody suggestion', () => {
         expect(screen.getByRole('textbox').getAttribute('placeholder')).toBe(SUGGESTION);
     });
 
+    it('shows the suffix after the suggestion but does not insert it', () => {
+        render(<PromptInputBody suggestion={SUGGESTION} suggestionSuffix=">" />);
+        const input = screen.getByRole<HTMLTextAreaElement>('textbox');
+
+        expect(input.getAttribute('placeholder')).toBe(`${SUGGESTION}\u00A0>`);
+
+        fireEvent.keyDown(input, {key: 'ArrowRight'});
+
+        expect(input.value).toBe(SUGGESTION);
+    });
+
     it.each(['Tab', 'ArrowRight'])('inserts the suggestion into the empty input on %s', (key) => {
         const onKeyDown = jest.fn();
         render(<ControlledBody onKeyDown={onKeyDown} />);
