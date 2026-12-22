@@ -53,7 +53,11 @@ describe('PromptInput suggestion', () => {
     });
 
     it('does not search commands when Space inserts a suggestion on touch devices', () => {
-        window.matchMedia = jest.fn().mockReturnValue({matches: true});
+        window.matchMedia = jest.fn().mockReturnValue({
+            matches: true,
+            addEventListener: jest.fn(),
+            removeEventListener: jest.fn(),
+        });
         const {getItems, input} = renderInput('/review the code');
 
         fireEvent.change(input, {target: {value: ' '}});
