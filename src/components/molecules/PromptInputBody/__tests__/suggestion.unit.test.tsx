@@ -116,4 +116,66 @@ describe('PromptInputBody suggestion', () => {
 
         expect(input.getAttribute('placeholder')).toBe('Ask anything');
     });
+
+    it.each([
+        {name: 'longer than maxLength', props: {suggestion: SUGGESTION, maxLength: 5}},
+        {name: 'blank', props: {suggestion: '   '}},
+    ])('ignores a suggestion that is $name', ({props}) => {
+        const onChange = jest.fn();
+        const onSuggestionAccept = jest.fn();
+        render(
+            <PromptInputBody
+                {...props}
+                value=""
+                placeholder="Ask anything"
+                onChange={onChange}
+                onSuggestionAccept={onSuggestionAccept}
+            />,
+        );
+        const input = screen.getByRole('textbox');
+
+        expect(input.getAttribute('placeholder')).toBe('Ask anything');
+        expect(fireEvent.keyDown(input, {key: 'Tab'})).toBe(true);
+        expect(onChange).not.toHaveBeenCalled();
+        expect(onSuggestionAccept).not.toHaveBeenCalled();
+    });
+
+    it('keeps Tab native in a read-only input', () => {
+        const onChange = jest.fn();
+        render(
+            <PromptInputBody
+                value=""
+                suggestion={SUGGESTION}
+                controlProps={{readOnly: true}}
+                onChange={onChange}
+            />,
+        );
+
+        expect(fireEvent.keyDown(screen.getByRole('textbox'), {key: 'Tab'})).toBe(true);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps ArrowRight native after typing into an uncontrolled input', () => {
+        const onSuggestionAccept = jest.fn();
+        render(<PromptInputBody suggestion={SUGGESTION} onSuggestionAccept={onSuggestionAccept} />);
+        const input = screen.getByRole('textbox');
+
+        fireEvent.change(input, {target: {value: 'my text'}});
+
+        expect(fireEvent.keyDown(input, {key: 'ArrowRight'})).toBe(true);
+        expect(onSuggestionAccept).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        {placeholder: 'Ask anything', suggestion: SUGGESTION, title: 'Ask anything'},
+        {placeholder: '', suggestion: SUGGESTION, title: 'Message'},
+        {placeholder: 'Ask anything', suggestion: '', title: null},
+    ])(
+        'names the field "$title" for placeholder "$placeholder" and suggestion "$suggestion"',
+        ({placeholder, suggestion, title}) => {
+            render(<PromptInputBody value="" placeholder={placeholder} suggestion={suggestion} />);
+
+            expect(screen.getByRole('textbox').getAttribute('title')).toBe(title);
+        },
+    );
 });

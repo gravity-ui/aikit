@@ -9,6 +9,7 @@ import {
     type PromptSelection,
     TSubmitData,
 } from '../../../types';
+import type {PromptSuggestionAcceptKey} from '../../molecules/PromptInputBody';
 
 import {PromptInputCommands} from './PromptInputCommands';
 import {PromptInputFull} from './PromptInputFull';
@@ -173,8 +174,15 @@ export function PromptInput(props: PromptInputProps) {
         };
     });
 
+    const suggestion = bodyProps?.suggestion;
     const inputBodyProps = {
         ...bodyProps,
+        suggestion:
+            suggestion && suggestion.length <= (maxLength ?? Infinity) ? suggestion : undefined,
+        onSuggestionAccept: (key: PromptSuggestionAcceptKey) => {
+            commands.close();
+            bodyProps?.onSuggestionAccept?.(key);
+        },
         autoFocus: active && bodyProps?.autoFocus,
         inputRef: mergedInputRef,
         controlProps: {
