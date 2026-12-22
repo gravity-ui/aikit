@@ -48,7 +48,7 @@ import {PromptInputBody} from '@gravity-ui/aikit';
   onChange={setValue}
   placeholder="Type your message..."
   suggestion="Create the simplest VM for testing"
-  suggestionHint="Press Space to insert"
+  suggestionHint="Press Tab to insert"
   onSuggestionAccept={(key) => console.log('Accepted with', key)}
 />
 
