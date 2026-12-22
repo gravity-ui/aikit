@@ -106,7 +106,6 @@ export const WithSuggestion: Story = {
                 onChange={setValue}
                 placeholder="Plan, code, build and test anything"
                 suggestion="Create the simplest VM for testing"
-                suggestionHint="Press Tab to insert"
             />
         );
     },

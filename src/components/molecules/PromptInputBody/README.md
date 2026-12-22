@@ -48,7 +48,6 @@ import {PromptInputBody} from '@gravity-ui/aikit';
   onChange={setValue}
   placeholder="Type your message..."
   suggestion="Create the simplest VM for testing"
-  suggestionHint="Press Tab to insert"
   onSuggestionAccept={(key) => console.log('Accepted with', key)}
 />
 
@@ -66,7 +65,6 @@ import {PromptInputBody} from '@gravity-ui/aikit';
 | `value`              | `string`                                                    | -        | -                             | Value of the textarea                                           |
 | `placeholder`        | `string`                                                    | -        | -                             | Placeholder text                                                |
 | `suggestion`         | `string`                                                    | -        | -                             | Suggestion for Tab, ArrowRight, or Space on touch               |
-| `suggestionHint`     | `string`                                                    | -        | -                             | Hint shown below the suggestion                                 |
 | `onSuggestionAccept` | `(key: 'Tab' \| 'ArrowRight' \| 'Space') => void`           | -        | -                             | Called when the suggestion is inserted                          |
 | `maxLength`          | `number`                                                    | -        | -                             | Maximum length of input                                         |
 | `size`               | `TextAreaProps['size']`                                     | -        | `'l'` (`'xl'` in mobile mode) | Size of the textarea                                            |
