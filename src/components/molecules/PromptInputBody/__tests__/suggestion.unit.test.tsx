@@ -101,6 +101,18 @@ describe('PromptInputBody suggestion', () => {
             expect(input.value).toBe(expected);
             expect(onSuggestionAccept.mock.calls).toEqual(isCoarse ? [['Space']] : []);
         });
+
+        it.each(['insertFromPaste', 'insertFromDrop'])('keeps a space from %s', (inputType) => {
+            mockPointer(true);
+            const onSuggestionAccept = jest.fn();
+            render(<ControlledBody onSuggestionAccept={onSuggestionAccept} />);
+            const input = screen.getByRole<HTMLTextAreaElement>('textbox');
+
+            fireEvent.input(input, {target: {value: ' '}, inputType});
+
+            expect(input.value).toBe(' ');
+            expect(onSuggestionAccept).not.toHaveBeenCalled();
+        });
     });
 
     it.each([
@@ -139,6 +151,17 @@ describe('PromptInputBody suggestion', () => {
 
         expect(fireEvent.keyDown(screen.getByRole('textbox'), {key: 'Tab'})).toBe(true);
         expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it.each(['Tab', 'ArrowRight'])('inserts the suggestion once without a value on %s', (key) => {
+        const onSuggestionAccept = jest.fn();
+        render(<PromptInputBody suggestion={SUGGESTION} onSuggestionAccept={onSuggestionAccept} />);
+        const input = screen.getByRole<HTMLTextAreaElement>('textbox');
+
+        expect(fireEvent.keyDown(input, {key})).toBe(false);
+        expect(input.value).toBe(SUGGESTION);
+        expect(fireEvent.keyDown(input, {key})).toBe(true);
+        expect(onSuggestionAccept).toHaveBeenCalledTimes(1);
     });
 
     it('keeps ArrowRight native after typing into an uncontrolled input', () => {
