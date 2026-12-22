@@ -62,7 +62,7 @@ export type PromptInputBodyConfig = {
     placeholder?: string;
     /** Suggested prompt shown instead of the placeholder; Tab, ArrowRight, or Space on touch devices inserts it into the empty input */
     suggestion?: string;
-    /** Text shown after the suggestion, such as `>`; it is not inserted into the input */
+    /** Text shown after the suggestion, separated by a space, such as `>`; it is not inserted into the input */
     suggestionSuffix?: string;
     /** Called when the suggestion is inserted */
     onSuggestionAccept?: (key: PromptSuggestionAcceptKey) => void;
