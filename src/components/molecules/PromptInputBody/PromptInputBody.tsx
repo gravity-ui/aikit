@@ -14,6 +14,10 @@ import './PromptInputBody.scss';
 
 const b = block('prompt-input-body');
 
+export type PromptSuggestionAcceptKey = 'Tab' | 'ArrowRight' | 'Space';
+
+const isTouchDevice = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+
 const scheduleCaretAtEndIfCollapsed = (textarea: HTMLTextAreaElement) => {
     requestAnimationFrame(() => {
         if (
@@ -37,8 +41,12 @@ export type PromptInputBodyProps = {
     inlineContextRanges?: readonly PromptInlineContextRange[];
     /** Placeholder text */
     placeholder?: string;
-    /** Suggested prompt shown instead of the placeholder; Tab or ArrowRight inserts it into the empty input */
+    /** Suggested prompt shown instead of the placeholder; Tab, ArrowRight, or Space on touch devices inserts it into the empty input */
     suggestion?: string;
+    /** Hint shown on a separate line below the suggestion */
+    suggestionHint?: string;
+    /** Called when the suggestion is inserted */
+    onSuggestionAccept?: (key: PromptSuggestionAcceptKey) => void;
     /** Maximum length of input */
     maxLength?: number;
     /** Size of the textarea. Defaults to `l`, or `xl` in mobile mode */
@@ -81,6 +89,8 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             inlineContextRanges,
             placeholder,
             suggestion,
+            suggestionHint,
+            onSuggestionAccept,
             maxLength,
             size,
             minRows = 1,
@@ -142,24 +152,40 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             }
         };
 
+        const activeSuggestion = value ? undefined : suggestion;
+
         const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-            const isAcceptKey = event.key === 'Tab' || event.key === 'ArrowRight';
+            const {key} = event;
             const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
 
             if (
-                suggestion &&
-                !value &&
-                isAcceptKey &&
+                activeSuggestion &&
+                (key === 'Tab' || key === 'ArrowRight') &&
                 !hasModifier &&
                 !event.nativeEvent.isComposing
             ) {
                 event.preventDefault();
-                onChange?.(suggestion);
+                onChange?.(activeSuggestion);
+                onSuggestionAccept?.(key);
                 return;
             }
 
             onKeyDown?.(event);
         };
+
+        const handleUpdate = (nextValue: string) => {
+            if (activeSuggestion && nextValue === ' ' && isTouchDevice()) {
+                onChange?.(activeSuggestion);
+                onSuggestionAccept?.('Space');
+                return;
+            }
+
+            onChange?.(nextValue);
+        };
+
+        const suggestionPlaceholder = [suggestion, suggestion && suggestionHint]
+            .filter(Boolean)
+            .join('\n');
 
         // If custom content is provided, render it
         if (children) {
@@ -188,12 +214,12 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                     id={controlProps?.id}
                     size={resolvedSize}
                     value={value}
-                    placeholder={suggestion || placeholder}
+                    placeholder={suggestionPlaceholder || placeholder}
                     minRows={minRows}
                     maxRows={maxRows}
                     autoFocus={autoFocus}
                     disabled={disabledInput}
-                    onUpdate={onChange}
+                    onUpdate={handleUpdate}
                     onFocus={handleFocus}
                     onKeyDown={handleKeyDown}
                     view="clear"

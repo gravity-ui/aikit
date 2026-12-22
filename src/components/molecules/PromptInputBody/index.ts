@@ -1,1 +1,5 @@
-export {PromptInputBody, type PromptInputBodyProps} from './PromptInputBody';
+export {
+    PromptInputBody,
+    type PromptInputBodyProps,
+    type PromptSuggestionAcceptKey,
+} from './PromptInputBody';
