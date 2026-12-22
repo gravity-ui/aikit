@@ -1,7 +1,7 @@
 import {ReactNode, forwardRef, useRef, useState} from 'react';
 
 import type {TextAreaProps} from '@gravity-ui/uikit';
-import {TextArea, useForkRef} from '@gravity-ui/uikit';
+import {TextArea, useControlledState, useForkRef} from '@gravity-ui/uikit';
 
 import {useMobileControlSize} from '../../../hooks/useMobileControlSize';
 import type {PromptInlineContextRange} from '../../../types';
@@ -15,6 +15,8 @@ import './PromptInputBody.scss';
 const b = block('prompt-input-body');
 
 export type PromptSuggestionAcceptKey = 'Tab' | 'ArrowRight' | 'Space';
+
+const INSERTED_CONTENT_INPUT_TYPES = ['insertFromPaste', 'insertFromDrop'];
 
 const isTouchDevice = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches);
 
@@ -83,7 +85,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
     (props, ref) => {
         const {
             controlProps,
-            value,
+            value: valueProp,
             inlineContextRanges,
             placeholder,
             suggestion,
@@ -104,6 +106,8 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
 
         const {t} = i18n.useTranslation();
         const resolvedSize = useMobileControlSize(size, 'l', 'xl');
+        const [value, setValue] = useControlledState(valueProp, '', onChange);
+        const isInsertedContentRef = useRef(false);
         const [input, setInput] = useState<HTMLTextAreaElement | null>(null);
         const mergedInputRef = useForkRef(setInput, ref);
         const hasHandledInitialFocusRef = useRef(false);
@@ -161,14 +165,13 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
 
             if (
                 activeSuggestion &&
-                !currentTarget.value &&
                 !currentTarget.readOnly &&
                 (key === 'Tab' || key === 'ArrowRight') &&
                 !hasModifier &&
                 !event.nativeEvent.isComposing
             ) {
                 event.preventDefault();
-                onChange?.(activeSuggestion);
+                setValue(activeSuggestion);
                 onSuggestionAccept?.(key);
                 return;
             }
@@ -176,14 +179,22 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             onKeyDown?.(event);
         };
 
+        const handleInputCapture = ({nativeEvent}: React.FormEvent) => {
+            isInsertedContentRef.current =
+                nativeEvent instanceof InputEvent &&
+                INSERTED_CONTENT_INPUT_TYPES.includes(nativeEvent.inputType);
+        };
+
         const handleUpdate = (nextValue: string) => {
-            if (activeSuggestion && nextValue === ' ' && isTouchDevice()) {
-                onChange?.(activeSuggestion);
+            const isSpaceTyped = nextValue === ' ' && !isInsertedContentRef.current;
+
+            if (activeSuggestion && isSpaceTyped && isTouchDevice()) {
+                setValue(activeSuggestion);
                 onSuggestionAccept?.('Space');
                 return;
             }
 
-            onChange?.(nextValue);
+            setValue(nextValue);
         };
 
         // If custom content is provided, render it
@@ -200,6 +211,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             <div
                 className={b({'with-highlights': Boolean(inlineContextRanges?.length)}, className)}
                 data-qa={qa}
+                onInputCapture={handleInputCapture}
             >
                 {input && Boolean(inlineContextRanges?.length) && value && (
                     <PromptInputHighlights
