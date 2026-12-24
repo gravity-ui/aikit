@@ -66,7 +66,7 @@ export const MascotColors: StoryObj<ChatContainerProps & MascotAppearanceArgs> =
             title: 'Customize the mascot',
             description: 'Choose a role or customize the mascot. Send a message to see it in chat.',
         },
-        role: 'developer',
+        role: 'assistant',
         shape: 'preset',
         blur: 'none',
     },
