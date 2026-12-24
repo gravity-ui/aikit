@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.21.1](https://github.com/gravity-ui/aikit/compare/v3.21.0...v3.21.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* show the Gravity assistant by default in the mascot colors story ([#459](https://github.com/gravity-ui/aikit/issues/459)) ([31adc43](https://github.com/gravity-ui/aikit/commit/31adc435acb08fbb37f8f0b49377bcee5ef67ebc))
+
 ## [3.21.0](https://github.com/gravity-ui/aikit/compare/v3.20.0...v3.21.0) (2026-12-22)
 
 
