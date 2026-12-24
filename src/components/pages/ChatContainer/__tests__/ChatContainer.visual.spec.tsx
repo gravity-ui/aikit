@@ -1213,7 +1213,7 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
         await page.emulateMedia({reducedMotion: 'reduce'});
         await mount(
             <div style={{display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', height: '70vh'}}>
-                <ChatContainerStories.MascotColors />
+                <ChatContainerStories.MascotColors role="developer" />
                 <ChatContainerStories.MascotColors
                     role="analyst"
                     shape="fan"
@@ -1245,7 +1245,11 @@ test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
 
     test('should render all mascot presets without blur by default', async ({mount, page}) => {
         await page.emulateMedia({reducedMotion: 'reduce'});
-        const chat = await mount(<ChatContainerStories.MascotColors role="assistant" />);
+        const chat = await mount(<ChatContainerStories.MascotColors />);
+        await expect(page.locator('svg[data-shape="pair"] stop').first()).toHaveCSS(
+            'stop-color',
+            'rgb(255, 255, 0)',
+        );
         const presets = [
             {role: 'assistant', shape: 'pair'},
             {role: 'developer', shape: 'brackets'},
