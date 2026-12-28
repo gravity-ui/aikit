@@ -206,3 +206,11 @@ export const ChatDrafts: Story = {
         );
     },
 };
+
+export const PersistentChatDrafts: Story = {
+    ...ChatDrafts,
+    args: {
+        ...ChatDrafts.args,
+        draftStorage: {scope: 'storybook-chat-drafts', storage: 'localStorage'},
+    },
+};

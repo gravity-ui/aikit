@@ -484,6 +484,7 @@ Use the `texts` prop with type `ChatContainerTexts` for a **flat** API over user
 | `onSendMessage`             | `(data: TSubmitData) => Promise<void>` | ✓                  | -         | Callback when user sends a message                                                                                                                                            |
 | `chats`                     | `ChatType[]`                           | -                  | `[]`      | Array of chats for history                                                                                                                                                    |
 | `preserveDrafts`            | `boolean`                              | -                  | `false`   | Keep unsent text separately for each chat and for New chat.                                                                                                                   |
+| `draftStorage`              | `ChatDraftStorageConfig`               | -                  | -         | Persist unsent text between sessions when `preserveDrafts` is enabled.                                                                                                        |
 | `activeChat`                | `ChatType \| null`                     | -                  | `null`    | Currently active chat                                                                                                                                                         |
 | `onSelectChat`              | `(chat: ChatType) => void`             | -                  | -         | Callback when user selects a chat from history                                                                                                                                |
 | `onCreateChat`              | `() => void`                           | -                  | -         | Callback when user creates a new chat                                                                                                                                         |
@@ -951,8 +952,45 @@ restored. `promptInputProps.initialValue` seeds the initial conversation only. S
 the originating draft. A rejected send or a `false` result restores it unless it was edited
 in the meantime. Successful deletion from history discards that chat's draft.
 
-Drafts live in memory for the lifetime of the container. Use a different React `key` when
-switching accounts or workspaces. Disabling `preserveDrafts` discards cached drafts.
+By default, drafts live in memory until you unmount the container or disable `preserveDrafts`.
+Use a different React `key` when switching accounts or workspaces.
+
+##### Persistent drafts
+
+To restore drafts after a reload, enable `preserveDrafts` and pass `draftStorage`. Give each
+account and workspace a unique, stable scope. An empty scope keeps drafts in memory.
+
+```tsx
+const scope = JSON.stringify([accountId, workspaceId]);
+
+<ChatContainer {...props} preserveDrafts draftStorage={{scope, storage: 'localStorage'}} />;
+```
+
+The browser stores plain text on this origin. Use this option only for text that may stay on
+the device. Changing scopes or disabling drafts leaves saved data in place. Clearing the
+input, sending the message or deleting the chat removes its saved text. A saved draft takes
+precedence over `initialValue`. Typing while a read is pending takes precedence over that read.
+
+For server persistence, pass a stable `ChatDraftStorage` adapter. Both methods can return a
+promise. `chatId` is undefined for **New chat**. Return `null` for a missing draft and delete
+the record when `write` receives `null`. The application handles authentication and access.
+
+```tsx
+import type {ChatDraftStorage} from '@gravity-ui/aikit';
+
+const storage: ChatDraftStorage = {
+  read: ({scope, chatId}) => api.loadDraft(scope, chatId),
+  write: ({scope, chatId}, text) =>
+    text === null ? api.deleteDraft(scope, chatId) : api.saveDraft(scope, chatId, text),
+};
+
+<ChatContainer {...props} preserveDrafts draftStorage={{scope, storage}} />;
+```
+
+Writes to the same draft run in order. While one is pending, only the latest queued edit
+needs to be saved. If storage is unavailable, the current session keeps working in memory.
+Handle reporting and retries inside the adapter. Pending server requests may be interrupted
+when the browser tab closes.
 
 #### bodyProps autofocus options
 
