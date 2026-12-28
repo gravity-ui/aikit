@@ -32,7 +32,7 @@ const local: ChatDraftStorage = {
 };
 
 // Share pending operations across remounts without keeping application adapters alive.
-type WriteQueue = Map<string, {done: Promise<void>}>;
+type WriteQueue = Map<string, {done: Promise<boolean>}>;
 const queues = new WeakMap<ChatDraftStorage, WriteQueue>();
 const sends = new WeakMap<ChatDraftStorage, Map<string, Promise<void>>>();
 
@@ -77,7 +77,7 @@ export function createDraftStorage({scope, storage}: ChatDraftStorageConfig) {
                 return null;
             }
         },
-        write(chatId: string | undefined, text: string) {
+        async write(chatId: string | undefined, text: string): Promise<boolean> {
             const key = {scope, chatId};
             const id = storageKey(key);
             sends.get(adapter)?.delete(id);
@@ -86,23 +86,31 @@ export function createDraftStorage({scope, storage}: ChatDraftStorageConfig) {
             const save = () => adapter.write(key, text || null);
             try {
                 // Skip superseded edits while a server write is in flight.
-                const pending = {done: Promise.resolve()};
+                const pending = {done: Promise.resolve(false)};
                 const result = previous
-                    ? previous.done.then(() => (queue.get(id) === pending ? save() : undefined))
+                    ? previous.done.then<void | false>(() =>
+                          queue.get(id) === pending ? save() : false,
+                      )
                     : save();
-                if (result) {
-                    pending.done = result
-                        .catch(() => undefined)
-                        .finally(() => {
-                            if (queue.get(id) === pending) {
-                                queue.delete(id);
-                            }
-                        });
-                    queue.set(id, pending);
-                    queues.set(adapter, queue);
+                if (!result) {
+                    return true;
                 }
+                pending.done = result
+                    .then(
+                        (saved) => saved !== false,
+                        () => false,
+                    )
+                    .finally(() => {
+                        if (queue.get(id) === pending) {
+                            queue.delete(id);
+                        }
+                    });
+                queue.set(id, pending);
+                queues.set(adapter, queue);
+                return pending.done;
             } catch {
                 // Storage may be blocked or full. Keep editing in memory.
+                return false;
             }
         },
     };

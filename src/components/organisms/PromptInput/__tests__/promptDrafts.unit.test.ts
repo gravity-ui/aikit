@@ -1,7 +1,9 @@
+import {type ReactNode, createElement} from 'react';
+
 import {act, renderHook, waitFor} from '@testing-library/react';
 
 import type {ChatDraftStorage} from '../draftStorage';
-import {usePromptDrafts} from '../promptDrafts';
+import {NewChatDraftIdContext, usePromptDrafts} from '../promptDrafts';
 
 function deferred<T>() {
     let resolve: (value: T) => void = () => {};
@@ -78,6 +80,74 @@ describe('persistent prompt drafts', () => {
             expect(saved).toBe('original');
             await act(async () => pending?.finishSend?.(success));
             expect(second.result.current.draft?.getSnapshot().text).toBe(success ? '' : 'original');
+            expect(saved).toBe(success ? null : 'original');
+        },
+    );
+
+    it('does not clear a newer New chat draft after an earlier send succeeds', async () => {
+        const open = () =>
+            renderHook(
+                () =>
+                    usePromptDrafts(true, undefined, undefined, {
+                        scope: 'user',
+                        storage: 'localStorage',
+                    }),
+                {
+                    wrapper: ({children}: {children: ReactNode}) =>
+                        createElement(
+                            NewChatDraftIdContext.Provider,
+                            {value: 'reserved'},
+                            children,
+                        ),
+                },
+            );
+        const first = open();
+        first.result.current.draft?.write('original');
+        const pending = first.result.current.draft?.write('', 'sending');
+        first.unmount();
+        const second = open();
+        second.result.current.draft?.write('newer');
+        await act(async () => pending?.finishSend?.(true));
+        second.unmount();
+        const reopened = open();
+        await waitFor(() =>
+            expect(reopened.result.current.draft?.getSnapshot().text).toBe('newer'),
+        );
+    });
+
+    it.each([true, false])(
+        'keeps New chat until the assigned draft is saved (success: %s)',
+        async (success) => {
+            const transfer = deferred<boolean>();
+            let reserved: string | undefined = 'assigned';
+            let saved: string | null = 'original';
+            const storage: ChatDraftStorage = {
+                read: () => saved,
+                async write({chatId}, text) {
+                    if (chatId === undefined) {
+                        saved = text;
+                    } else if (!(await transfer.promise)) {
+                        throw new Error('offline');
+                    }
+                },
+            };
+            const {result, rerender} = renderHook(
+                (id: string | undefined) =>
+                    usePromptDrafts(true, id, undefined, {scope: 'user', storage}),
+                {
+                    initialProps: undefined as string | undefined,
+                    wrapper: ({children}: {children: ReactNode}) =>
+                        createElement(NewChatDraftIdContext.Provider, {value: reserved}, children),
+                },
+            );
+            await waitFor(() => expect(result.current.draft?.getSnapshot().text).toBe('original'));
+            const pending = result.current.draft?.write('', 'sending');
+            reserved = undefined;
+            rerender('assigned');
+            result.current.draft?.write('original', 'failed');
+            pending?.finishSend?.(false);
+            expect(saved).toBe('original');
+            await act(async () => transfer.resolve(success));
             expect(saved).toBe(success ? null : 'original');
         },
     );

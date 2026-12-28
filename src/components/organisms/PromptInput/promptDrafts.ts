@@ -3,7 +3,12 @@ import {createContext, useContext, useLayoutEffect, useMemo, useState} from 'rea
 import {type ChatDraftStorageConfig, createDraftStorage} from './draftStorage';
 
 type DraftId = string | undefined;
-type Draft = {text: string; failed?: boolean; finishSend?: (success: boolean) => void};
+type Draft = {
+    text: string;
+    failed?: boolean;
+    saved?: Promise<boolean>;
+    finishSend?: (success: boolean) => void;
+};
 const emptyDraft: Draft = {text: ''};
 
 // AIStudioChat reserves the ID before its first send so assigning it preserves the composer.
@@ -25,12 +30,22 @@ function createDrafts(initialId: DraftId, initialValue = '', config?: ChatDraftS
         const entry: Draft = {text, failed: state === 'failed'};
         loaded.add(id);
         entries.set(id, entry);
-        // Preserve the saved draft until the send succeeds. A reserved ID may
-        // become a real chat during the request, so release its New chat slot now.
-        if (state === 'sending' && (id === undefined || id !== reservedId)) {
-            entry.finishSend = persistence?.beginSend(id);
+        const isReserved = id !== undefined && id === reservedId;
+        const storageId = isReserved ? undefined : id;
+        if (state === 'sending' && persistence) {
+            const finish = persistence.beginSend(storageId);
+            entry.finishSend = (success) => {
+                // A failed first send may already belong to an assigned chat.
+                // Keep New chat until its replacement has actually been saved.
+                const replacement = entries.get(id)?.saved;
+                if (!success && isReserved && id !== reservedId && replacement) {
+                    replacement.then(finish);
+                } else {
+                    finish(success);
+                }
+            };
         } else if (mounted) {
-            persistence?.write(id === reservedId ? undefined : id, text);
+            entry.saved = persistence?.write(storageId, text);
         }
         listeners.forEach((notify) => notify());
         return entry;
