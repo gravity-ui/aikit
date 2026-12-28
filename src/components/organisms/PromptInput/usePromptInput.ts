@@ -114,13 +114,13 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
     }, [resetKey]);
 
     const updateValue = useCallback(
-        (nextValue: string, failed = false) => {
+        (nextValue: string, state?: 'failed' | 'sending') => {
             revision.current++;
             setSendError(false);
             if (!draft) {
                 setLocalValue(nextValue);
             }
-            const nextEntry = draft?.write(nextValue, failed);
+            const nextEntry = draft?.write(nextValue, state);
             onValueChange?.(nextValue);
             return nextEntry;
         },
@@ -195,7 +195,7 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
             setSendError(false);
             failedDraft.current = null;
             const selectionSnapshot = captureSubmission?.(content);
-            const clearedDraft = updateValue('');
+            const clearedDraft = updateValue('', 'sending');
             updateAttachments([]);
             const clearedRevision = revision.current;
             const restore = () => {
@@ -204,13 +204,13 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
                 }
                 if (!mounted.current) {
                     // A different chat is mounted. Restore only the original chat's text.
-                    draft?.write(draftValue, true);
+                    draft?.write(draftValue, 'failed');
                     return false;
                 }
                 if (revision.current !== clearedRevision || selectionSnapshot?.hasChanged()) {
                     return false;
                 }
-                const restored = updateValue(draftValue, true);
+                const restored = updateValue(draftValue, 'failed');
                 updateAttachments(attachments);
                 selectionSnapshot?.restore();
                 const restoredRevision = revision.current;
@@ -230,9 +230,11 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
                 };
                 return true;
             };
+            let sent = false;
             try {
                 const result = await onSend(submitData);
-                if (result === false) {
+                sent = result !== false;
+                if (!sent) {
                     restore();
                 }
             } catch {
@@ -240,6 +242,7 @@ export function usePromptInput(props: UsePromptInputProps): UsePromptInputReturn
                     setSendError(true);
                 }
             } finally {
+                clearedDraft?.finishSend?.(sent);
                 inFlight.current = false;
                 if (mounted.current) {
                     setSending(false);

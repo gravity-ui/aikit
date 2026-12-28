@@ -39,6 +39,7 @@ export {
     ResizableHistory,
     HistoryActionRequired,
     ChatDrafts,
+    PersistentChatDrafts,
 } from './parts/adaptiveHistory';
 
 export {
