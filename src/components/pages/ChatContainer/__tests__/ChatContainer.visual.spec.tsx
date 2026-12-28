@@ -4,6 +4,8 @@ import {ChatContainer} from '..';
 
 import {ChatContainerStories} from './helpersPlaywright';
 
+import {peerDependencies} from '../../../../../package.json';
+
 test.describe('ChatContainer', {tag: '@ChatContainer'}, () => {
     test('should render playground state', async ({mount, expectScreenshot}) => {
         await mount(<ChatContainerStories.Playground />);
@@ -1488,6 +1490,58 @@ test(
         await expect(input).toHaveValue('');
         await second.click();
         await expect(input).toHaveValue('second draft');
+        await first.click();
+        await expect(input).toHaveValue('');
+    },
+);
+
+test(
+    'shows persistent drafts after reopening',
+    {tag: '@ChatContainer'},
+    async ({mount, page, expectScreenshot}) => {
+        await page.setViewportSize({width: 1200, height: 800});
+        const story = await mount(<ChatContainerStories.PersistentChatDrafts />);
+        await story.locator('textarea').first().fill('How does quantum entanglement work?');
+        await story.unmount();
+        const reopened = await mount(<ChatContainerStories.PersistentChatDrafts />);
+        await expect(reopened.locator('textarea').first()).toHaveValue(
+            'How does quantum entanglement work?',
+        );
+        await expectScreenshot({
+            component: reopened.locator('.g-aikit-chat-container'),
+            // The history list has different padding in the UIKit 7 release.
+            nameSuffix: peerDependencies['@gravity-ui/uikit'].startsWith('^7.')
+                ? 'uikit7'
+                : undefined,
+        });
+    },
+);
+
+test(
+    'restores separate persistent drafts and clears only the sent chat',
+    {tag: '@ChatContainer'},
+    async ({mount, page}) => {
+        await page.setViewportSize({width: 1200, height: 800});
+        const story = await mount(<ChatContainerStories.PersistentChatDrafts />);
+        const input = page.locator('textarea').first();
+        const first = page
+            .getByText('Thanks for explaining quantum entanglement!', {exact: true})
+            .first();
+        await input.fill('  New chat draft  ');
+        await first.click();
+        await input.fill('History draft');
+        await story.unmount();
+
+        const reopened = await mount(<ChatContainerStories.PersistentChatDrafts />);
+        await expect(input).toHaveValue('  New chat draft  ');
+        await first.click();
+        await expect(input).toHaveValue('History draft');
+        await input.press('Enter');
+        await expect(input).toHaveValue('');
+        await reopened.unmount();
+
+        await mount(<ChatContainerStories.PersistentChatDrafts />);
+        await expect(input).toHaveValue('  New chat draft  ');
         await first.click();
         await expect(input).toHaveValue('');
     },

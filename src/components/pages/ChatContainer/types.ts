@@ -21,6 +21,7 @@ import type {DisclaimerProps} from '../../atoms/Disclaimer';
 import type {ContextItemConfig} from '../../molecules/PromptInputHeader';
 import type {HeaderProps} from '../../organisms/Header';
 import type {PromptInputProps} from '../../organisms/PromptInput';
+import type {ChatDraftStorageConfig} from '../../organisms/PromptInput/draftStorage';
 import type {ChatContentProps} from '../../templates/ChatContent';
 import type {AlignmentConfig, EmptyContainerProps} from '../../templates/EmptyContainer';
 import type {HistoryProps} from '../../templates/History';
@@ -237,6 +238,8 @@ export interface ChatContainerProps extends ChatScreenNavigationProps {
     activeChat?: ChatType | null;
     /** Keep unsent text per chat and separately for New chat while this container is mounted. */
     preserveDrafts?: boolean;
+    /** Persist draft text between sessions when preserveDrafts is enabled. */
+    draftStorage?: ChatDraftStorageConfig;
     /** Array of messages in current chat */
     messages?: TChatMessage[];
 

@@ -343,6 +343,7 @@ export function ChatContainer(props: ChatContainerProps) {
         Boolean(props.preserveDrafts),
         hookState.activeChat?.id,
         promptInputProps?.initialValue,
+        props.draftStorage,
     );
     const chatActivity = useChatActivity(props.chatActivity?.store, {
         chatId: hookState.activeChat?.id,
@@ -768,7 +769,7 @@ export function ChatContainer(props: ChatContainerProps) {
 
     // Draft identity follows controlled selection even when autofocus is disabled.
     const promptKey = draft
-        ? JSON.stringify([draft.id, hookState.promptInputKey])
+        ? JSON.stringify([draft.scope, draft.id, hookState.promptInputKey])
         : hookState.promptInputKey;
 
     // Build props for PromptInput

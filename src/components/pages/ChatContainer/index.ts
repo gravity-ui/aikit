@@ -7,6 +7,12 @@ import {ChatContainer as ChatContainerCore} from './ChatContainer';
 export const ChatContainer = withDefaultMarkdown(ChatContainerCore);
 
 export type {
+    ChatDraftKey,
+    ChatDraftStorage,
+    ChatDraftStorageConfig,
+} from '../../organisms/PromptInput/draftStorage';
+
+export type {
     ChatContainerProps,
     HistorySidebarResizeConfig,
     ChatExportConfig,

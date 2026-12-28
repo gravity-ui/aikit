@@ -169,6 +169,15 @@ The following `ChatContainer` props are managed internally and are not available
 | `onCreateChat`  | Managed when `showHistory={true}`                              |
 | `onDeleteChat`  | Managed when `showHistory={true}`                              |
 
+## Drafts and chat history
+
+With `showHistory`, `AIStudioChat` keeps the conversation list, messages and generated chat IDs
+in memory. Reloading the page discards this history. Enabling `preserveDrafts` with
+[`draftStorage`](../ChatContainer/README.md#persistent-drafts) persists unsent text only.
+An unsent **New chat** draft can be restored across reloads. To reopen existing conversations
+with their drafts after a reload, use `ChatContainer` with stable chat IDs and history supplied
+by your application.
+
 ## Styling
 
 `AIStudioChat` renders `ChatContainer` directly. Refer to `ChatContainer` documentation for the full list of CSS variables. All `ChatContainer` styling props (`className`, `headerClassName`, `contentClassName`, `footerClassName`) are forwarded without modification.
