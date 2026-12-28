@@ -1,4 +1,5 @@
 {
+  "resize-history": "Resize chat history",
   "header-default-title": "AI Chat",
   "empty-state-title": "Welcome to AI Chat",
   "empty-state-description": "Start a conversation by typing a message below or selecting a suggestion.",

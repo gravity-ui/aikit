@@ -115,6 +115,29 @@ export const AdaptiveHistory: Story = {
     },
 };
 
+export const ResizableHistory: Story = {
+    args: {
+        historyLayout: 'adaptive',
+        isMobile: false,
+        historySidebarResize: {storageKey: 'aikit-story-history-width'},
+    },
+    render: (args) => {
+        const [activeChat, setActiveChat] = useState<ChatType | undefined>(initialChats[0]);
+        return (
+            <div style={{width: 1000, maxWidth: '100vw', height: 640}}>
+                <ChatContainer
+                    {...args}
+                    chats={initialChats}
+                    activeChat={activeChat}
+                    onSelectChat={setActiveChat}
+                    onCreateChat={() => setActiveChat(undefined)}
+                    messages={activeChat && mockChatMessages[activeChat.id]}
+                />
+            </div>
+        );
+    },
+};
+
 export const HistoryActionRequired: Story = {
     args: {historyLayout: 'adaptive', isMobile: false},
     render: (args) => {

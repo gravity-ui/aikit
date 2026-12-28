@@ -8,6 +8,7 @@ export const ChatContainer = withDefaultMarkdown(ChatContainerCore);
 
 export type {
     ChatContainerProps,
+    HistorySidebarResizeConfig,
     ChatExportConfig,
     ChatExportResult,
     ChatContainerQa,
