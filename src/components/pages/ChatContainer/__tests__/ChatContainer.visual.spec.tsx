@@ -1434,3 +1434,33 @@ test(
         await expect(input).toHaveValue('');
     },
 );
+
+test(
+    'restores separate persistent drafts and clears only the sent chat',
+    {tag: '@ChatContainer'},
+    async ({mount, page}) => {
+        await page.setViewportSize({width: 1200, height: 800});
+        const story = await mount(<ChatContainerStories.PersistentChatDrafts />);
+        const input = page.locator('textarea').first();
+        const first = page
+            .getByText('Thanks for explaining quantum entanglement!', {exact: true})
+            .first();
+        await input.fill('  New chat draft  ');
+        await first.click();
+        await input.fill('History draft');
+        await story.unmount();
+
+        const reopened = await mount(<ChatContainerStories.PersistentChatDrafts />);
+        await expect(input).toHaveValue('  New chat draft  ');
+        await first.click();
+        await expect(input).toHaveValue('History draft');
+        await input.press('Enter');
+        await expect(input).toHaveValue('');
+        await reopened.unmount();
+
+        await mount(<ChatContainerStories.PersistentChatDrafts />);
+        await expect(input).toHaveValue('  New chat draft  ');
+        await first.click();
+        await expect(input).toHaveValue('');
+    },
+);

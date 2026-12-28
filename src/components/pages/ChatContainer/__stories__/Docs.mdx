@@ -43,6 +43,13 @@ original draft. Each saved chat has its own draft as well.
 
 <Canvas of={Stories.ChatDrafts} />
 
+### Persistent drafts
+
+Enter sample text in New chat and in a history item. Reload this story and revisit both chats.
+This example saves text in localStorage. Sending or clearing a draft removes it.
+
+<Canvas of={Stories.PersistentChatDrafts} />
+
 ## Inline citations
 
 Register a portal-backed citation component in `mdxProps.mdxOptions` and resolve its

@@ -38,6 +38,7 @@ export {
     AdaptiveHistory,
     HistoryActionRequired,
     ChatDrafts,
+    PersistentChatDrafts,
 } from './parts/adaptiveHistory';
 
 export {

@@ -21,6 +21,23 @@ test.describe('AIStudioChat', {tag: '@AIStudioChat'}, () => {
         await expectScreenshot();
     });
 
+    test('restores New chat across different reserved IDs', async ({mount, page}) => {
+        const renderChat = () =>
+            mount(
+                <AIStudioChatStories.WithHistory
+                    initialMessages={[]}
+                    preserveDrafts
+                    draftStorage={{scope: 'studio', storage: 'localStorage'}}
+                />,
+            );
+        const chat = await renderChat();
+        const input = page.locator('textarea').first();
+        await input.fill('Still composing');
+        await chat.unmount();
+        await renderChat();
+        await expect(input).toHaveValue('Still composing');
+    });
+
     test('restores the first failed draft in its assigned chat and clears it on Retry', async ({
         mount,
         page,
