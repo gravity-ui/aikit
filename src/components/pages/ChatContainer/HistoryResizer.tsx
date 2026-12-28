@@ -1,4 +1,4 @@
-import {useLayoutEffect, useRef, useState} from 'react';
+import {type RefObject, useLayoutEffect, useRef, useState} from 'react';
 
 import {block} from '../../../utils/cn';
 
@@ -74,14 +74,26 @@ export function HistoryResizer({
     max,
     onChange,
     onCommit,
-}: ReturnType<typeof useHistoryResize>) {
+    historyButtonRef,
+}: ReturnType<typeof useHistoryResize> & {historyButtonRef: RefObject<HTMLElement | null>}) {
     const {t} = i18n.useTranslation();
+    const dividerRef = useRef<HTMLDivElement>(null);
+
+    useLayoutEffect(() => {
+        const divider = dividerRef.current;
+        return () => {
+            if (divider && divider.ownerDocument.activeElement === divider) {
+                historyButtonRef.current?.focus({preventScroll: true});
+            }
+        };
+    }, [historyButtonRef]);
+
     const drag = useRef<{
         id: number;
         x: number;
         start: number;
         direction: number;
-        last: number;
+        last?: number;
     } | null>(null);
     const clamp = (value: number) => Math.min(max, Math.max(MIN_WIDTH, Math.round(value)));
     const direction = (element: HTMLElement) =>
@@ -89,6 +101,7 @@ export function HistoryResizer({
 
     return (
         <div
+            ref={dividerRef}
             className={b('history-resizer')}
             role="separator"
             aria-label={t('resize-history')}
@@ -132,7 +145,6 @@ export function HistoryResizer({
                     x: event.clientX,
                     start: width,
                     direction: direction(event.currentTarget),
-                    last: width,
                 };
             }}
             onPointerMove={(event) => {
@@ -141,7 +153,7 @@ export function HistoryResizer({
                     return;
                 }
                 const next = clamp(current.start + (event.clientX - current.x) * current.direction);
-                if (next !== current.last) {
+                if (next !== (current.last ?? current.start)) {
                     current.last = next;
                     onChange(next);
                 }
@@ -150,7 +162,7 @@ export function HistoryResizer({
                 const current = drag.current;
                 if (current?.id === event.pointerId) {
                     drag.current = null;
-                    if (current.last !== current.start) {
+                    if (current.last !== undefined) {
                         onCommit(current.last);
                     }
                 }

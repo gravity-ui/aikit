@@ -2,7 +2,53 @@ import {expect, test} from '~playwright/core';
 
 import {ChatContainerStories} from './helpersPlaywright';
 
+import {peerDependencies} from '../../../../../package.json';
+
 test.describe('Resizable history', {tag: '@ChatContainer'}, () => {
+    test('shows the resized sidebar and focused divider', async ({
+        mount,
+        page,
+        expectScreenshot,
+    }) => {
+        await page.setViewportSize({width: 1250, height: 800});
+        const example = await mount(<ChatContainerStories.ResizableHistory />);
+        const divider = example.getByRole('separator', {name: 'Resize chat history'});
+        await divider.press('End');
+        await expect(divider).toHaveAttribute('aria-valuenow', '480');
+        await expectScreenshot({
+            component: example.locator('.g-aikit-chat-container'),
+            // The UIKit 7 history list has different top padding on release/v2.
+            nameSuffix: peerDependencies['@gravity-ui/uikit'].startsWith('^7.')
+                ? 'uikit7'
+                : undefined,
+        });
+    });
+
+    test('persists a drag back to the constrained starting width', async ({mount, page}) => {
+        await page.setViewportSize({width: 1000, height: 800});
+        const example = await mount(<ChatContainerStories.ResizableHistory />);
+        const divider = page.getByRole('separator', {name: 'Resize chat history'});
+        await divider.press('End');
+        await page.keyboard.press('ArrowLeft');
+        await expect(divider).toHaveAttribute('aria-valuenow', '472');
+        await page.setViewportSize({width: 720, height: 800});
+        await expect(divider).toHaveAttribute('aria-valuenow', '240');
+        await divider.hover();
+        const x = await divider.evaluate(
+            (element) => element.getBoundingClientRect().left + element.clientWidth / 2,
+        );
+        await page.mouse.down();
+        await page.mouse.move(x - 24, 200);
+        await expect(divider).toHaveAttribute('aria-valuenow', '216');
+        await page.mouse.move(x, 200);
+        await page.mouse.up();
+        await page.setViewportSize({width: 1000, height: 800});
+        await expect(divider).toHaveAttribute('aria-valuenow', '240');
+        await example.unmount();
+        await mount(<ChatContainerStories.ResizableHistory />);
+        await expect(divider).toHaveAttribute('aria-valuenow', '240');
+    });
+
     test('redistributes the available width and remembers a drag across remounts', async ({
         mount,
         page,
@@ -55,8 +101,14 @@ test.describe('Resizable history', {tag: '@ChatContainer'}, () => {
         await divider.press('ArrowLeft');
         await resize(720);
         await expect(divider).toHaveAttribute('aria-valuenow', '240');
+        await expect(divider).toBeFocused();
         await resize(719);
         await expect(divider).toHaveCount(0);
+        await expect(example.locator('[data-qa="header-action-history"]')).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.g-aikit-history__list')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.g-aikit-history__list')).toBeHidden();
         await resize(1000);
         await expect(divider).toHaveAttribute('aria-valuenow', '472');
         await example.getByRole('button', {name: 'Close chat history'}).click();

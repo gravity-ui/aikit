@@ -1043,7 +1043,9 @@ export function ChatContainer(props: ChatContainerProps) {
                     }
                     open={isChatVisible && !isHistorySidebarLayout && finalHistoryProps.open}
                 />
-                {showHistorySidebar && resizeEnabled && <HistoryResizer {...resize} />}
+                {showHistorySidebar && resizeEnabled && (
+                    <HistoryResizer {...resize} historyButtonRef={hookState.historyButtonRef} />
+                )}
                 <ChatViewActivityContext.Provider
                     value={{
                         active: isChatVisible,
