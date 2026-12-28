@@ -205,6 +205,17 @@ export interface ChatExportConfig extends ChatMarkdownOptions {
     onResult?: (result: ChatExportResult) => void;
 }
 
+export interface HistorySidebarResizeConfig {
+    /** Controlled preferred width in pixels. Disables local persistence. */
+    width?: number;
+    /** Initial width in pixels when there is no saved preference. */
+    defaultWidth?: number;
+    /** Called for user changes, not for layout constraints. */
+    onWidthChange?: (width: number) => void;
+    /** Persist the uncontrolled preference under this localStorage key. */
+    storageKey?: string;
+}
+
 /**
  * Props for ChatContainer component
  */
@@ -368,6 +379,8 @@ export interface ChatContainerProps extends ChatScreenNavigationProps {
      * Narrow containers and mobile continue to use an overlay. Defaults to 'popup'.
      */
     historyLayout?: 'popup' | 'adaptive';
+    /** Enable resizing of the expanded adaptive history sidebar. */
+    historySidebarResize?: boolean | HistorySidebarResizeConfig;
     /** Show new chat button */
     showNewChat?: boolean;
     /** Show folding button */

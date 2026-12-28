@@ -45,6 +45,7 @@ import {History} from '../../templates/History';
 import {ChatExportDialog} from './ChatExportDialog';
 import {ChatLayout} from './ChatLayout';
 import {createGravityMascots} from './GravityMascot';
+import {HistoryResizer, useHistoryResize} from './HistoryResizer';
 import {
     normalizeChatContainerQa,
     resolveChatContainerQa,
@@ -259,6 +260,7 @@ export function ChatContainer(props: ChatContainerProps) {
         disclaimerProps = {},
         historyProps = {},
         historyLayout = 'popup',
+        historySidebarResize,
         showHistory = true,
         welcomeConfig,
         texts = {},
@@ -284,11 +286,14 @@ export function ChatContainer(props: ChatContainerProps) {
     const isMobile = isMobileProp ?? isMobileContext;
 
     const rootRef = useRef<HTMLDivElement>(null);
-    const [hasHistorySidebarSpace, setHasHistorySidebarSpace] = useState(false);
+    const [layoutWidth, setLayoutWidth] = useState(0);
+    const hasHistorySidebarSpace = layoutWidth >= MIN_HISTORY_SIDEBAR_LAYOUT_WIDTH;
     const [isHistorySidebarExpanded, setIsHistorySidebarExpanded] = useState(true);
     const canUseHistorySidebar = showHistory && historyLayout === 'adaptive' && !isMobile;
     const isHistorySidebarLayout = canUseHistorySidebar && hasHistorySidebarSpace && isChatVisible;
     const showHistorySidebar = isHistorySidebarLayout && isHistorySidebarExpanded;
+    const resizeEnabled = canUseHistorySidebar && Boolean(historySidebarResize);
+    const resize = useHistoryResize(historySidebarResize, layoutWidth);
     const onHistoryToggle = headerProps.onHistoryToggle;
 
     const handleHistorySidebarToggle = useCallback(() => {
@@ -300,11 +305,13 @@ export function ChatContainer(props: ChatContainerProps) {
     useLayoutEffect(() => {
         const root = rootRef.current;
         if (!canUseHistorySidebar || !root) {
-            setHasHistorySidebarSpace(false);
+            setLayoutWidth(0);
             return undefined;
         }
         const measure = () => {
-            setHasHistorySidebarSpace(root.clientWidth >= MIN_HISTORY_SIDEBAR_LAYOUT_WIDTH);
+            const width = root.clientWidth;
+            const wideWidth = resizeEnabled ? width : MIN_HISTORY_SIDEBAR_LAYOUT_WIDTH;
+            setLayoutWidth(width < MIN_HISTORY_SIDEBAR_LAYOUT_WIDTH ? 0 : wideWidth);
         };
 
         measure();
@@ -314,7 +321,7 @@ export function ChatContainer(props: ChatContainerProps) {
         const observer = new ResizeObserver(measure);
         observer.observe(root);
         return () => observer.disconnect();
-    }, [canUseHistorySidebar]);
+    }, [canUseHistorySidebar, resizeEnabled]);
 
     const headerRef = useRef<HTMLDivElement>(null);
     const footerRef = useRef<HTMLDivElement>(null);
@@ -941,12 +948,21 @@ export function ChatContainer(props: ChatContainerProps) {
         ];
     });
 
+    const sidebarWidth = resizeEnabled && showHistorySidebar ? resize.width : undefined;
     const rootStyle = useMemo<CSSProperties | undefined>(() => {
-        if (maxHeight === undefined && promptInputMaxHeight === undefined && isHeroFitting) {
+        if (
+            sidebarWidth === undefined &&
+            maxHeight === undefined &&
+            promptInputMaxHeight === undefined &&
+            isHeroFitting
+        ) {
             return undefined;
         }
 
         return {
+            ...(sidebarWidth === undefined
+                ? undefined
+                : {'--g-aikit-history-sidebar-width': `${sidebarWidth}px`}),
             ...(maxHeight === undefined ? undefined : {maxHeight}),
             ...(promptInputMaxHeight === undefined
                 ? undefined
@@ -957,7 +973,7 @@ export function ChatContainer(props: ChatContainerProps) {
                 ? undefined
                 : {'--g-aikit-empty-container-hero-visibility': 'hidden'}),
         } as CSSProperties;
-    }, [maxHeight, promptInputMaxHeight, isHeroFitting]);
+    }, [maxHeight, promptInputMaxHeight, isHeroFitting, sidebarWidth]);
 
     return (
         <MobileProvider mobile={isMobile}>
@@ -1027,6 +1043,7 @@ export function ChatContainer(props: ChatContainerProps) {
                     }
                     open={isChatVisible && !isHistorySidebarLayout && finalHistoryProps.open}
                 />
+                {showHistorySidebar && resizeEnabled && <HistoryResizer {...resize} />}
                 <ChatViewActivityContext.Provider
                     value={{
                         active: isChatVisible,

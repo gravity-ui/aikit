@@ -512,6 +512,8 @@ Use the `texts` prop with type `ChatContainerTexts` for a **flat** API over user
 | `welcomeConfig`             | `WelcomeConfig`                        | -                  | -         | Welcome screen configuration for empty state                                                                                                                                  |
 | `texts`                     | `ChatContainerTexts`                   | -                  | -         | Flat unified copy overrides (see **Texts**)                                                                                                                                   |
 | `showHistory`               | `boolean`                              | -                  | `true`    | Show chat history feature                                                                                                                                                     |
+| `historyLayout`             | `'popup'` or `'adaptive'`              | -                  | `'popup'` | Use an overlay or switch to a sidebar on wide desktop layouts.                                                                                                                |
+| `historySidebarResize`      | `boolean` or `object`                  | -                  | `false`   | Enable [resizable history](#resizable-history) in the adaptive layout.                                                                                                        |
 | `showNewChat`               | `boolean`                              | -                  | `true`    | Show new chat button                                                                                                                                                          |
 | `showFolding`               | `boolean`                              | -                  | `false`   | Show folding button                                                                                                                                                           |
 | `showClose`                 | `boolean`                              | -                  | `false`   | Show close button                                                                                                                                                             |
@@ -997,6 +999,26 @@ sidebar is collapsed, the action is in the chat header. The history button in th
 and reopens the sidebar, which remembers its last state when the container resizes. On smaller
 desktop containers history opens in a popup, and on mobile it opens in a sheet. The default
 `historyLayout="popup"` keeps the overlay at all widths. Set `showHistory={false}` to disable both.
+
+#### Resizable history
+
+Set `historySidebarResize` to `true` to enable the divider in the expanded adaptive sidebar.
+Drag it or focus it and use Left/Right (8px steps), Home (minimum) or End (maximum).
+The sidebar ranges from 216px to 480px and leaves at least 480px for the conversation.
+Narrowing the container temporarily limits the width without overwriting the user's preference.
+
+```tsx
+<ChatContainer
+  {...props}
+  historyLayout="adaptive"
+  historySidebarResize={{defaultWidth: 280, storageKey: 'assistant-history-width'}}
+/>
+```
+
+With a `storageKey`, the sidebar reads the saved width before using `defaultWidth` and saves
+the new width after a drag or keyboard change. Without a key, changes last until unmount.
+Pass `historySidebarResize={{width, onWidthChange: setWidth}}` to control the preferred width
+in pixels yourself. Controlled mode ignores localStorage. Only user actions call `onWidthChange`.
 
 ### historyProps
 

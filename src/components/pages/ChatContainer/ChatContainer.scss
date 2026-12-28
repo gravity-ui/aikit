@@ -19,6 +19,35 @@
     overflow: hidden;
     background: var(--g-aikit-chat-container-background);
 
+    &__history-resizer {
+        position: relative;
+        z-index: 1;
+        flex: 0 0 12px;
+        margin-inline: -6px;
+        cursor: col-resize;
+        touch-action: none;
+        user-select: none;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0 5px;
+        }
+
+        &:hover::after,
+        &:active::after {
+            background: var(--g-color-line-brand);
+        }
+
+        &:focus-visible {
+            outline: none;
+
+            &::after {
+                background: var(--g-color-line-focus);
+            }
+        }
+    }
+
     &__export-overlay {
         position: fixed;
         z-index: 1100;
@@ -46,6 +75,8 @@
     }
 
     &_history-sidebar {
+        --g-aikit-history-sidebar-width: initial;
+
         flex-direction: row;
     }
 
