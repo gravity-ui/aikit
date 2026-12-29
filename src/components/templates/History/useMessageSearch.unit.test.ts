@@ -52,6 +52,30 @@ describe('History message search', () => {
         expect(search.mock.calls[1][0].signal.aborted).toBe(true);
     });
 
+    it('ignores the original response after returning to the same query', async () => {
+        let resolve!: (page: HistorySearchPage) => void;
+        const pending = new Promise<HistorySearchPage>((done) => {
+            resolve = done;
+        });
+        const search = jest
+            .fn()
+            .mockReturnValueOnce(pending)
+            .mockResolvedValueOnce({items: []})
+            .mockResolvedValueOnce({items: [second]});
+        const {result, rerender} = renderHook(
+            (query: string) => useMessageSearch({search}, query),
+            {initialProps: 'A'},
+        );
+        await tick();
+        rerender('B');
+        await tick();
+        rerender('A');
+        await tick();
+        expect(result.current?.items).toEqual([second]);
+        await act(async () => resolve({items: [first]}));
+        expect(result.current?.items).toEqual([second]);
+    });
+
     it('keeps the first page on failure, retries the same cursor and deduplicates results', async () => {
         const search = jest
             .fn()

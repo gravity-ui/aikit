@@ -24,6 +24,25 @@ test.describe('Message search', {tag: '@History'}, () => {
         await expect(input).toBeHidden();
     });
 
+    test('highlights original characters when lowercasing expands a letter', async ({
+        mount,
+        page,
+    }) => {
+        const chat = {id: 'city', name: 'Planning', createTime: null};
+        await mount(
+            <HistoryStories.MessageSearch
+                messageSearch={{
+                    messages: [{chat, messageId: '1', text: 'İstanbul migration plan'}],
+                }}
+            />,
+        );
+        const input = page.getByPlaceholder('Search messages');
+        await input.fill('migration');
+        await expect(page.locator('mark')).toHaveText('migration');
+        await input.fill('i\u0307stanbul');
+        await expect(page.locator('mark')).toHaveText('İstanbul');
+    });
+
     test('clears message results and keeps the normal list on mobile', async ({
         mount,
         page,
