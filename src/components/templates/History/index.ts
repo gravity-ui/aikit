@@ -1,5 +1,11 @@
 export {History} from './History';
 export type {HistoryProps} from './History';
+export type {
+    HistoryMessageMatch,
+    HistoryMessageSearch,
+    HistorySearchPage,
+    HistorySearchRequest,
+} from './useMessageSearch';
 export {HistoryList} from './HistoryList';
 export type {
     HistoryListProps,

@@ -98,6 +98,7 @@ export function History(props: HistoryProps) {
     const list = (
         <HistoryList
             {...listProps}
+            messageSearch={open || (inline && !isMobile) ? listProps.messageSearch : undefined}
             inline={inline && !isMobile}
             quickAccess={inline && !isMobile}
             preserveOrder={listProps.preserveOrder ?? (open && Boolean(listProps.activityStore))}

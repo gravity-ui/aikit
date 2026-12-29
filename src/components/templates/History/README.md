@@ -187,6 +187,7 @@ are independent, so results from an old account cannot update the new store.
 | `hasMore`                  | `boolean`                                   | -        | `false`             | Whether there are more chats to load                                                                                               |
 | `loadMode`                 | `'full' \| 'lazy'`                          | -        | `'full'`            | Load mode: button (full) or scroll (lazy)                                                                                          |
 | `searchable`               | `boolean`                                   | -        | `true`              | Enable search functionality                                                                                                        |
+| `messageSearch`            | `HistoryMessageSearch`                      | -        | -                   | [Search message text](#message-search) locally or on a server.                                                                     |
 | `groupBy`                  | `'date' \| 'none'`                          | -        | `'date'`            | Group chats by date or show flat list                                                                                              |
 | `dateFormat`               | `string`                                    | -        | `YYYY.MM.DD`        | Dayjs format for non-relative date headers                                                                                         |
 | `dateLocale`               | `string`                                    | -        | Browser             | Locale for non-relative date headers                                                                                               |
@@ -277,6 +278,45 @@ type ChatFilterFunction = (filter: string) => (item: ListItemData<ListItemChatDa
 The `defaultChatFilter` utility function is exported from `@gravity-ui/aikit` and can be used as reference or extended.
 
 **Note:** Date headers are automatically hidden when search is active to avoid showing empty date groups. Your filter function should always return `true` for `date-header` items - the component handles their visibility internally during search.
+
+### Message search
+
+Use `messageSearch` on `HistoryList`, `History` or `ChatContainer.historyProps` to search
+message text instead of filtering chat labels. Omit it to keep the default filter or your
+custom `filterFunction`. Clearing the query restores the normal history. Setting
+`searchable={false}` disables both modes.
+
+For local search, supply a stable array of plain text messages in display order. A result
+is identified by the pair of chat ID and message ID. Local matching ignores case and
+returns 20 matches per page by default.
+
+```tsx
+const messages = [
+  {chat, messageId: 'message-1', text: 'Schedule the migration before the freeze.'},
+];
+
+<HistoryList chats={chats} messageSearch={{messages, pageSize: 10}} onSelectChat={openChat} />;
+```
+
+For server search, provide a stable function that returns `{items, nextCursor?}`. Each item
+has the same shape as a local message. Include the chat even if the application has not
+loaded it yet. The text may be an excerpt. AIKit highlights literal matches and displays
+the start of the excerpt when the server returns a nonliteral match.
+
+```tsx
+import type {HistorySearchPage, HistorySearchRequest} from '@gravity-ui/aikit';
+
+async function search({query, cursor, signal}: HistorySearchRequest): Promise<HistorySearchPage> {
+  return api.searchMessages({query, cursor, signal});
+}
+
+<HistoryList chats={chats} messageSearch={{scope: workspaceId, search}} onSelectChat={openChat} />;
+```
+
+The default delay is 250 ms. Set `debounceMs` to customize it. Change `scope` when switching
+accounts or workspaces. Pass the abort signal to your client. A failed request can be retried
+without losing earlier pages. Selecting a result calls `onSelectChat` with its chat and
+closes an overlay. It does not navigate to a particular message.
 
 ## Load Modes
 
