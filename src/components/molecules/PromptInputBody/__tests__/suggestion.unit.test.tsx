@@ -53,6 +53,33 @@ describe('PromptInputBody suggestion', () => {
         expect(input.value).toBe(SUGGESTION);
     });
 
+    describe('key hint', () => {
+        const originalMatchMedia = window.matchMedia;
+
+        afterEach(() => {
+            window.matchMedia = originalMatchMedia;
+        });
+
+        it.each([
+            {name: 'Tab with a mouse', isCoarse: false, key: 'Tab'},
+            {name: 'Space on touch devices', isCoarse: true, key: 'Space'},
+        ])('shows $name until the input has text', ({isCoarse, key}) => {
+            mockPointer(isCoarse);
+            render(
+                <PromptInputBody suggestion={SUGGESTION} suggestionSuffix=">" showSuggestionHint />,
+            );
+            const input = screen.getByRole<HTMLTextAreaElement>('textbox');
+
+            expect(screen.getByText(key).tagName).toBe('KBD');
+            expect(input.getAttribute('placeholder')).toBe(SUGGESTION);
+
+            fireEvent.keyDown(input, {key: 'Tab'});
+
+            expect(input.value).toBe(SUGGESTION);
+            expect(screen.queryByText(key)).toBeNull();
+        });
+    });
+
     it.each(['Tab', 'ArrowRight'])('inserts the suggestion into the empty input on %s', (key) => {
         const onKeyDown = jest.fn();
         render(<ControlledBody onKeyDown={onKeyDown} />);

@@ -1,3 +1,5 @@
 {
-  "message": "Message"
+  "message": "Message",
+  "suggestion-insert": "insert",
+  "suggestion-key-space": "Space"
 }
