@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.50.0](https://github.com/gravity-ui/aikit/compare/v2.49.1...v2.50.0) (2026-12-28)
+
+
+### Features
+
+* Persist chat drafts across sessions ([#464](https://github.com/gravity-ui/aikit/issues/464)) ([#467](https://github.com/gravity-ui/aikit/issues/467)) ([0f1050c](https://github.com/gravity-ui/aikit/commit/0f1050cf02501280953e288427f5ae013ea830e2))
+* Support resizing the chat history sidebar ([#463](https://github.com/gravity-ui/aikit/issues/463)) ([#465](https://github.com/gravity-ui/aikit/issues/465)) ([91e04b0](https://github.com/gravity-ui/aikit/commit/91e04b0316a4326db9fab59a4ff9cf2049cb21ad))
+
 ## [2.49.1](https://github.com/gravity-ui/aikit/compare/v2.49.0...v2.49.1) (2026-12-24)
 
 
