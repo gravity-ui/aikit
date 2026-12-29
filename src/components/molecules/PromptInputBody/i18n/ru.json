@@ -1,3 +1,5 @@
 {
-  "message": "Сообщение"
+  "message": "Сообщение",
+  "suggestion-insert": "вставить",
+  "suggestion-key-space": "Пробел"
 }

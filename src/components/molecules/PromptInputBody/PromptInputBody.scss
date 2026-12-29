@@ -17,6 +17,62 @@ $block: '.#{variables.$ns}prompt-input-body';
         }
     }
 
+    &_with-suggestion-hint {
+        position: relative;
+
+        #{$block}__textarea-control {
+            min-height: var(--_--suggestion-height);
+
+            &::placeholder {
+                color: transparent;
+            }
+        }
+    }
+
+    &__suggestion {
+        position: absolute;
+        z-index: 1;
+        box-sizing: border-box;
+        overflow: hidden;
+        pointer-events: none;
+        color: var(--g-color-text-hint);
+    }
+
+    &__suggestion-gap {
+        word-spacing: var(--g-spacing-1);
+    }
+
+    &__suggestion-hint {
+        position: relative;
+        top: 1px;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--g-spacing-1);
+        height: var(--_--suggestion-line-height);
+        padding-inline: 3px 6px;
+        font-size: var(--g-text-body-1-font-size);
+        white-space: nowrap;
+        vertical-align: top;
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: -1px 0;
+            border: 1px solid var(--g-color-line-generic);
+            border-radius: var(--g-border-radius-s);
+        }
+    }
+
+    &__suggestion-key {
+        padding-inline: 5px;
+        border-radius: var(--g-border-radius-xs);
+        font-family: inherit;
+        font-size: inherit;
+        line-height: min(16px, var(--_--suggestion-line-height) - 2px);
+        color: var(--g-color-text-secondary);
+        background: var(--g-color-base-generic);
+    }
+
     &__highlights {
         position: absolute;
         box-sizing: border-box;
