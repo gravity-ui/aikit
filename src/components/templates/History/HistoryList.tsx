@@ -27,10 +27,17 @@ import {Loader} from '../../atoms/Loader';
 
 import {HistoryChatItem} from './ChatItem';
 import {DateHeaderItem} from './DateHeaderItem';
+import {MessageMatch, MessageSearchStatus} from './MessageMatch';
 import {orderHistoryChats} from './historyOrdering';
 import {i18n} from './i18n';
 import {useHistoryMobileActions} from './useHistoryMobileActions';
 import {HistoryRenameContext, useHistoryRename} from './useHistoryRename';
+import {
+    type HistoryMessageMatch,
+    type HistoryMessageSearch,
+    matchKey,
+    useMessageSearch,
+} from './useMessageSearch';
 
 import './History.scss';
 
@@ -38,6 +45,7 @@ const b = block('history');
 
 type HistoryListItem = ListItemData<ListItemChatData | {type: 'quick-access-header'}> & {
     rowKey: string;
+    match?: HistoryMessageMatch;
     quickAccess?: boolean;
 };
 
@@ -96,6 +104,8 @@ export interface HistoryListProps extends QAProps, DOMProps {
     loadMode?: HistoryLoadMode;
     /** Enable search functionality */
     searchable?: boolean;
+    /** Search message text instead of filtering chat labels while a query is active. */
+    messageSearch?: HistoryMessageSearch;
     /** Optional action beside search, or on its own when search is hidden. */
     toolbarAction?: React.ReactNode;
     /** Group chats by date or none */
@@ -154,6 +164,7 @@ export function HistoryList(props: HistoryListProps) {
         hasMore = false,
         loadMode = 'full',
         searchable = true,
+        messageSearch,
         toolbarAction,
         groupBy = 'date',
         dateFormat,
@@ -410,13 +421,14 @@ export function HistoryList(props: HistoryListProps) {
         event?: React.KeyboardEvent<HTMLElement> | React.MouseEvent<HTMLElement>,
     ) => {
         if (
-            chat.type !== 'chat' ||
+            chat?.type !== 'chat' ||
             (fromKeyboard && (event?.target as HTMLButtonElement)?.type === 'button')
         ) {
             return;
         }
-        onSelectChat?.(chat);
-        onChatClick?.(chat);
+        const selected = search && chat.match ? chat.match.chat : chat;
+        onSelectChat?.(selected);
+        onChatClick?.(selected);
     };
 
     const deleteChat = async (chat: ChatType) => {
@@ -440,8 +452,21 @@ export function HistoryList(props: HistoryListProps) {
         }
     };
 
-    const hasSearch = searchable && Boolean(filter);
-    const filteredItems = useMemo(() => {
+    const search = useMessageSearch(searchable && !loading ? messageSearch : undefined, filter);
+    const hasSearch = searchable && Boolean(messageSearch ? filter.trim() : filter);
+    const matches = search?.items;
+    const filteredItems = useMemo<HistoryListItem[]>(() => {
+        if (matches) {
+            return matches
+                .filter(({chat}) => !deletedChats.has(chat.id))
+                .map((match) => ({
+                    ...match.chat,
+                    name: names?.get(match.chat.id) ?? match.chat.name,
+                    type: 'chat',
+                    rowKey: matchKey(match),
+                    match,
+                }));
+        }
         if (!hasSearch) {
             return listItems;
         }
@@ -449,7 +474,7 @@ export function HistoryList(props: HistoryListProps) {
         return listItems.filter(
             (item) => item.type === 'chat' && !item.quickAccess && userFilter(item),
         );
-    }, [filter, filterFunction, hasSearch, listItems]);
+    }, [listItems, hasSearch, filter, filterFunction, matches, deletedChats, names]);
     const selectedItemIndex = filteredItems.findIndex(
         (item) => item.type === 'chat' && item.id === selectedChat?.id,
     );
@@ -487,6 +512,10 @@ export function HistoryList(props: HistoryListProps) {
                     localeConfig={dateLocaleConfig}
                 />
             );
+        }
+
+        if (item.match && search) {
+            return <MessageMatch name={item.name} text={item.match.text} query={search.query} />;
         }
 
         return (
@@ -538,16 +567,25 @@ export function HistoryList(props: HistoryListProps) {
         );
     };
 
+    const firstMatch = search ? filteredItems[0]?.rowKey : undefined;
+    useEffect(() => {
+        if (search?.query) {
+            chatListRef.current?.activateItem(firstMatch ? 0 : undefined, false);
+        }
+    }, [firstMatch, search?.query]);
+
     const clearActiveRow = () => chatListRef.current?.activateItem(undefined, false);
 
     const activeSearchRow =
         activeRowIndex === undefined ? undefined : filteredItems[activeRowIndex];
-    const searchLabel = searchPlaceholder ?? i18n('search-placeholder');
+    const searchLabel =
+        searchPlaceholder ?? i18n(messageSearch ? 'message-search' : 'search-placeholder');
     const searchHintId = `${listId}-search-hint`;
 
     const emptyContent = hasSearch
         ? (emptyFilteredPlaceholder ?? i18n('empty-filtered-state'))
         : (emptyPlaceholder ?? i18n('empty-state'));
+    const showPlaceholder = !search || !(search.loading || search.error || search.more);
     const finalEmptyPlaceholder =
         typeof emptyContent === 'string' ? (
             <PlaceholderContainer
@@ -628,21 +666,28 @@ export function HistoryList(props: HistoryListProps) {
                             onChangeActive={inline && searchable ? setActiveRowIndex : undefined}
                             size={size}
                             items={filteredItems}
+                            itemHeight={search ? 60 : undefined}
                             itemKey={(item) => item.rowKey}
                             renderItem={renderItem}
                             virtualized={false}
                             filterable={searchable && !inline}
                             filter={filter}
                             onFilterUpdate={setFilter}
-                            filterPlaceholder={searchPlaceholder ?? i18n('search-placeholder')}
+                            filterPlaceholder={searchLabel}
                             filterClassName={b('filter')}
-                            emptyPlaceholder={finalEmptyPlaceholder}
+                            emptyPlaceholder={showPlaceholder ? finalEmptyPlaceholder : null}
                             selectedItemIndex={selectedItemIndex}
                             itemsClassName={b('list')}
                             itemClassName={b('list-item')}
                             onItemClick={handleChatClick}
                         />
-                        {loadMode === 'lazy' && effectiveHasMore && onLoadMore && (
+                        {search && (
+                            <MessageSearchStatus
+                                search={search}
+                                focusSearch={() => getSearchElement()?.focus()}
+                            />
+                        )}
+                        {!search && loadMode === 'lazy' && effectiveHasMore && onLoadMore && (
                             <IntersectionContainer
                                 key={displayChats.length}
                                 onIntersect={handleLoadMore}
@@ -655,7 +700,7 @@ export function HistoryList(props: HistoryListProps) {
                 )}
             </div>
 
-            {loadMode === 'full' && hasMore && onLoadMore && (
+            {!search && loadMode === 'full' && hasMore && onLoadMore && (
                 <Button view="flat-action" size="m" width="max" onClick={handleLoadMore}>
                     {i18n('action-load-more')}
                 </Button>

@@ -1,4 +1,9 @@
 {
+  "message-search": "Search messages",
+  "search-loading": "Searching messages",
+  "search-error": "Could not search messages",
+  "search-retry": "Try again",
+  "search-more": "Show more results",
   "action-rename": "Rename chat",
   "chat-name": "Chat name",
   "action-save": "Save",

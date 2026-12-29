@@ -49,7 +49,9 @@ test.describe('ThinkingMessage compact titles', {tag: '@ThinkingMessage'}, () =>
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
         await expect(toggles.last()).toBeFocused();
-        await expect(tooltip).toHaveText(title);
+        await expect(toggles.last()).toHaveAccessibleDescription(title);
+        // The previous tooltip can still be closing during the focus transition.
+        await expect(tooltip).toHaveText([title]);
         await page.keyboard.press('Escape');
         await expect(tooltip).toBeHidden();
 
