@@ -4,16 +4,17 @@ import {block} from '../../../utils/cn';
 import {Loader} from '../../atoms/Loader';
 
 import {i18n} from './i18n';
-import type {useMessageSearch} from './useMessageSearch';
+import {findMessageMatch, type useMessageSearch} from './useMessageSearch';
 
 const b = block('history');
 
 export function MessageMatch({name, text, query}: {name: string; text: string; query: string}) {
-    const index = text.toLowerCase().indexOf(query.toLowerCase());
+    const match = findMessageMatch(text, query.toLowerCase());
+    const index = match?.start ?? 0;
     const start = Math.max(0, index - 12);
     const boundary = text.slice(start, index).search(/\s/);
     const from = index <= 16 ? 0 : start + (boundary < 0 ? 0 : boundary + 1);
-    const to = Math.max(index, 0) + query.length + 80;
+    const to = (match?.end ?? query.length) + 80;
     const excerpt = text.slice(from, to);
     return (
         <div className={b('message-match')}>
@@ -22,13 +23,13 @@ export function MessageMatch({name, text, query}: {name: string; text: string; q
             </Text>
             <Text variant="body-1" color="secondary" ellipsis>
                 {from > 0 && '…'}
-                {index < 0 ? (
+                {!match ? (
                     excerpt
                 ) : (
                     <>
                         {excerpt.slice(0, index - from)}
-                        <mark>{excerpt.slice(index - from, index - from + query.length)}</mark>
-                        {excerpt.slice(index - from + query.length)}
+                        <mark>{excerpt.slice(index - from, match.end - from)}</mark>
+                        {excerpt.slice(match.end - from)}
                     </>
                 )}
                 {to < text.length && '…'}

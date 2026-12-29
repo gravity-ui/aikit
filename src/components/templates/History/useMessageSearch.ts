@@ -33,6 +33,34 @@ export function matchKey(match: HistoryMessageMatch) {
     return JSON.stringify([match.chat.id, match.messageId]);
 }
 
+export function findMessageMatch(text: string, lowerQuery: string) {
+    const lowerText = text.toLowerCase();
+    const index = lowerText.indexOf(lowerQuery);
+    if (index < 0 || !lowerQuery) {
+        return undefined;
+    }
+    const end = index + lowerQuery.length;
+    if (lowerText.length === text.length) {
+        return {start: index, end};
+    }
+
+    // Lowercasing can expand a character (e.g. İ). Map both edges to whole original characters.
+    let start = 0;
+    let originalOffset = 0;
+    let lowerOffset = 0;
+    for (const character of text) {
+        if (lowerOffset <= index) {
+            start = originalOffset;
+        }
+        originalOffset += character.length;
+        lowerOffset += character.toLowerCase().length;
+        if (lowerOffset >= end) {
+            return {start, end: originalOffset};
+        }
+    }
+    return undefined;
+}
+
 function localPage(
     messages: readonly HistoryMessageMatch[],
     size: number,
@@ -43,7 +71,7 @@ function localPage(
     const needle = query.toLowerCase();
     for (let index = Number(cursor ?? 0); index < messages.length; index++) {
         const message = messages[index];
-        if (message.text.toLowerCase().includes(needle)) {
+        if (findMessageMatch(message.text, needle)) {
             if (items.length >= size) {
                 return {items, nextCursor: String(index)};
             }
