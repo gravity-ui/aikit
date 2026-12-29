@@ -1,4 +1,9 @@
 {
+  "message-search": "Поиск по сообщениям",
+  "search-loading": "Идёт поиск сообщений",
+  "search-error": "Не удалось найти сообщения",
+  "search-retry": "Повторить",
+  "search-more": "Показать ещё",
   "action-rename": "Переименовать чат",
   "chat-name": "Название чата",
   "action-save": "Сохранить",

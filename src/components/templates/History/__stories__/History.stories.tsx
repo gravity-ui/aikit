@@ -570,3 +570,49 @@ export const ServerPinnedChats: Story = {
     },
     decorators: defaultDecorators,
 };
+
+const planning = {id: 'planning', name: 'Release planning', createTime: null};
+const operations = {id: 'ops', name: 'Operations', createTime: null};
+const archive = {id: 'archive', name: 'Archived project', createTime: null};
+const searchableMessages = [
+    {chat: planning, messageId: '1', text: 'Schedule the migration before the freeze.'},
+    {chat: operations, messageId: '1', text: 'Migration checklist and rollback steps'},
+    {chat: planning, messageId: '2', text: 'Review the migration plan with the team.'},
+    {chat: archive, messageId: '1', text: 'Database migration reports'},
+];
+
+export const MessageSearch: Story = {
+    args: {
+        chats: [planning, operations],
+        groupBy: 'none',
+        messageSearch: {messages: searchableMessages.slice(0, 3), pageSize: 2},
+    },
+    render: (args) => <HistoryWithTrigger {...args} />,
+    decorators: defaultDecorators,
+};
+
+export const ServerMessageSearch: Story = {
+    ...MessageSearch,
+    args: {
+        ...MessageSearch.args,
+        messageSearch: {
+            search: async ({query, cursor, signal}) => {
+                await new Promise((resolve) => setTimeout(resolve, 350));
+                signal.throwIfAborted();
+                const matches = searchableMessages.filter(({text}) =>
+                    text.toLowerCase().includes(query.toLowerCase()),
+                );
+                const offset = Number(cursor ?? 0);
+                return {
+                    items: matches.slice(offset, offset + 2),
+                    nextCursor: matches.length > offset + 2 ? String(offset + 2) : undefined,
+                };
+            },
+        },
+    },
+};
+
+export const MobileMessageSearch: Story = {
+    ...MessageSearch,
+    decorators: mobileDecorators,
+};
