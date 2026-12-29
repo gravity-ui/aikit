@@ -70,3 +70,32 @@ export function LongQuickAccessHistory({searchable = true}: {searchable?: boolea
         </div>
     );
 }
+
+export function RetrySearch() {
+    const failed = useRef(false);
+    return (
+        <div style={{width: 216, height: 360}}>
+            <HistoryList
+                chats={[]}
+                messageSearch={{
+                    debounceMs: 0,
+                    search: async () => {
+                        if (!failed.current) {
+                            failed.current = true;
+                            throw new Error('Offline');
+                        }
+                        return {
+                            items: [
+                                {
+                                    chat: {id: '1', name: 'Planning', createTime: null},
+                                    messageId: '1',
+                                    text: 'Migration checklist',
+                                },
+                            ],
+                        };
+                    },
+                }}
+            />
+        </div>
+    );
+}

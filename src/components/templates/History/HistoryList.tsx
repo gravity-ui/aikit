@@ -27,10 +27,17 @@ import {Loader} from '../../atoms/Loader';
 
 import {HistoryChatItem} from './ChatItem';
 import {DateHeaderItem} from './DateHeaderItem';
+import {MessageMatch, MessageSearchStatus} from './MessageMatch';
 import {orderHistoryChats} from './historyOrdering';
 import {i18n} from './i18n';
 import {useHistoryMobileActions} from './useHistoryMobileActions';
 import {HistoryRenameContext, useHistoryRename} from './useHistoryRename';
+import {
+    type HistoryMessageMatch,
+    type HistoryMessageSearch,
+    matchKey,
+    useMessageSearch,
+} from './useMessageSearch';
 
 import './History.scss';
 
@@ -38,6 +45,7 @@ const b = block('history');
 
 type HistoryListItem = (ListItemChatData | {type: 'quick-access-header'}) & {
     rowKey: string;
+    match?: HistoryMessageMatch;
     disabled?: boolean;
     quickAccess?: boolean;
 };
@@ -95,6 +103,8 @@ export interface HistoryListProps extends QAProps, DOMProps {
     loadMode?: HistoryLoadMode;
     /** Enable search functionality */
     searchable?: boolean;
+    /** Search message text instead of filtering chat labels while a query is active. */
+    messageSearch?: HistoryMessageSearch;
     /** Optional action beside search, or on its own when search is hidden. */
     toolbarAction?: React.ReactNode;
     /** Group chats by date or none */
@@ -153,6 +163,7 @@ export function HistoryList(props: HistoryListProps) {
         hasMore = false,
         loadMode = 'full',
         searchable = true,
+        messageSearch,
         toolbarAction,
         groupBy = 'date',
         dateFormat,
@@ -186,9 +197,11 @@ export function HistoryList(props: HistoryListProps) {
 
     const [filter, setFilter] = useState('');
     const [activeItemId, setActiveItemId] = useState<string | null>(null);
+    const searchLabel =
+        searchPlaceholder ?? t(messageSearch ? 'message-search' : 'search-placeholder');
     const focusOwner = useListFocusOwner();
     const {onKeyDown, ...inputProps} = focusOwner.getInputProps({
-        'aria-label': searchPlaceholder ?? t('search-placeholder'),
+        'aria-label': searchLabel,
         'aria-autocomplete': 'list',
         'aria-haspopup': 'grid',
     });
@@ -401,8 +414,9 @@ export function HistoryList(props: HistoryListProps) {
         if (chat.type !== 'chat' || (event.target as HTMLElement).closest('button')) {
             return;
         }
-        onSelectChat?.(chat);
-        onChatClick?.(chat);
+        const selected = search && chat.match ? chat.match.chat : chat;
+        onSelectChat?.(selected);
+        onChatClick?.(selected);
     };
 
     const deleteChat = async (chat: ChatType) => {
@@ -426,8 +440,21 @@ export function HistoryList(props: HistoryListProps) {
         }
     };
 
-    const hasSearch = searchable && Boolean(filter);
-    const filteredItems = useMemo(() => {
+    const search = useMessageSearch(searchable && !loading ? messageSearch : undefined, filter);
+    const hasSearch = searchable && Boolean(messageSearch ? filter.trim() : filter);
+    const matches = search?.items;
+    const filteredItems = useMemo<HistoryListItem[]>(() => {
+        if (matches) {
+            return matches
+                .filter(({chat}) => !deletedChats.has(chat.id))
+                .map((match) => ({
+                    ...match.chat,
+                    name: names?.get(match.chat.id) ?? match.chat.name,
+                    type: 'chat',
+                    rowKey: matchKey(match),
+                    match,
+                }));
+        }
         if (!hasSearch) {
             return listItems;
         }
@@ -435,7 +462,7 @@ export function HistoryList(props: HistoryListProps) {
         return listItems.filter(
             (item) => item.type === 'chat' && !item.quickAccess && userFilter(item),
         );
-    }, [listItems, hasSearch, filter, filterFunction]);
+    }, [listItems, hasSearch, filter, filterFunction, matches, deletedChats, names]);
 
     const {getRowActions, actionSheet} = useHistoryMobileActions({
         enabled: isMobile && showActions,
@@ -479,6 +506,10 @@ export function HistoryList(props: HistoryListProps) {
                     localeConfig={dateLocaleConfig}
                 />
             );
+        }
+
+        if (item.match && search) {
+            return <MessageMatch name={item.name} text={item.match.text} query={search.query} />;
         }
 
         return (
@@ -534,12 +565,14 @@ export function HistoryList(props: HistoryListProps) {
     const showSearch = searchable && !loading;
     const selectedRowKey =
         selectedChat &&
+        !search &&
         (showQuickAccess && !hasSearch && pinnedChatIds?.includes(selectedChat.id)
             ? `quick-access:${selectedChat.id}`
             : `chat:${selectedChat.id}`);
     const emptyContent = hasSearch
         ? (emptyFilteredPlaceholder ?? t('empty-filtered-state'))
         : (emptyPlaceholder ?? t('empty-state'));
+    const showPlaceholder = !search || !(search.loading || search.error || search.more);
     const finalEmptyPlaceholder =
         typeof emptyContent === 'string' ? (
             <PlaceholderContainer
@@ -575,7 +608,7 @@ export function HistoryList(props: HistoryListProps) {
                                 size={size}
                                 value={filter}
                                 hasClear
-                                placeholder={searchPlaceholder ?? t('search-placeholder')}
+                                placeholder={searchLabel}
                                 controlRef={searchRef}
                                 controlProps={inputProps}
                                 onKeyDown={onKeyDown}
@@ -595,7 +628,9 @@ export function HistoryList(props: HistoryListProps) {
                 ) : (
                     <div className={b('list-scroll')}>
                         {filteredItems.length === 0 ? (
-                            <div className={b('empty-placeholder')}>{finalEmptyPlaceholder}</div>
+                            <div className={b('empty-placeholder')}>
+                                {showPlaceholder ? finalEmptyPlaceholder : null}
+                            </div>
                         ) : (
                             <List<HistoryListItem>
                                 role="grid"
@@ -604,6 +639,9 @@ export function HistoryList(props: HistoryListProps) {
                                 items={filteredItems}
                                 getItemId={(item) => item.rowKey}
                                 getItemTextValue={(item) => {
+                                    if (search && item.match) {
+                                        return item.match.chat.name + ' ' + item.match.text;
+                                    }
                                     if (item.type === 'chat') {
                                         return rename
                                             ? item.name || item.lastMessage || ''
@@ -633,7 +671,13 @@ export function HistoryList(props: HistoryListProps) {
                                 onItemAction={handleChatClick}
                             />
                         )}
-                        {loadMode === 'lazy' && effectiveHasMore && onLoadMore && (
+                        {search && (
+                            <MessageSearchStatus
+                                search={search}
+                                focusSearch={() => searchRef.current?.focus()}
+                            />
+                        )}
+                        {!search && loadMode === 'lazy' && effectiveHasMore && onLoadMore && (
                             <IntersectionContainer
                                 key={displayChats.length}
                                 onIntersect={handleLoadMore}
@@ -646,7 +690,7 @@ export function HistoryList(props: HistoryListProps) {
                 )}
             </div>
 
-            {loadMode === 'full' && hasMore && onLoadMore && (
+            {!search && loadMode === 'full' && hasMore && onLoadMore && (
                 <Button view="flat-action" size="m" width="max" onClick={handleLoadMore}>
                     {t('action-load-more')}
                 </Button>

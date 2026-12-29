@@ -100,6 +100,7 @@ export function History(props: HistoryProps) {
     const list = (
         <HistoryList
             {...listProps}
+            messageSearch={open || (inline && !isMobile) ? listProps.messageSearch : undefined}
             quickAccess={inline && !isMobile}
             preserveOrder={listProps.preserveOrder ?? (open && Boolean(listProps.activityStore))}
             onChatClick={inline && !isMobile ? undefined : handleChatClick}
