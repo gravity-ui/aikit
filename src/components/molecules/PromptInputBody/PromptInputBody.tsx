@@ -8,7 +8,9 @@ import type {PromptInlineContextRange} from '../../../types';
 import {block} from '../../../utils/cn';
 
 import {PromptInputHighlights} from './PromptInputHighlights';
+import {PromptInputSuggestionHint} from './PromptInputSuggestionHint';
 import {i18n} from './i18n';
+import {isTouchDevice} from './isTouchDevice';
 
 import './PromptInputBody.scss';
 
@@ -17,8 +19,6 @@ const b = block('prompt-input-body');
 export type PromptSuggestionAcceptKey = 'Tab' | 'ArrowRight' | 'Space';
 
 const INSERTED_CONTENT_INPUT_TYPES = ['insertFromPaste', 'insertFromDrop'];
-
-const isTouchDevice = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches);
 
 const scheduleCaretAtEndIfCollapsed = (textarea: HTMLTextAreaElement) => {
     requestAnimationFrame(() => {
@@ -47,6 +47,8 @@ export type PromptInputBodyProps = {
     suggestion?: string;
     /** Text shown after the suggestion, separated by a space, such as `>`; it is not inserted into the input */
     suggestionSuffix?: string;
+    /** Show which key inserts the suggestion under its text, instead of `suggestionSuffix` */
+    showSuggestionHint?: boolean;
     /** Called when the suggestion is inserted */
     onSuggestionAccept?: (key: PromptSuggestionAcceptKey) => void;
     /** Maximum length of input */
@@ -92,6 +94,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
             placeholder,
             suggestion,
             suggestionSuffix,
+            showSuggestionHint = false,
             onSuggestionAccept,
             maxLength,
             size,
@@ -161,10 +164,11 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                 ? suggestion
                 : undefined;
         const shownSuggestion =
-            availableSuggestion && suggestionSuffix
+            availableSuggestion && suggestionSuffix && !showSuggestionHint
                 ? `${availableSuggestion}\u00A0${suggestionSuffix}`
                 : availableSuggestion;
         const activeSuggestion = value ? undefined : availableSuggestion;
+        const hintedSuggestion = showSuggestionHint && input ? activeSuggestion : undefined;
 
         const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
             const {key, currentTarget} = event;
@@ -216,7 +220,13 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
         // Render default textarea
         return (
             <div
-                className={b({'with-highlights': Boolean(inlineContextRanges?.length)}, className)}
+                className={b(
+                    {
+                        'with-highlights': Boolean(inlineContextRanges?.length),
+                        'with-suggestion-hint': Boolean(hintedSuggestion),
+                    },
+                    className,
+                )}
                 data-qa={qa}
                 onInputCapture={handleInputCapture}
             >
@@ -226,6 +236,9 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                         ranges={inlineContextRanges ?? []}
                         value={value}
                     />
+                )}
+                {input && hintedSuggestion && (
+                    <PromptInputSuggestionHint input={input} suggestion={hintedSuggestion} />
                 )}
                 <TextArea
                     controlRef={mergedInputRef}

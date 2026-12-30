@@ -3,27 +3,9 @@ import {Fragment, useLayoutEffect, useRef} from 'react';
 import type {PromptInlineContextRange} from '../../../types';
 import {block} from '../../../utils/cn';
 
-const b = block('prompt-input-body');
+import {syncTextLayer} from './syncTextLayer';
 
-// Mirror text metrics while leaving editing, selection and assistive technology to the textarea.
-const TEXT_LAYOUT_PROPERTIES = [
-    'direction',
-    'font',
-    'font-kerning',
-    'font-feature-settings',
-    'font-variation-settings',
-    'letter-spacing',
-    'word-spacing',
-    'tab-size',
-    'text-align',
-    'text-indent',
-    'text-transform',
-    'line-height',
-    'white-space',
-    'overflow-wrap',
-    'word-break',
-    'padding',
-] as const;
+const b = block('prompt-input-body');
 
 export function PromptInputHighlights({
     input,
@@ -38,9 +20,7 @@ export function PromptInputHighlights({
 
     useLayoutEffect(() => {
         const layer = layerRef.current;
-        const container = layer?.parentElement;
-        const browser = input.ownerDocument.defaultView;
-        if (!layer || !container || !browser) {
+        if (!layer) {
             return undefined;
         }
         const syncScroll = () => {
@@ -48,15 +28,7 @@ export function PromptInputHighlights({
             layer.scrollTop = input.scrollTop;
         };
         const syncLayout = () => {
-            const style = browser.getComputedStyle(input);
-            for (const property of TEXT_LAYOUT_PROPERTIES) {
-                layer.style.setProperty(property, style.getPropertyValue(property));
-            }
-            const bounds = input.getBoundingClientRect();
-            const parentBounds = container.getBoundingClientRect();
-            layer.style.left = `${bounds.left - parentBounds.left + input.clientLeft}px`;
-            layer.style.top = `${bounds.top - parentBounds.top + input.clientTop}px`;
-            layer.style.width = `${input.clientWidth}px`;
+            syncTextLayer(layer, input);
             layer.style.height = `${input.clientHeight}px`;
             syncScroll();
         };

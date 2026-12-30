@@ -64,6 +64,8 @@ export type PromptInputBodyConfig = {
     suggestion?: string;
     /** Text shown after the suggestion, separated by a space, such as `>`; it is not inserted into the input */
     suggestionSuffix?: string;
+    /** Show which key inserts the suggestion under its text, instead of `suggestionSuffix` */
+    showSuggestionHint?: boolean;
     /** Called when the suggestion is inserted */
     onSuggestionAccept?: (key: PromptSuggestionAcceptKey) => void;
     /** Size of the textarea. Defaults to `l`, or `xl` in mobile mode */
