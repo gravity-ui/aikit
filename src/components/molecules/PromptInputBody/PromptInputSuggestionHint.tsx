@@ -1,7 +1,5 @@
 import {useLayoutEffect, useRef} from 'react';
 
-import type {TextAreaProps} from '@gravity-ui/uikit';
-
 import {block} from '../../../utils/cn';
 
 import {i18n} from './i18n';
@@ -13,11 +11,9 @@ const b = block('prompt-input-body');
 export function PromptInputSuggestionHint({
     input,
     suggestion,
-    size,
 }: {
     input: HTMLTextAreaElement;
     suggestion: string;
-    size: TextAreaProps['size'];
 }) {
     const {t} = i18n.useTranslation();
     const layerRef = useRef<HTMLDivElement>(null);
@@ -46,12 +42,12 @@ export function PromptInputSuggestionHint({
             observer?.disconnect();
             input.style.removeProperty('--_--suggestion-height');
         };
-    }, [input, suggestion, size, hint]);
+    }, [input, suggestion, hint]);
 
     return (
         <div ref={layerRef} className={b('suggestion')} aria-hidden="true">
             {suggestion}
-            <div className={b('suggestion-hint', {size})}>{hint}</div>
+            <div className={b('suggestion-hint')}>{hint}</div>
         </div>
     );
 }
