@@ -238,11 +238,7 @@ export const PromptInputBody = forwardRef<HTMLTextAreaElement, PromptInputBodyPr
                     />
                 )}
                 {input && hintedSuggestion && (
-                    <PromptInputSuggestionHint
-                        input={input}
-                        suggestion={hintedSuggestion}
-                        size={resolvedSize}
-                    />
+                    <PromptInputSuggestionHint input={input} suggestion={hintedSuggestion} />
                 )}
                 <TextArea
                     controlRef={mergedInputRef}
