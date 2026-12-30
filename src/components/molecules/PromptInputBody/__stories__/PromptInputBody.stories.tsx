@@ -112,6 +112,11 @@ export const WithSuggestion: Story = {
     decorators: defaultDecorators,
 };
 
+export const WithSuggestionHint: Story = {
+    ...WithSuggestion,
+    args: {showSuggestionHint: true},
+};
+
 export const WithCustomContent: Story = {
     args: {
         children: <SwapArea />,

@@ -1,3 +1,5 @@
 {
-  "message": "Сообщение"
+  "message": "Сообщение",
+  "suggestion-hint-arrow": "Нажмите → чтобы применить",
+  "suggestion-hint-space": "Нажмите пробел, чтобы применить"
 }

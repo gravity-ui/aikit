@@ -17,6 +17,37 @@ $block: '.#{variables.$ns}prompt-input-body';
         }
     }
 
+    &_with-suggestion-hint {
+        position: relative;
+
+        #{$block}__textarea-control {
+            min-height: var(--_--suggestion-height);
+
+            &::placeholder {
+                color: transparent;
+            }
+        }
+    }
+
+    &__suggestion {
+        position: absolute;
+        z-index: 1;
+        box-sizing: border-box;
+        overflow: hidden;
+        pointer-events: none;
+        color: var(--g-color-text-hint);
+    }
+
+    &__suggestion-hint {
+        width: fit-content;
+        margin-block-start: var(--g-spacing-2);
+        padding: 1px 5px;
+        border-radius: var(--g-border-radius-xs);
+        font-size: calc(1em - 1px);
+        line-height: 18px;
+        background: var(--g-color-base-generic);
+    }
+
     &__highlights {
         position: absolute;
         box-sizing: border-box;

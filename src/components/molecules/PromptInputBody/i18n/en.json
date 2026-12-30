@@ -1,3 +1,5 @@
 {
-  "message": "Message"
+  "message": "Message",
+  "suggestion-hint-arrow": "Press → to apply",
+  "suggestion-hint-space": "Press Space to apply"
 }
