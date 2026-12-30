@@ -61,22 +61,22 @@ describe('PromptInputBody suggestion', () => {
         });
 
         it.each([
-            {name: 'Tab with a mouse', isCoarse: false, key: 'Tab'},
-            {name: 'Space on touch devices', isCoarse: true, key: 'Space'},
-        ])('shows $name until the input has text', ({isCoarse, key}) => {
+            {name: 'the arrow with a mouse', isCoarse: false, hint: 'Press → to apply'},
+            {name: 'Space on touch devices', isCoarse: true, hint: 'Press Space to apply'},
+        ])('shows $name until the input has text', ({isCoarse, hint}) => {
             mockPointer(isCoarse);
             render(
                 <PromptInputBody suggestion={SUGGESTION} suggestionSuffix=">" showSuggestionHint />,
             );
             const input = screen.getByRole<HTMLTextAreaElement>('textbox');
 
-            expect(screen.getByText(key).tagName).toBe('KBD');
+            expect(screen.queryByText(hint)).not.toBeNull();
             expect(input.getAttribute('placeholder')).toBe(SUGGESTION);
 
             fireEvent.keyDown(input, {key: 'Tab'});
 
             expect(input.value).toBe(SUGGESTION);
-            expect(screen.queryByText(key)).toBeNull();
+            expect(screen.queryByText(hint)).toBeNull();
         });
     });
 

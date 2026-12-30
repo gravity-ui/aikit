@@ -9,7 +9,7 @@ A body component for prompt input that displays a textarea with auto-growing cap
 - **Maximum Length**: Optional character limit
 - **Custom Content**: Replace default textarea with any custom React content
 - **Keyboard Support**: Full keyboard event handling
-- **Suggested Prompt**: Shows `suggestion` instead of the placeholder and inserts it into the empty input on `Tab`, `ArrowRight`, or `Space` on touch devices. `showSuggestionHint` shows that key after the text. A suggestion longer than `maxLength` is not shown
+- **Suggested Prompt**: Shows `suggestion` instead of the placeholder and inserts it into the empty input on `Tab`, `ArrowRight`, or `Space` on touch devices. `showSuggestionHint` shows which key to press under the text. A suggestion longer than `maxLength` is not shown
 
 ## Usage
 
@@ -67,7 +67,7 @@ import {PromptInputBody} from '@gravity-ui/aikit';
 | `placeholder`        | `string`                                                    | -        | -                             | Placeholder text                                                |
 | `suggestion`         | `string`                                                    | -        | -                             | Suggestion for Tab, ArrowRight, or Space on touch               |
 | `suggestionSuffix`   | `string`                                                    | -        | -                             | Text after the suggestion, not inserted                         |
-| `showSuggestionHint` | `boolean`                                                   | -        | `false`                       | Key hint after the suggestion, replaces the suffix              |
+| `showSuggestionHint` | `boolean`                                                   | -        | `false`                       | Key hint under the suggestion, replaces the suffix              |
 | `onSuggestionAccept` | `(key: 'Tab' \| 'ArrowRight' \| 'Space') => void`           | -        | -                             | Called when the suggestion is inserted                          |
 | `maxLength`          | `number`                                                    | -        | -                             | Maximum length of input                                         |
 | `size`               | `TextAreaProps['size']`                                     | -        | `'l'` (`'xl'` in mobile mode) | Size of the textarea                                            |

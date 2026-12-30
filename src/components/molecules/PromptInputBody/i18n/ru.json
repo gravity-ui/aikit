@@ -1,5 +1,5 @@
 {
   "message": "Сообщение",
-  "suggestion-insert": "вставить",
-  "suggestion-key-space": "Пробел"
+  "suggestion-hint-arrow": "Нажмите → чтобы применить",
+  "suggestion-hint-space": "Нажмите пробел, чтобы применить"
 }
