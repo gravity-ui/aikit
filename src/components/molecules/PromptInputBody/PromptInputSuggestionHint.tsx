@@ -1,5 +1,7 @@
 import {useLayoutEffect, useRef} from 'react';
 
+import type {TextAreaProps} from '@gravity-ui/uikit';
+
 import {block} from '../../../utils/cn';
 
 import {i18n} from './i18n';
@@ -11,13 +13,15 @@ const b = block('prompt-input-body');
 export function PromptInputSuggestionHint({
     input,
     suggestion,
+    size,
 }: {
     input: HTMLTextAreaElement;
     suggestion: string;
+    size: TextAreaProps['size'];
 }) {
     const {t} = i18n.useTranslation();
     const layerRef = useRef<HTMLDivElement>(null);
-    const keyName = isTouchDevice() ? t('suggestion-key-space') : 'Tab';
+    const hint = t(isTouchDevice() ? 'suggestion-hint-space' : 'suggestion-hint-arrow');
 
     useLayoutEffect(() => {
         const layer = layerRef.current;
@@ -26,7 +30,6 @@ export function PromptInputSuggestionHint({
         }
         const syncLayout = () => {
             syncTextLayer(layer, input);
-            layer.style.setProperty('--_--suggestion-line-height', layer.style.lineHeight);
             layer.style.maxHeight = '';
             const {maxHeight} = getComputedStyle(input);
             const height = maxHeight.endsWith('px')
@@ -43,16 +46,12 @@ export function PromptInputSuggestionHint({
             observer?.disconnect();
             input.style.removeProperty('--_--suggestion-height');
         };
-    }, [input, suggestion, keyName]);
+    }, [input, suggestion, size, hint]);
 
     return (
         <div ref={layerRef} className={b('suggestion')} aria-hidden="true">
             {suggestion}
-            <span className={b('suggestion-gap')}> </span>
-            <span className={b('suggestion-hint')}>
-                <kbd className={b('suggestion-key')}>{keyName}</kbd>
-                {t('suggestion-insert')}
-            </span>
+            <div className={b('suggestion-hint', {size})}>{hint}</div>
         </div>
     );
 }

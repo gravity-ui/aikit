@@ -64,7 +64,7 @@ export type PromptInputBodyConfig = {
     suggestion?: string;
     /** Text shown after the suggestion, separated by a space, such as `>`; it is not inserted into the input */
     suggestionSuffix?: string;
-    /** Show the key that inserts the suggestion after its text, instead of `suggestionSuffix` */
+    /** Show which key inserts the suggestion under its text, instead of `suggestionSuffix` */
     showSuggestionHint?: boolean;
     /** Called when the suggestion is inserted */
     onSuggestionAccept?: (key: PromptSuggestionAcceptKey) => void;
